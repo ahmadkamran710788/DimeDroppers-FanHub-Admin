@@ -5,14 +5,16 @@ import { useRouter } from "next/navigation";
 import Button from "@/components/common/button";
 import Tabs from "@/components/common/tabs";
 import PackagesPreview from "@/components/organization/sponsors/packages-preview";
+import PhysicalAssets from "@/components/organization/sponsors/physical-assets";
 import SponsorshipsList from "@/components/organization/sponsors/sponsorships-list";
 import { routes } from "@/utils/routes";
 
-const TABS = ["Sponsorships", "What Sponsors Can Buy"] as const;
+const TABS = ["Sponsorships", "What Sponsors Can Buy", "Physical Assets"] as const;
 type Tab = (typeof TABS)[number];
 
-// Sponsors: who sponsors the organization (Sponsorships) and what sponsors can buy, one tab each. Both stay mounted,
-// so switching tabs keeps unsaved max prices and the table's page, filter and search.
+// Sponsors: who sponsors the organization (Sponsorships), what sponsors can buy, and the physical assets with the
+// artwork sponsors uploaded for them, one tab each. All stay mounted, so switching tabs keeps unsaved max prices,
+// the table's page, filter and search, and the open physical asset.
 export default function SponsorsPage() {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("Sponsorships");
@@ -49,6 +51,9 @@ export default function SponsorsPage() {
       </div>
       <div role="tabpanel" hidden={tab !== "What Sponsors Can Buy"}>
         <PackagesPreview />
+      </div>
+      <div role="tabpanel" hidden={tab !== "Physical Assets"}>
+        <PhysicalAssets />
       </div>
     </div>
   );
