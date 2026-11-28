@@ -104,6 +104,8 @@ export const routes = {
       // (?setup=) or confirms the payment (?payment=) on load. Stripe appends its own parameters.
       billingInfoSetupReturn: (setupIntentId: string) =>
         `/sponsor/billing-info?setup=${encodeURIComponent(setupIntentId)}`,
+      // Merchant Program: linked organizations and their QR codes, members' receipts, and the monthly giveback.
+      merchantProgram: "/sponsor/merchant-program",
       cartPaymentReturn: (paymentId: string) => `/sponsor/cart?payment=${encodeURIComponent(paymentId)}`,
       mySponsorshipsPaymentReturn: (paymentId: string) =>
         `/sponsor/my-sponsorships?payment=${encodeURIComponent(paymentId)}`,
