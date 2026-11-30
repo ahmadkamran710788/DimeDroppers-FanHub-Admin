@@ -16,8 +16,8 @@ interface OrganizationStepProps extends StepProps {
   options: OrgSignUpOptions;
 }
 
-// Step 2: the organisation, its type and, for a type with a level (a school), its level.
-export default function OrganizationStep({ form, errors, onField, onValue, options }: OrganizationStepProps) {
+// Step 2: the organisation and, for a type with a level (a school), its level. The type was picked before the form.
+export default function OrganizationStep({ form, errors, onField, options }: OrganizationStepProps) {
   const withLevel = hasLevel(options, form.organizationType);
   return (
     <section aria-label="Organization" className="flex flex-col gap-5">
@@ -36,23 +36,6 @@ export default function OrganizationStep({ form, errors, onField, onValue, optio
           className="col-span-full"
           labelClassName={SECTION_LABEL}
           inputClassName={INPUT}
-        />
-        <Select
-          label="ORGANIZATION TYPE"
-          name="org-type"
-          value={form.organizationType}
-          onChange={(e) => {
-            onField("organizationType")(e);
-            // A type without a level drops one picked before (the API refuses a level for it).
-            if (!hasLevel(options, e.target.value)) onValue("level")("");
-          }}
-          options={options.organizationTypes.map((t) => ({ label: t.label, value: t.code }))}
-          placeholder="Choose a type…"
-          error={errors.organizationType}
-          variant="dark"
-          className={HALF}
-          labelClassName={SECTION_LABEL}
-          selectClassName={SELECT}
         />
         {withLevel && (
           <Select

@@ -26,7 +26,8 @@ interface GamesBrowserProps<T extends string> {
   // Shown when there are no games; "No games here yet." without it.
   emptyText?: string;
   // A "Load more" button under the list while there are more games to read.
-  loadMore?: { hasMore: boolean; loading: boolean; onLoad: () => void };
+  // `pageSize`: a tab with fewer games than this reads on by itself.
+  loadMore?: { hasMore: boolean; loading: boolean; onLoad: () => void; pageSize?: number };
 }
 
 // Games list on the left; the selected game's score hero and tabbed content on the right.
@@ -55,14 +56,17 @@ export default function GamesBrowser<T extends string>({
   );
   const selected = allGames.find((g) => g.id === selectedId) ?? games[0] ?? allGames[0];
 
-  // The tabs sort the games read so far. A tab with none yet keeps reading the next page (behind the loader)
-  // until it finds one or the games run out; "Load more" only shows under a tab that has games.
-  const searching = !loading && games.length === 0 && !!loadMore?.hasMore;
+  // The tabs sort the games read so far, and a page holds every kind. A tab with fewer than a page of games
+  // keeps reading the next page until it has a page or the games run out (behind the loader while it has
+  // none); so "Load more" comes only under a full page, as on All Games.
+  const pageSize = loadMore?.pageSize ?? 0;
+  const filling = !loading && games.length < pageSize && !!loadMore?.hasMore;
+  const searching = filling && games.length === 0;
   const busy = loadMore?.loading ?? false;
   const onLoad = loadMore?.onLoad;
   useEffect(() => {
-    if (searching && !busy) onLoad?.();
-  }, [searching, busy, onLoad]);
+    if (filling && !busy) onLoad?.();
+  }, [filling, busy, onLoad]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -88,7 +92,8 @@ export default function GamesBrowser<T extends string>({
               ))
             )}
             {!loading && !searching && games.length === 0 && <p className="py-10 text-center text-sm text-white/50">{emptyText}</p>}
-            {!loading && games.length > 0 && loadMore?.hasMore && (
+            {filling && !searching && <Loader className="m-2" />}
+            {!loading && !filling && games.length > 0 && loadMore?.hasMore && (
               <Button
                 label={loadMore.loading ? "Loading…" : "Load more"}
                 variant="secondary"

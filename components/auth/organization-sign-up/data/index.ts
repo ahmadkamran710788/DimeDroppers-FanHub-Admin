@@ -1,7 +1,7 @@
 import { toE164Phone } from "@/utils/helper";
 import type { FieldError } from "@/components/sponsor/sponsor-api";
 import { US_STATE_OPTIONS } from "@/components/organization/org-form/form";
-import type { OrgSignUpOptions } from "@/utils/types/auth";
+import type { OrgSignUpOptions, OrgSignUpType } from "@/utils/types/auth";
 
 // Organisation sign-up (design: docs/ui/Signin&signup-html; API: FANHUB_ORG_SIGNUP_FRONTEND.md). Everything is
 // sent once, on the last step, as one multipart POST /fanhub/org-auth/signup that creates the account and the
@@ -45,6 +45,9 @@ export const FALLBACK_OPTIONS: OrgSignUpOptions = {
   logo: { types: ["image/png", "image/jpeg", "image/webp", "image/svg+xml"], maxBytes: 2 * 1024 * 1024, minPixels: 512 },
 };
 
+// The organization types the type screen offers (the API's codes).
+export const ORG_TYPES: OrgSignUpType[] = ["SCHOOL", "LEAGUE", "TOURNAMENT", "CLUB_TEAM"];
+
 // The chosen type asks for a level (a school).
 export const hasLevel = (options: OrgSignUpOptions, type: string) =>
   options.organizationTypes.some((t) => t.code === type && t.hasLevel);
@@ -59,7 +62,7 @@ export interface OrgSignUpForm {
   phone: string;
   // Step 2
   organizationName: string;
-  // A type code ("SCHOOL"…); "" until chosen.
+  // A type code ("SCHOOL"…), picked on the screen before the form.
   organizationType: string;
   // A level code ("HIGH_MIDDLE"…), only for a type with a level.
   level: string;
@@ -202,7 +205,6 @@ const STEP_OF: Record<string, number> = {
   password: 1,
   phone: 1,
   organizationName: 2,
-  organizationType: 2,
   level: 2,
   description: 2,
   streetAddress: 3,

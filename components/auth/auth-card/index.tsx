@@ -6,6 +6,8 @@ const WIDTHS = {
   sm: "max-w-[560px]",
   md: "max-w-[620px]",
   lg: "max-w-[820px]",
+  // Organization type: four cards in a row.
+  xl: "max-w-[1270px]",
 };
 
 // A link in a card's text ("Create one", "Sign in").
