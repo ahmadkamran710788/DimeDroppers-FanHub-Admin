@@ -9,7 +9,7 @@ import { routes } from "@/utils/routes";
 import { setFanhubSchoolId } from "@/utils/auth/session";
 import { validateAndSetErrors } from "@/utils/validation";
 import { useAuth } from "@/context/auth";
-import type { AuthSession, OrgSignUpOptions } from "@/utils/types/auth";
+import type { AuthSession, OrgSignUpOptions, OrgSignUpType } from "@/utils/types/auth";
 import Button from "@/components/common/button";
 import { OUTLINE_BUTTON, PRIMARY_BUTTON } from "@/components/sponsor/styles";
 import type { FieldError } from "@/components/sponsor/sponsor-api";
@@ -40,17 +40,19 @@ import {
 const NAV_BUTTON = "h-[52px] rounded-[12px] text-base";
 
 interface OrganizationSignUpProps {
+  // Picked on the organization type screen; the form no longer asks for it.
+  organizationType: OrgSignUpType;
   // Loaded by the page on the server; each null when it couldn't be loaded.
   legal: LegalDocs;
 }
 
-// Organisation sign-up: Account → Organization → Location → Branding → Review, then "Account created".
+// Organisation sign-up (its type picked on the screen before): Account → Organization → Location → Branding → Review, then "Account created".
 // Nothing is sent until "Create organization account": then one multipart POST creates the account and the
 // organisation together (FANHUB_ORG_SIGNUP_FRONTEND.md) and signs the organisation in.
-export default function OrganizationSignUp({ legal }: OrganizationSignUpProps) {
+export default function OrganizationSignUp({ organizationType, legal }: OrganizationSignUpProps) {
   const { setAuth } = useAuth();
   const [step, setStep] = useState(1);
-  const [form, setForm] = useState<OrgSignUpForm>(INITIAL_FORM);
+  const [form, setForm] = useState<OrgSignUpForm>({ ...INITIAL_FORM, organizationType });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [logo, setLogo] = useState<{ file: File; url: string } | null>(null);
   const [agree, setAgree] = useState(false);
@@ -263,10 +265,10 @@ export default function OrganizationSignUp({ legal }: OrganizationSignUpProps) {
             <div className="flex justify-between items-center gap-3 flex-wrap border-t border-[#1f1f1f] pt-6">
               {step === 1 ? (
                 <Link
-                  href={routes.ui.signUp}
+                  href={routes.ui.organizationType}
                   className={cn(OUTLINE_BUTTON, NAV_BUTTON, "inline-flex items-center px-[22px] font-semibold hover:bg-white/5")}
                 >
-                  ← Account type
+                  ← Organization type
                 </Link>
               ) : (
                 <Button

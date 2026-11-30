@@ -10,7 +10,10 @@ export const routes = {
     signIn: "/auth/sign-in",
     // Pick an organization or a sponsor account; each opens its own sign-up form.
     signUp: "/auth/sign-up",
+    // "I'm an organization" → the kind of organization → its sign-up, with that type set.
+    organizationType: "/auth/sign-up/organization-type",
     organizationSignUp: "/auth/organization-sign-up",
+    organizationSignUpAs: (type: string) => `/auth/organization-sign-up?type=${type}`,
     // Sponsor sign-up: Account → Brand → Review, sent as one request on Finish.
     sponsorSignUp: "/auth/sponsor-sign-up",
     schedule: "/schedule",
