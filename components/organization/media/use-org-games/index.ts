@@ -24,11 +24,13 @@ interface Paged {
 }
 
 // Adds the next page to a list, or starts it over when the list changed.
-const addPage = (prev: Paged | null, key: string, games: MediaGame[], isLast: boolean): Paged => ({
-  key,
-  pages: [...(prev?.key === key ? prev.pages : []), games],
-  isLast,
-});
+// Pages can overlap (games with the same start time come back in any order), so a game already read on an
+// earlier page is left out of the new one.
+const addPage = (prev: Paged | null, key: string, games: MediaGame[], isLast: boolean): Paged => {
+  const pages = prev?.key === key ? prev.pages : [];
+  const seen = new Set(pages.flat().map((g) => g.id));
+  return { key, pages: [...pages, games.filter((g) => !seen.has(g.id))], isLast };
+};
 
 const team = (name: string, logo: string | null | undefined): MediaTeam => ({ name, shortName: name, logo: logo || FALLBACK_CREST });
 

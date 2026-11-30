@@ -28,7 +28,7 @@ export default function MediaPage() {
       // Never the sample games: an empty list (with the loader) until this organisation's games are read.
       games={games ?? []}
       loading={loading}
-      loadMore={{ hasMore, loading: loadingMore, onLoad: loadMore }}
+      loadMore={{ hasMore, loading: loadingMore, onLoad: loadMore, pageSize: GAMES_PAGE }}
       emptyText={isTournament && noEvents ? "Pick an event to see its games." : undefined}
       headerAction={
         isTournament && (
