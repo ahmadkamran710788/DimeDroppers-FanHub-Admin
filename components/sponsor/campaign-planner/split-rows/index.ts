@@ -1,5 +1,5 @@
 import { ALL, type MultiSelectValue } from "@/components/common/multi-select";
-import { STATE_OPTIONS } from "@/components/sponsor/profile/data";
+import { stateCode, stateName } from "@/components/sponsor/profile/data";
 import type { SponsorStore } from "@/components/sponsor/find-organizations/use-sponsor-stores";
 import type { SplitRow } from "@/components/sponsor/campaign-planner/data";
 import type { SponsorPlanAllocation } from "@/utils/types/sponsor-plan";
@@ -15,16 +15,6 @@ export interface SplitArea {
   // "North Carolina".
   label: string;
   cities: string[];
-}
-
-// "North Carolina" for "NC"; the code itself when it isn't a US state.
-export const stateName = (code: string) => STATE_OPTIONS.find((o) => o.value === code)?.label ?? code;
-
-// A store's state as a two-letter code ("NC", or "North Carolina" written out); null when it isn't a US state.
-function stateCode(state: string | null): string | null {
-  if (!state) return null;
-  const text = state.toUpperCase();
-  return STATE_OPTIONS.find((o) => o.value === text || o.label.toUpperCase() === text)?.value ?? null;
 }
 
 const sameCity = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
