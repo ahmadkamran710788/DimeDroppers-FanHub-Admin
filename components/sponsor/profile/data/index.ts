@@ -137,3 +137,46 @@ export const locationLabel = (location: SponsorLocation) =>
 
 // The State dropdown's options.
 export const STATE_OPTIONS = US_STATE_OPTIONS;
+
+// "North Carolina" for "NC"; the code itself when it isn't a US state.
+export const stateName = (code: string) => STATE_OPTIONS.find((o) => o.value === code)?.label ?? code;
+
+// A state as a two-letter code ("NC", or "North Carolina" written out); null when it isn't a US state.
+export function stateCode(state: string | null): string | null {
+  if (!state) return null;
+  const text = state.trim().toUpperCase();
+  return STATE_OPTIONS.find((o) => o.value === text || o.label.toUpperCase() === text)?.value ?? null;
+}
+
+// The Sponsor locations state tabs: every location, one state's, or the ones not in a US state. Lowercase, so they
+// can't clash with a state's code.
+export const ALL_STATES = "all";
+export const OTHER_STATES = "other";
+
+// The tab a location is listed under: its state's code, or Other.
+export const locationStateKey = (location: SponsorLocation) => stateCode(location.state) ?? OTHER_STATES;
+
+export interface StateTabs {
+  // All first, then the states A–Z by name, then Other (when some location isn't in a US state).
+  keys: string[];
+  labels: Record<string, string>;
+  counts: Record<string, number>;
+}
+
+// The state tabs of a list of locations, with how many are in each. Every location comes with the profile (the API
+// has no state filter), so they're counted here.
+export function stateTabs(locations: SponsorLocation[]): StateTabs {
+  const counts: Record<string, number> = { [ALL_STATES]: locations.length };
+  for (const location of locations) {
+    const key = locationStateKey(location);
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  const states = Object.keys(counts)
+    .filter((key) => key !== ALL_STATES && key !== OTHER_STATES)
+    .sort((a, b) => stateName(a).localeCompare(stateName(b)));
+  const keys = [ALL_STATES, ...states, ...(counts[OTHER_STATES] ? [OTHER_STATES] : [])];
+  const labels = Object.fromEntries(
+    keys.map((key) => [key, key === ALL_STATES ? "All" : key === OTHER_STATES ? "Other" : stateName(key)])
+  );
+  return { keys, labels, counts };
+}

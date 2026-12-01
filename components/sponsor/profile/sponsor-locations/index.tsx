@@ -8,14 +8,18 @@ import { routes } from "@/utils/routes";
 import Button from "@/components/common/button";
 import ConfirmModal from "@/components/common/confirm-modal";
 import Pagination from "@/components/common/pagination";
+import Tabs from "@/components/common/tabs";
 import { sponsorRequest, type SponsorApiResult } from "@/components/sponsor/sponsor-api";
 import LocationForm from "@/components/sponsor/profile/location-form";
 import LocationRow from "@/components/sponsor/profile/location-row";
 import {
+  ALL_STATES,
   LOCATION_FIELDS,
   PAGE_SIZE,
   locationFields,
   locationLabel,
+  locationStateKey,
+  stateTabs,
   type LocationFields,
 } from "@/components/sponsor/profile/data";
 import { CARD_TITLE, PROFILE_CARD, SMALL_BUTTON } from "@/components/sponsor/profile/styles";
@@ -68,9 +72,12 @@ interface SponsorLocationsProps {
 
 // The sponsor's locations, the centers of their organization search: the main one first, then the stores
 // found by Fetch locations and the ones added here. Paged PAGE_SIZE at a time (a national brand can have
-// hundreds); they all come with the profile, so the pages are cut here.
+// hundreds); they all come with the profile, so the pages are cut here, and so are the state tabs (the API
+// has no state filter).
 export default function SponsorLocations({ locations, hasMain, onChange, reload }: SponsorLocationsProps) {
   const [page, setPage] = useState(1);
+  // The state tab picked: ALL_STATES, a state's code, or OTHER_STATES.
+  const [stateTab, setStateTab] = useState(ALL_STATES);
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [removing, setRemoving] = useState<SponsorLocation | null>(null);
@@ -83,16 +90,33 @@ export default function SponsorLocations({ locations, hasMain, onChange, reload 
   // The main location first; the rest oldest first, as they come.
   const ordered = useMemo(() => [...locations].sort((a, b) => Number(b.isMain) - Number(a.isMain)), [locations]);
   const count = locations.length === 1 ? "1 location" : `${locations.length} locations`;
-  const pageCount = Math.max(1, Math.ceil(ordered.length / PAGE_SIZE));
+  const tabs = useMemo(() => stateTabs(locations), [locations]);
+  // Tabs only when the locations are in two states or more (All + one state would list the same thing twice).
+  const showTabs = tabs.keys.length > 2;
+  // A state whose last location was removed (or moved to another state) has no tab left: show them all.
+  const activeTab = showTabs && tabs.keys.includes(stateTab) ? stateTab : ALL_STATES;
+  // Forget it then, so it isn't picked again when that state comes back with a later fetch.
+  if (stateTab !== activeTab) setStateTab(activeTab);
+  const shown = useMemo(
+    () => (activeTab === ALL_STATES ? ordered : ordered.filter((l) => locationStateKey(l) === activeTab)),
+    [ordered, activeTab]
+  );
+  const pageCount = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
   // A removal (or a reload with fewer) can leave the page past the end: show the last one instead.
   const current = Math.min(page, pageCount);
   const from = (current - 1) * PAGE_SIZE;
-  const pageLocations = ordered.slice(from, from + PAGE_SIZE);
+  const pageLocations = shown.slice(from, from + PAGE_SIZE);
 
   // Another page replaces the list; back to the card's top so it isn't below the fold.
   function goToPage(next: number) {
     setPage(next);
     sectionRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+
+  // Another state's locations, from their first page.
+  function pickState(tab: string) {
+    setStateTab(tab);
+    setPage(1);
   }
 
   // A refused save: field errors for the form to show, or null when it was shown here instead.
@@ -136,12 +160,20 @@ export default function SponsorLocations({ locations, hasMain, onChange, reload 
     // A new main location (asked for, or the account's first) changes the old main one and the Fetch button
     // too: the profile is loaded again, and the first page shows it.
     if (added.isMain) {
+      setStateTab(ALL_STATES);
       setPage(1);
       reload();
       return null;
     }
-    // It goes at the end of the list: open the last page, where it is.
-    setPage(Math.ceil((locations.length + 1) / PAGE_SIZE));
+    // It goes at the end of the list: open the last page, where it is. On a state's tab, that's the last page of
+    // its own state's tab (it may be in another state, or the first location in a new one).
+    if (activeTab === ALL_STATES) {
+      setPage(Math.ceil((locations.length + 1) / PAGE_SIZE));
+    } else {
+      const tab = locationStateKey(added);
+      setStateTab(tab);
+      setPage(Math.ceil(((tabs.counts[tab] ?? 0) + 1) / PAGE_SIZE));
+    }
     onChange((profile) => ({ ...profile, locations: [...profile.locations, added] }));
     return null;
   }
@@ -213,6 +245,17 @@ export default function SponsorLocations({ locations, hasMain, onChange, reload 
         />
       </div>
 
+      {showTabs && (
+        <Tabs
+          tabs={tabs.keys}
+          active={activeTab}
+          onChange={pickState}
+          labels={tabs.labels}
+          counts={tabs.counts}
+          className="flex-wrap gap-y-3"
+        />
+      )}
+
       {adding && <LocationForm offerMain={hasMain} onSave={add} onCancel={() => setAdding(false)} />}
 
       {pageLocations.map((location) =>
@@ -238,7 +281,9 @@ export default function SponsorLocations({ locations, hasMain, onChange, reload 
       {pageCount > 1 && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
           <span className="text-xs text-white/80">
-            {`Showing ${from + 1} to ${from + pageLocations.length} of ${locations.length} locations`}
+            {`Showing ${from + 1} to ${from + pageLocations.length} of ${shown.length} locations${
+              activeTab === ALL_STATES ? "" : ` in ${tabs.labels[activeTab]}`
+            }`}
           </span>
           <Pagination page={current} pageCount={pageCount} onChange={goToPage} />
         </div>

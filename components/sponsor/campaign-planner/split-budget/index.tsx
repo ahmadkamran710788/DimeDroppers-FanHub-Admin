@@ -8,13 +8,8 @@ import Select from "@/components/common/select";
 import { HINT, SECTION_LABEL } from "@/components/sponsor/styles";
 import BriefTag from "@/components/sponsor/campaign-planner/brief-tag";
 import { BRIEF_BORDER, MAX_SPLIT_ROWS, PLAN_CONTROL, type SplitRow } from "@/components/sponsor/campaign-planner/data";
-import {
-  newSplitRow,
-  rowLabel,
-  splitTotal,
-  stateName,
-  type SplitArea,
-} from "@/components/sponsor/campaign-planner/split-rows";
+import { stateName } from "@/components/sponsor/profile/data";
+import { newSplitRow, rowLabel, splitTotal, type SplitArea } from "@/components/sponsor/campaign-planner/split-rows";
 
 const WHOLE_STATE = { label: "Whole state", value: "" };
 
