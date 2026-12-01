@@ -145,13 +145,28 @@ export const routes = {
     // The signed-in organisation (GET, Bearer access token). Called straight from the browser
     // on load to restore the session after a refresh or in a new tab.
     authMe: "fanhub/org-auth/me",
-    // School search for the public claim page. `fanhubSchoolsList` is the upstream backend path
-    // (POST { search, page, limit }; results in `data[0].items`), called server-side from the route
-    // handler below so the secret x-fanhub-key never reaches the browser. `proxyFanhubSchoolsList`
-    // is the same-origin Next route the browser posts to (plain fetch, no token, so an
-    // unauthenticated visitor is never signed out on the public /fanhub-claim page).
-    fanhubSchoolsList: "fanhub/schools/list",
-    proxyFanhubSchoolsList: "/api/fanhub-claim/schools",
+    // Public "Claim your hub" flow (docs: FANHUB_CLAIM_YOUR_HUB_WEBSITE.md). Each backend path is reached
+    // only through its same-origin proxy route (plain fetch, no token, so an unauthenticated visitor on the
+    // public /fanhub-claim page is never signed out), which attaches the secret x-fanhub-key server-side.
+    // Organization search (POST { search, page, limit }; results in `data[0].items`). This dedicated claim
+    // endpoint returns only claimable organizations — no tournament events — and each item's `isClaimed`.
+    fanhubClaimOrganizations: "fanhub/school-claims/organizations",
+    proxyFanhubClaimOrganizations: "/api/fanhub-claim/organizations",
+    // Districts search (GET ?search&state&page&limit; results in `data[0].items`).
+    fanhubClaimDistricts: "fanhub/school-claims/districts",
+    proxyFanhubClaimDistricts: "/api/fanhub-claim/districts",
+    // Organizations inside one district (GET ?search&page&limit; same `data[0].items` shape as 1a).
+    // `districtId` is the district's UUID `id` from the districts search.
+    fanhubClaimDistrictOrganizations: (districtId: string) =>
+      `fanhub/school-claims/districts/${districtId}/organizations`,
+    proxyFanhubClaimDistrictOrganizations: (districtId: string) =>
+      `/api/fanhub-claim/districts/${districtId}/organizations`,
+    // Title dropdown options (GET; `data` is the list of { code, label }).
+    fanhubClaimTitles: "fanhub/school-claims/titles",
+    proxyFanhubClaimTitles: "/api/fanhub-claim/titles",
+    // Submit the claim (POST; ORGANIZATION or DISTRICT body). 201 on success.
+    fanhubClaimSubmit: "fanhub/school-claims",
+    proxyFanhubClaimSubmit: "/api/fanhub-claim/submit",
     // FanHub — Step 1 "Create School" (multipart: form fields + logo).
     createSchool: "fanhub/schools",
     // FanHub — Step 1 "Update School" (when the user comes Back and re-submits an
