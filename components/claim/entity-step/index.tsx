@@ -7,6 +7,7 @@ import Input from "@/components/common/input";
 import Button from "@/components/common/button";
 import Loader from "@/components/common/loader";
 import OrgMonogram from "@/components/sponsor/find-organizations/org-monogram";
+import { cn } from "@/utils/cn";
 import type { ClaimEntity } from "../data";
 
 interface EntityStepProps {
@@ -115,7 +116,10 @@ export default function EntityStep({
           {entities.map((entity) => (
             <li
               key={entity.id}
-              className="flex items-center justify-between gap-3 rounded-[10px] border border-white/10 bg-white/[0.04] px-4 py-3"
+              className={cn(
+                "flex items-center justify-between gap-3 rounded-[10px] border border-white/10 bg-white/[0.04] px-4 py-3",
+                entity.isClaimed && "opacity-60"
+              )}
             >
               <div className="flex min-w-0 items-center gap-3">
                 <OrgMonogram logoUrl={entity.logoUrl} name={entity.name} size="sm" />
@@ -124,7 +128,14 @@ export default function EntityStep({
                   {entity.location && <p className="truncate text-sm text-white/55">{entity.location}</p>}
                 </div>
               </div>
-              <Button size="sm" variant="primary" label="Claim" onClick={() => onClaim(entity)} className="shrink-0 px-4" />
+              {/* An already-claimed organization can't be claimed again — shown as taken, button disabled. */}
+              {entity.isClaimed ? (
+                <span className="shrink-0 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-medium text-white/55">
+                  Claimed
+                </span>
+              ) : (
+                <Button size="sm" variant="primary" label="Claim" onClick={() => onClaim(entity)} className="shrink-0 px-4" />
+              )}
             </li>
           ))}
         </ul>
