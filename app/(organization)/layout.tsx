@@ -50,6 +50,7 @@ const PAGE_TITLES: Record<string, string> = {
   [routes.ui.sponsorMessages]: "Sponsor Messages",
   [routes.ui.fundableNeeds]: "Fundable Needs",
   [routes.ui.virtualCards]: "Virtual Cards",
+  [routes.ui.affiliateProgram]: "Affiliate Program",
 };
 
 export default function DashboardLayout({
