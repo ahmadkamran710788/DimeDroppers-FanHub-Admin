@@ -3,217 +3,190 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { routes } from "@/utils/routes";
-import { useDebouncedValue } from "@/utils/use-debounced-value";
 import Button from "@/components/common/button";
+import FilterChipMenu from "@/components/common/filter-chip-menu";
 import Loader from "@/components/common/loader";
 import Pagination from "@/components/common/pagination";
-import SearchInput from "@/components/common/search-input";
-import Select from "@/components/common/select";
-import Tooltip from "@/components/common/tooltip";
 import LoadProblem from "@/components/sponsor/load-problem";
 import { sponsorRequest } from "@/components/sponsor/sponsor-api";
-import { STATE_OPTIONS } from "@/components/sponsor/profile/data";
 import { useAffiliateProgram } from "@/context/affiliate-program";
 import { useAffiliateGet } from "@/components/sponsor/affiliate-program/use-affiliate-get";
-import LogoMark from "@/components/sponsor/affiliate-program/logo-mark";
+import OrgResult from "@/components/sponsor/affiliate-program/org-result";
 import StatusBadge from "@/components/sponsor/affiliate-program/status-badge";
-import { ASSOCIATION_TONE } from "@/components/sponsor/affiliate-program/data";
+import { EMPTY, PANEL, PANEL_TITLE, SMALL_PRIMARY } from "@/components/sponsor/affiliate-program/styles";
+import SearchFilters from "@/components/sponsor/affiliate-program/organizations/find-organizations/search-filters";
 import {
-  EMPTY,
-  PANEL,
-  PANEL_TITLE,
-  SELECT,
-  SMALL_OUTLINE,
-  SMALL_PRIMARY,
-} from "@/components/sponsor/affiliate-program/styles";
+  areaOf,
+  defaultSearch,
+  searchParams,
+  searchableStores,
+  searchesNearby,
+  type AffiliateOrgSearch,
+} from "@/components/sponsor/affiliate-program/organizations/find-organizations/data";
 import type {
-  DirectoryItem,
   MerchantLocationList,
   MerchantOrganizationRow,
-  Paged,
+  MerchantOrgFilters,
+  OrgSearchItem,
+  OrgSearchPage,
+  OrgSearchSort,
 } from "@/utils/types/affiliate-program";
 
-const PAGE_SIZE = 25;
-const ANYWHERE = "";
-const RADIUS_OPTIONS = [10, 25, 50, 100, 250].map((miles) => ({ value: String(miles), label: `Within ${miles} miles` }));
-
 interface FindOrganizationsProps {
+  // Goes up when My organizations removed one, so its Added badge goes.
   refreshKey: number;
-  // An organization was added or asked, so My organizations loads again.
+  // An organization was added, so My organizations loads again.
   onChanged: () => void;
 }
 
-// The schools and teams that take part, to add (auto-accept) or ask (approval needed); near one of the
-// merchant's stores when one is picked (FANHUB_MERCHANT_SCHOOLS_FRONTEND.md §3.1–3.2).
+// Every Fan Hub organization, searched like the sponsor's Find Organizations: by name, type, around the
+// merchant's stores or a place, sport and gender; Add puts it in My organizations at once, with no approval
+// (FANHUB_MERCHANT_SCHOOLS_FRONTEND.md §2.2–2.4).
 export default function FindOrganizations({ refreshKey, onChanged }: FindOrganizationsProps) {
   const { readOnly } = useAffiliateProgram();
-  const [search, setSearch] = useState("");
-  const [state, setState] = useState("");
-  const [storeId, setStoreId] = useState(ANYWHERE);
-  const [radius, setRadius] = useState("25");
-  const [page, setPage] = useState(1);
-  const query = useDebouncedValue(search.trim());
-  // The merchant's stores with a map pin, for "near my store".
-  const stores = useAffiliateGet<MerchantLocationList>(routes.api.merchantLocations, { page: 1, limit: 100 });
-  const pinned = (stores.view?.items ?? []).filter((s) => s.latitude !== null && s.longitude !== null);
-  const store = pinned.find((s) => s.id === storeId);
-
-  const list = useAffiliateGet<Paged<DirectoryItem>>(routes.api.merchantOrganizations, {
-    page,
-    limit: PAGE_SIZE,
-    search: query || undefined,
-    state: state || undefined,
-    latitude: store?.latitude ?? undefined,
-    longitude: store?.longitude ?? undefined,
-    radiusMiles: store ? Number(radius) : undefined,
+  const filtersGet = useAffiliateGet<MerchantOrgFilters>(routes.api.merchantOrganizationFilters);
+  const storesGet = useAffiliateGet<MerchantLocationList>(routes.api.merchantLocations, {
+    status: "active",
+    page: 1,
+    limit: 100,
   });
-  const { reload } = list;
-  const [asking, setAsking] = useState<string | null>(null);
+  const filters = filtersGet.view ?? null;
+  // null while loading; a failed load searches anywhere.
+  const stores = storesGet.loading ? null : searchableStores(storesGet.view?.items ?? []);
+
+  // The search shown: the merchant's last one, or the first (around every store) once the stores and the
+  // filters have loaded.
+  const [applied, setApplied] = useState<AffiliateOrgSearch | null>(null);
+  const search = applied ?? (stores && !filtersGet.loading ? defaultSearch(stores.length, filters) : null);
+  // null: the API's order (Nearest with a radius, else Name).
+  const [sort, setSort] = useState<OrgSearchSort | null>(null);
+  const [page, setPage] = useState(1);
+  const list = useAffiliateGet<OrgSearchPage>(
+    search ? routes.api.merchantOrganizations : null,
+    search ? searchParams(search, sort, page) : undefined
+  );
+  const { reload, setView } = list;
+  const [adding, setAdding] = useState<string | null>(null);
 
   useEffect(() => {
     if (refreshKey > 0) reload();
   }, [refreshKey, reload]);
 
-  const filter = <T,>(set: (value: T) => void) => (value: T) => {
-    set(value);
+  function runSearch(next: AffiliateOrgSearch) {
+    setApplied(next);
     setPage(1);
-  };
+    // The picked sort stays; Nearest only applies with a radius.
+    if (!searchesNearby(next) && sort === "NEAREST") setSort(null);
+  }
 
-  async function ask(item: DirectoryItem) {
-    setAsking(item.schoolId);
+  async function add(item: OrgSearchItem) {
+    setAdding(item.schoolId);
     const r = await sponsorRequest<MerchantOrganizationRow>("POST", routes.api.merchantAssociations, {
       body: { schoolId: item.schoolId },
     });
-    setAsking(null);
-    if (!r.view) {
+    setAdding(null);
+    const link = r.view;
+    if (!link) {
       toast.error(r.message ?? "Couldn't add the organization, please try again.");
-      reload();
       return;
     }
-    toast.success(
-      r.view.status === "ACTIVE"
-        ? `${item.name ?? "Organization"} added`
-        : `Request sent to ${item.name ?? "the organization"}`
-    );
-    reload();
+    toast.success(`${item.name ?? "The organization"} added`);
+    setView((v) => ({
+      ...v,
+      items: v.items.map((i) =>
+        i.schoolId === item.schoolId
+          ? {
+              ...i,
+              added: link.status === "ACTIVE",
+              link: { associationId: link.id, status: link.status, statusLabel: link.statusLabel },
+            }
+          : i
+      ),
+    }));
     onChanged();
   }
 
   const view = list.view;
+  const sorts = (filters?.sorts ?? []).filter((s) => (search && searchesNearby(search)) || s.code !== "NEAREST");
+  const shownSort = view?.sort ?? sort;
+  const sortLabel = filters?.sorts.find((s) => s.code === shownSort)?.label ?? shownSort ?? "";
+
   return (
     <section aria-label="Find organizations" className={PANEL}>
       <div>
         <h3 className={PANEL_TITLE}>Find organizations</h3>
         <p className="mt-1 text-[15px] text-[#bdbdbd]">
-          Schools and teams taking part in the Affiliate Program. Some add you at once; others approve each merchant.
+          Any school, club team, league or tournament on Fan Hub. Adding one links it at once, with no approval. You
+          can also find and add organizations straight from an offer.
         </p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <SearchInput
-          variant="dark"
-          value={search}
-          onChange={(e) => filter(setSearch)(e.target.value)}
-          placeholder="School name or city"
-          aria-label="Search organizations"
-          className="self-end"
-        />
-        <Select
-          label="State"
-          name="affiliate-directory-state"
-          value={state}
-          onChange={(e) => filter(setState)(e.target.value)}
-          options={[{ value: "", label: "All states" }, ...STATE_OPTIONS]}
-          variant="dark"
-          labelClassName="sr-only"
-          selectClassName={SELECT}
-        />
-        <Select
-          label="Near store"
-          name="affiliate-directory-store"
-          value={storeId}
-          onChange={(e) => filter(setStoreId)(e.target.value)}
-          options={[
-            { value: ANYWHERE, label: "Near any store" },
-            ...pinned.map((s) => ({ value: s.id, label: `Near ${s.name || s.city || "store"}` })),
-          ]}
-          disabled={pinned.length === 0}
-          variant="dark"
-          labelClassName="sr-only"
-          selectClassName={SELECT}
-        />
-        <Select
-          label="Distance"
-          name="affiliate-directory-radius"
-          value={radius}
-          onChange={(e) => filter(setRadius)(e.target.value)}
-          options={RADIUS_OPTIONS}
-          disabled={!store}
-          variant="dark"
-          labelClassName="sr-only"
-          selectClassName={SELECT}
-        />
-      </div>
+      <SearchFilters
+        filters={filters}
+        stores={stores}
+        onSearch={runSearch}
+        searching={list.loading && page === 1}
+      />
 
-      {list.loading ? (
-        <Loader />
-      ) : !view ? (
-        <LoadProblem message={`Couldn't load the organizations: ${list.error}`} onRetry={reload} />
-      ) : view.items.length === 0 ? (
-        <p className={EMPTY}>
-          {store
-            ? `No organizations taking part within ${radius} miles of this store.`
-            : "No organizations match. Schools appear here once they join the Affiliate Program."}
-        </p>
-      ) : (
-        <div className="flex flex-col gap-2">
-          {view.items.map((item) => {
-            const action = item.approvalMode === "AUTO_ACCEPT" ? "Add" : "Request";
-            const place = [item.city, item.state].filter(Boolean).join(", ");
-            return (
-              <div
-                key={item.schoolId}
-                className="flex flex-wrap items-center gap-3.5 px-4 py-3 rounded-[12px] border border-[#262626] bg-[#0b0b0b]"
-              >
-                <LogoMark logoUrl={item.logoUrl} name={item.name} />
-                <div className="flex-[1_1_240px] min-w-0">
-                  <div className="text-[16px] font-semibold">{item.name ?? "Organization"}</div>
-                  <div className="text-sm text-[#a8a8a8]">
-                    {[place, item.distanceMiles !== null ? `${item.distanceMiles} mi` : null, item.approvalModeLabel]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </div>
-                </div>
-                {item.association && (
-                  <StatusBadge label={item.association.statusLabel} tone={ASSOCIATION_TONE[item.association.status]} />
-                )}
-                {!readOnly &&
-                  (item.canRequest ? (
-                    <Button
-                      label={asking === item.schoolId ? "Saving…" : action}
-                      onClick={() => ask(item)}
-                      disabled={asking !== null}
-                      className={action === "Add" ? SMALL_PRIMARY : SMALL_OUTLINE}
-                    />
+      {search && (
+        <div className="flex flex-col gap-3 border-t border-[#262626] pt-4">
+          <div className="flex justify-between items-center gap-3 flex-wrap">
+            <p className="text-[15px] text-[#e5e5e5]">
+              {view
+                ? `${view.pagination.total.toLocaleString("en-US")} ${view.pagination.total === 1 ? "organization" : "organizations"} ${areaOf(search, view)}`
+                : "Organizations"}
+            </p>
+            {sorts.length > 0 && (
+              <FilterChipMenu
+                label={sortLabel ? `Sort: ${sortLabel}` : "Sort"}
+                ariaLabel="Sort"
+                items={sorts.map((s) => ({
+                  label: s.label,
+                  onSelect: () => {
+                    setSort(s.code as OrgSearchSort);
+                    setPage(1);
+                  },
+                }))}
+              />
+            )}
+          </div>
+
+          {list.loading ? (
+            <Loader />
+          ) : !view ? (
+            // A 400 is about the filters (an unknown place, a store without a map pin): say so, no retry.
+            list.status === 400 ? (
+              <p className={EMPTY}>{list.error}</p>
+            ) : (
+              <LoadProblem message={`Couldn't load the organizations: ${list.error}`} onRetry={reload} />
+            )
+          ) : view.items.length === 0 ? (
+            <p className={EMPTY}>No organizations match these filters. Try a wider radius or clear some filters.</p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {view.items.map((item) => (
+                <OrgResult key={item.schoolId} item={item}>
+                  {item.added ? (
+                    <StatusBadge label="Added" tone="green" />
                   ) : (
-                    // A link that is already open says so with its badge; otherwise say why it can't be asked.
-                    item.unavailableReason &&
-                    (!item.association || item.association.status === "DECLINED") && (
-                      <Tooltip label={item.unavailableReason} side="top">
-                        <span className="text-[13px] text-[#8a8a8a] underline decoration-dotted cursor-help">
-                          Unavailable
-                        </span>
-                      </Tooltip>
+                    !readOnly && (
+                      <Button
+                        label={adding === item.schoolId ? "Adding…" : "Add"}
+                        onClick={() => add(item)}
+                        disabled={adding !== null}
+                        className={SMALL_PRIMARY}
+                      />
                     )
-                  ))}
-              </div>
-            );
-          })}
-        </div>
-      )}
+                  )}
+                </OrgResult>
+              ))}
+            </div>
+          )}
 
-      {view && view.pagination.totalPages > 1 && (
-        <Pagination page={page} pageCount={view.pagination.totalPages} onChange={setPage} />
+          {view && view.pagination.totalPages > 1 && (
+            <Pagination page={page} pageCount={view.pagination.totalPages} onChange={setPage} />
+          )}
+        </div>
       )}
     </section>
   );

@@ -2,6 +2,7 @@
 // docs/endpoints/FANHUB_MERCHANT_*_FRONTEND.md, named as in those docs. Money is integer cents, percentages are
 // basis points (1% = 100), dates are ISO strings.
 import type { LegalSection } from "@/utils/types/sponsor-profile";
+import type { FilterOption } from "@/utils/types/sponsor-packages";
 
 export interface Pagination {
   page: number;
@@ -20,7 +21,7 @@ export interface CountedPage<T, K extends string = string> extends Paged<T> {
   counts: Partial<Record<K, number>>;
 }
 
-// A legal text with sections (merchant agreement, organisation terms, autopay terms).
+// A legal text with sections (merchant agreement, autopay terms).
 export interface MerchantLegalText {
   title: string;
   version: string;
@@ -94,7 +95,9 @@ export interface MerchantLocationList extends Paged<MerchantLocation> {
   counts: MerchantLocationCounts;
 }
 
-// ── Phase 2: schools (FANHUB_MERCHANT_SCHOOLS_FRONTEND.md) ──
+// ── Organizations (FANHUB_MERCHANT_SCHOOLS_FRONTEND.md) ──
+// Since 2 Dec 2026 a merchant adds any organization at once (no approval), so only ACTIVE and REMOVED links
+// happen now; the other values can still come back on older links.
 
 export type MerchantAssociationStatus =
   | "PENDING_APPROVAL"
@@ -103,8 +106,8 @@ export type MerchantAssociationStatus =
   | "EXPIRED"
   | "REMOVED"
   | "SUSPENDED";
-export type OrgApprovalMode = "AUTO_ACCEPT" | "ORGANIZATION_APPROVAL";
-export type OrgParticipationStatus = "PENDING" | "ACTIVE" | "SUSPENDED" | "INACTIVE";
+export type OrganizationTypeCode = "SCHOOL" | "TOURNAMENT" | "CLUB_TEAM" | "LEAGUE";
+export type OrgSearchSort = "NEAREST" | "NAME" | "FAN_REACH";
 
 export interface MerchantSplit {
   ruleCode: string;
@@ -115,37 +118,11 @@ export interface MerchantSplit {
   dimeSharePercent: number;
 }
 
+// The organisation panel's overview (read only).
 export interface OrgMerchantOverview {
-  joined: boolean;
   organization: { id: string; name: string | null };
-  participation: {
-    id: string;
-    status: OrgParticipationStatus;
-    statusLabel: string;
-    approvalMode: OrgApprovalMode;
-    approvalModeLabel: string;
-    blockedCategories: string[];
-    statusChangedAt: string;
-    createdAt: string;
-    updatedAt: string;
-  } | null;
-  terms: {
-    title: string;
-    currentVersion: string;
-    effectiveDate: string;
-    currentSplit: MerchantSplit;
-    acceptedVersion: string | null;
-    acceptedAt: string | null;
-    acceptedSplit: MerchantSplit | null;
-    needsAcceptance: boolean;
-  };
-  merchantCounts: { pending: number; active: number; total: number };
-  rules: { approvalWindowDays: number; reapplyAfterDeclineDays: number };
-  categories: string[];
-}
-
-export interface OrgMerchantTerms extends MerchantLegalText {
-  split: MerchantSplit;
+  merchantCounts: { active: number; total: number };
+  share: MerchantSplit;
 }
 
 interface AssociationBase {
@@ -169,7 +146,6 @@ export interface SchoolMerchantRow extends AssociationBase {
     website: string | null;
     logoUrl: string | null;
     categories: string[];
-    categoryBlocked: boolean;
   };
 }
 
@@ -183,23 +159,53 @@ export interface OrgSummary {
 }
 
 export interface MerchantOrganizationRow extends AssociationBase {
-  approvalMode: OrgApprovalMode;
   organization: OrgSummary;
 }
 
-export interface DirectoryItem extends OrgSummary {
+// GET /organizations/filters: the choices for Find Organizations.
+export interface MerchantOrgFilters {
+  sorts: FilterOption[];
+  radiusOptions: number[];
+  radiusDefaultMiles: number;
+  radiusMaxMiles: number;
+  sports: FilterOption[];
+  genders: FilterOption[];
+  organizationTypes: FilterOption[];
+}
+
+// One of the merchant's stores within the radius of an organization.
+export interface NearStore {
+  merchantLocationId: string | null;
+  sponsorLocationId: string;
+  name: string | null;
+  address: string | null;
+  city: string | null;
+  state: string | null;
+  zipCode: string | null;
+  distanceMiles: number;
+}
+
+export interface OrgSearchItem extends OrgSummary {
+  organizationTypeCode: OrganizationTypeCode;
+  organizationTypeLabel: string;
   distanceMiles: number | null;
-  approvalMode: OrgApprovalMode;
-  approvalModeLabel: string;
-  association: {
-    id: string;
-    status: MerchantAssociationStatus;
-    statusLabel: string;
-    expiresAt: string | null;
-  } | null;
-  canRequest: boolean;
-  unavailableReason: string | null;
-  reapplyAt: string | null;
+  nearStores: NearStore[];
+  nearStoreCount: number;
+  fanReach: number;
+  // The merchant's link with the organization; a REMOVED one can be added again.
+  link: { associationId: string; status: MerchantAssociationStatus; statusLabel: string } | null;
+  // Linked and active.
+  added: boolean;
+}
+
+export interface OrgSearchPage {
+  items: OrgSearchItem[];
+  centre: { latitude: number; longitude: number; label: string; radiusMiles: number } | null;
+  stores: (Omit<NearStore, "distanceMiles"> & { latitude: number; longitude: number })[] | null;
+  radiusMiles: number | null;
+  state: { code: string; name: string } | null;
+  sort: OrgSearchSort;
+  pagination: Pagination;
 }
 
 // ── Phase 3: offers (FANHUB_MERCHANT_OFFERS_FRONTEND.md) ──
@@ -324,7 +330,10 @@ export interface OfferForm {
   endsAt?: string | null;
   timezone?: string;
   sponsorLocationIds?: string[];
+  // The organizations by id; each one is added to the merchant at once. Sent together with associationIds
+  // (or alone) it replaces the draft's organizations.
   associationIds?: string[];
+  schoolIds?: string[];
 }
 
 // ── Phase 4: QR codes (FANHUB_MERCHANT_QR_CLAIMS_FRONTEND.md §3) ──

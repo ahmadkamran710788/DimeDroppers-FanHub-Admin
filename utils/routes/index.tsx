@@ -485,8 +485,10 @@ export const routes = {
     // GET the sponsor's locations with their on/off state (?page&limit&search&status); PATCH { isActive?, timezone? }.
     merchantLocations: "fanhub/merchant-program/locations",
     merchantLocation: (sponsorLocationId: string) => `fanhub/merchant-program/locations/${sponsorLocationId}`,
-    // Schools (FANHUB_MERCHANT_SCHOOLS_FRONTEND.md §3): GET the directory (?search&state&latitude&longitude&radiusMiles),
-    // GET my links (?status&search) or POST { schoolId }, POST { reason? } to end one.
+    // Organizations (FANHUB_MERCHANT_SCHOOLS_FRONTEND.md §2): GET the filter choices; search every organization
+    // (?search&organizationType&brandLocationIds|location|lat&lng&radiusMiles&sports&genders&sort&page&limit);
+    // GET my links (?status&search) or POST { schoolId } to add one at once, POST { reason? } to end one.
+    merchantOrganizationFilters: "fanhub/merchant-program/organizations/filters",
     merchantOrganizations: "fanhub/merchant-program/organizations",
     merchantAssociations: "fanhub/merchant-program/associations",
     merchantAssociationRemove: (associationId: string) =>
@@ -525,19 +527,10 @@ export const routes = {
     merchantAutopay: "fanhub/merchant-program/billing/autopay",
     merchantInvoices: "fanhub/merchant-program/invoices",
     merchantInvoice: (invoiceId: string) => `fanhub/merchant-program/invoices/${invoiceId}`,
-    // Affiliate Program, organisation side (FANHUB_MERCHANT_SCHOOLS_FRONTEND.md §2). Join, terms accept and
-    // settings answer the full overview.
+    // Affiliate Program, organisation side (FANHUB_MERCHANT_SCHOOLS_FRONTEND.md §3), read only: the overview and
+    // the merchants that put the organization on an offer (GET ?status&search&page&limit).
     orgMerchantProgram: "fanhub/org/merchant-program",
-    orgMerchantTerms: "fanhub/org/merchant-program/terms",
-    // POST { termsVersion, splitRuleVersion, acceptTerms: true, approvalMode?, blockedCategories? }.
-    orgMerchantJoin: "fanhub/org/merchant-program/join",
-    orgMerchantTermsAccept: "fanhub/org/merchant-program/terms/accept",
-    // PATCH { approvalMode?, blockedCategories?, active? }.
-    orgMerchantSettings: "fanhub/org/merchant-program/settings",
-    // GET ?status&search&page&limit; POST approve (no body), decline / remove ({ reason? }).
     orgMerchants: "fanhub/org/merchant-program/merchants",
-    orgMerchantAction: (associationId: string, action: "approve" | "decline" | "remove") =>
-      `fanhub/org/merchant-program/merchants/${associationId}/${action}`,
     // Fundable Needs, sponsor side (FANHUB_FUNDABLE_NEEDS_FRONTEND.md §5). GET the open needs (paged) and the
     // Browse stat cards, the needs this sponsor has funded, and where their money went on one need.
     sponsorNeeds: "fanhub/sponsor-needs",

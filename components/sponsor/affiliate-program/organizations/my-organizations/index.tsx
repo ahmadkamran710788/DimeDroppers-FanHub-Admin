@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { cn } from "@/utils/cn";
 import { routes } from "@/utils/routes";
-import { formatInstantDate, plural } from "@/utils/helper";
+import { formatInstantDate } from "@/utils/helper";
 import { useDebouncedValue } from "@/utils/use-debounced-value";
 import Button from "@/components/common/button";
 import FilterChips from "@/components/common/filter-chips";
@@ -18,7 +17,7 @@ import { useAffiliateGet } from "@/components/sponsor/affiliate-program/use-affi
 import LogoMark from "@/components/sponsor/affiliate-program/logo-mark";
 import StatusBadge from "@/components/sponsor/affiliate-program/status-badge";
 import ReasonConfirm from "@/components/sponsor/affiliate-program/organizations/reason-confirm";
-import { ASSOCIATION_TONE, daysUntil } from "@/components/sponsor/affiliate-program/data";
+import { ASSOCIATION_TONE } from "@/components/sponsor/affiliate-program/data";
 import { EMPTY, PANEL, PANEL_TITLE, SMALL_DANGER } from "@/components/sponsor/affiliate-program/styles";
 import type {
   CountedPage,
@@ -28,24 +27,21 @@ import type {
 
 const PAGE_SIZE = 25;
 type LinkFilter = "all" | MerchantAssociationStatus;
+// Organizations are added at once (no approval), so a link is only ever active or removed now.
 const FILTERS: { value: LinkFilter; label: string }[] = [
   { value: "all", label: "All" },
   { value: "ACTIVE", label: "Active" },
-  { value: "PENDING_APPROVAL", label: "Waiting" },
-  { value: "SUSPENDED", label: "Paused" },
-  { value: "DECLINED", label: "Declined" },
-  { value: "EXPIRED", label: "Expired" },
   { value: "REMOVED", label: "Removed" },
 ];
 
 interface MyOrganizationsProps {
-  // Goes up when the directory added or asked for an organization, so this list loads again.
+  // Goes up when Find organizations added one, so this list loads again.
   refreshKey: number;
-  // A link was ended here, so the directory loads again.
+  // A link was ended here, so Find organizations loads again.
   onChanged: () => void;
 }
 
-// The merchant's organization links with their status (FANHUB_MERCHANT_SCHOOLS_FRONTEND.md §3.3–3.4).
+// The merchant's organization links with their status, and Remove (FANHUB_MERCHANT_SCHOOLS_FRONTEND.md §2.6–2.7).
 export default function MyOrganizations({ refreshKey, onChanged }: MyOrganizationsProps) {
   const { readOnly } = useAffiliateProgram();
   const [filter, setFilter] = useState<LinkFilter>("all");
@@ -79,11 +75,7 @@ export default function MyOrganizations({ refreshKey, onChanged }: MyOrganizatio
       if (r.status === 409 || r.status === 404) reload();
       return false;
     }
-    toast.success(
-      link.status === "PENDING_APPROVAL"
-        ? `Request to ${link.organization.name ?? "the organization"} withdrawn`
-        : `${link.organization.name ?? "The organization"} removed`
-    );
+    toast.success(`${link.organization.name ?? "The organization"} removed`);
     reload();
     onChanged();
     return true;
@@ -129,41 +121,35 @@ export default function MyOrganizations({ refreshKey, onChanged }: MyOrganizatio
         <LoadProblem message={`Couldn't load your organizations: ${list.error}`} onRetry={reload} />
       ) : view.items.length === 0 ? (
         <p className={EMPTY}>
-          {total === 0 ? "No organizations yet. Find one near your stores below." : "No organizations in this view."}
+          {total === 0 ? "No organizations yet. Find one below, or add one straight from an offer." : "No organizations in this view."}
         </p>
       ) : (
         <div className="flex flex-col gap-2">
           {view.items.map((link) => {
             const org = link.organization;
-            const closed = ["DECLINED", "EXPIRED", "REMOVED"].includes(link.status);
+            const removed = link.status === "REMOVED";
             return (
               <div
                 key={link.id}
-                className={cn(
-                  "flex flex-wrap items-center gap-3.5 px-4 py-3 rounded-[12px] border border-[#262626] bg-[#0b0b0b]",
-                  link.status === "SUSPENDED" && "opacity-70"
-                )}
+                className="flex flex-wrap items-center gap-3.5 px-4 py-3 rounded-[12px] border border-[#262626] bg-[#0b0b0b]"
               >
                 <LogoMark logoUrl={org.logoUrl} name={org.name} />
                 <div className="flex-[1_1_240px] min-w-0">
                   <div className="text-[16px] font-semibold">{org.name ?? "Organization"}</div>
                   <div className="text-sm text-[#a8a8a8]">
                     {[org.city, org.state].filter(Boolean).join(", ") || "—"}
-                    {link.status === "PENDING_APPROVAL" && link.expiresAt
-                      ? ` · request expires in ${plural(daysUntil(link.expiresAt), "day")}`
-                      : ` · since ${formatInstantDate(link.decidedAt ?? link.requestedAt)}`}
+                    {removed && link.removedAt
+                      ? ` · removed ${formatInstantDate(link.removedAt)}`
+                      : ` · added ${formatInstantDate(link.decidedAt ?? link.requestedAt)}`}
                   </div>
-                  {link.declineReason && (
-                    <p className="text-sm text-[#ffb4b4]">Reason: {link.declineReason}</p>
-                  )}
-                  {link.status === "REMOVED" && link.removedReason && (
+                  {removed && link.removedReason && (
                     <p className="text-sm text-[#bdbdbd]">Reason: {link.removedReason}</p>
                   )}
                 </div>
                 <StatusBadge label={link.statusLabel} tone={ASSOCIATION_TONE[link.status]} />
-                {!closed && !readOnly && (
+                {link.status === "ACTIVE" && !readOnly && (
                   <Button
-                    label={link.status === "PENDING_APPROVAL" ? "Withdraw" : "Remove"}
+                    label="Remove"
                     onClick={() => setEnding(link)}
                     className={SMALL_DANGER}
                   />
@@ -181,13 +167,9 @@ export default function MyOrganizations({ refreshKey, onChanged }: MyOrganizatio
       <ReasonConfirm
         isOpen={ending !== null}
         onClose={() => setEnding(null)}
-        title={ending?.status === "PENDING_APPROVAL" ? "Withdraw request" : "Remove organization"}
-        message={
-          ending?.status === "PENDING_APPROVAL"
-            ? `Withdraw your request to ${ending?.organization.name ?? "this organization"}?`
-            : `Remove ${ending?.organization.name ?? "this organization"}? Its fans can no longer use your offers, and you can ask again later.`
-        }
-        confirmLabel={ending?.status === "PENDING_APPROVAL" ? "Withdraw" : "Remove"}
+        title="Remove organization"
+        message={`Remove ${ending?.organization.name ?? "this organization"}? Its fans can no longer use your offers. Offers that still list it can't be published or resumed until you add it back or take it off. You can add it again any time.`}
+        confirmLabel="Remove"
         busyLabel="Saving…"
         onConfirm={(reason) => (ending ? end(ending, reason) : Promise.resolve(false))}
       />
