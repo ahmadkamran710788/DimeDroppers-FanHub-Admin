@@ -63,6 +63,7 @@ export const routes = {
     editRecognition: (id: string) => `/recognition/add?edit=${id}`,
     sponsors: "/sponsors",
     helpCenter: "/help-center",
+    billingInfo: "/billing-info",
     addSponsor: "/sponsors/add",
     sponsorAddOns: "/sponsors/add-ons",
     // Beside /sponsors, not under it, so the Sponsors nav item doesn't light up on these too.
@@ -132,6 +133,14 @@ export const routes = {
 
   api: {
     // Command Center: GET the stat cards + Event Readiness, the live games strip (?limit=) and a game's recap.
+    // Billing info / earnings (docs FANHUB_ORG_BILLING_FRONTEND): the payout account and its Stripe link, the
+    // balance, earnings, a withdrawal's fee quote, and withdrawals (GET list, POST to withdraw).
+    orgBillingInfo: "fanhub/org/billing/billing-info",
+    orgPayoutAccountLink: "fanhub/org/billing/billing-info/payout-account/link",
+    orgBalance: "fanhub/org/billing/balance",
+    orgEarnings: "fanhub/org/billing/earnings",
+    orgWithdrawalQuote: "fanhub/org/billing/withdrawals/quote",
+    orgWithdrawals: "fanhub/org/billing/withdrawals",
     commandCenterOverview: "fanhub/org/command-center/overview",
     commandCenterLiveGames: "fanhub/org/command-center/live-games",
     commandCenterGameRecap: (scheduleEventId: string) => `fanhub/org/command-center/games/${scheduleEventId}/recap`,

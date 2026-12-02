@@ -40,6 +40,7 @@ const PAGE_TITLES: Record<string, string> = {
   [routes.ui.addRecognition]: "Recognition & Fan Wall",
   [routes.ui.sponsors]: "Sponsors",
   [routes.ui.helpCenter]: "Help Center",
+  [routes.ui.billingInfo]: "Account",
   [routes.ui.communications]: "Communications",
   [routes.ui.docsGeneralInfo]: "Docs & General Info",
   [routes.ui.inbox]: "Inbox",
