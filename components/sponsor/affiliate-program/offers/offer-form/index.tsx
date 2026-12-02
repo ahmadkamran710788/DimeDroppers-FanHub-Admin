@@ -19,6 +19,7 @@ import { sponsorRequest } from "@/components/sponsor/sponsor-api";
 import { useAffiliateGet } from "@/components/sponsor/affiliate-program/use-affiliate-get";
 import { offerSchema } from "@/components/sponsor/affiliate-program/offers/schema";
 import CheckList, { type CheckListItem } from "@/components/sponsor/affiliate-program/offers/offer-form/check-list";
+import OrgSearch from "@/components/sponsor/affiliate-program/offers/offer-form/org-search";
 import {
   changedBody,
   createBody,
@@ -47,6 +48,7 @@ import type {
   OfferOptions,
   OfferScope,
   OfferVersion,
+  OrgSearchItem,
 } from "@/utils/types/affiliate-program";
 
 interface OfferFormProps {
@@ -92,6 +94,8 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
     routes.api.merchantAssociations,
     { status: "active", page: 1, limit: 100 }
   );
+  // Organizations ticked in Find organizations, so they keep a name in the list once the search moves on.
+  const [found, setFound] = useState<Record<string, OrgSearchItem>>({});
 
   const set = <K extends keyof OfferFormState>(key: K, value: OfferFormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -115,20 +119,45 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
         disabled: true,
         warn: true,
       });
+  // The organizations to pick, by schoolId: the merchant's active ones, the draft's (one removed since is
+  // flagged), and those ticked in Find organizations.
   const orgItems: CheckListItem[] = (links.view?.items ?? []).map((a) => ({
-    id: a.id,
+    id: a.organization.schoolId,
     label: a.organization.name ?? "Organization",
     hint: [a.organization.city, a.organization.state].filter(Boolean).join(", ") || undefined,
   }));
+  const inactive = new Set(
+    (draft?.organizations ?? []).filter((o) => o.associationStatus !== "ACTIVE").map((o) => o.schoolId)
+  );
   for (const o of draft?.organizations ?? [])
-    if (!orgItems.some((i) => i.id === o.associationId))
+    if (!orgItems.some((i) => i.id === o.schoolId))
       orgItems.push({
-        id: o.associationId,
+        id: o.schoolId,
         label: o.schoolName ?? "Organization",
-        hint: "No longer active: remove it before publishing",
-        disabled: true,
-        warn: true,
+        ...(inactive.has(o.schoolId) && {
+          hint: "Removed from your organizations. Keep it ticked to add it back when you save, or untick it.",
+          warn: true,
+        }),
       });
+  for (const item of Object.values(found))
+    if (!orgItems.some((i) => i.id === item.schoolId))
+      orgItems.push({
+        id: item.schoolId,
+        label: item.name ?? "Organization",
+        hint: item.added
+          ? [item.city, item.state].filter(Boolean).join(", ") || undefined
+          : "Added to your organizations when you save",
+      });
+
+  // The ticked stores the server can search around: switched on, with a map pin.
+  const searchStoreIds = form.sponsorLocationIds.filter((id) =>
+    stores.view?.items.some((s) => s.id === id && s.isActive && s.latitude !== null && s.longitude !== null)
+  );
+
+  function toggleFound(item: OrgSearchItem, on: boolean) {
+    if (on) setFound((prev) => ({ ...prev, [item.schoolId]: item }));
+    set("schoolIds", on ? [...form.schoolIds, item.schoolId] : form.schoolIds.filter((id) => id !== item.schoolId));
+  }
 
   function pickStores(ids: string[]) {
     set("sponsorLocationIds", ids);
@@ -145,6 +174,8 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
     let r;
     if (offerId && saved) {
       const body = changedBody(form, saved);
+      // A removed organization still ticked is added back, as its hint says, even when the list didn't change.
+      if (form.schoolIds.some((id) => inactive.has(id)) && !body.schoolIds) body.schoolIds = form.schoolIds;
       if (Object.keys(body).length === 0) {
         onCancel();
         return;
@@ -469,25 +500,28 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
             {links.loading ? (
               <Loader />
             ) : orgItems.length === 0 ? (
-              <p className={HINT}>
-                No active organization yet. Add one in{" "}
-                <Link href={routes.ui.sponsor.affiliateOrganizations} className={HINT_LINK}>
-                  Organizations
-                </Link>
-                .
-              </p>
+              <>
+                <p className={HINT}>No organization yet. Find one below and tick it.</p>
+                {errors.schoolIds && <p className="text-xs text-red-500">{errors.schoolIds}</p>}
+              </>
             ) : (
               <CheckList
                 idPrefix="offer-org"
                 items={orgItems}
-                value={form.associationIds}
-                onChange={(ids) => set("associationIds", ids)}
+                value={form.schoolIds}
+                onChange={(ids) => set("schoolIds", ids)}
                 max={limits.organizationsPerOfferMax}
-                error={errors.associationIds}
+                error={errors.schoolIds}
               />
             )}
           </div>
         </div>
+        <OrgSearch
+          storeIds={searchStoreIds}
+          picked={form.schoolIds}
+          max={limits.organizationsPerOfferMax}
+          onToggle={toggleFound}
+        />
         <p className={HINT}>Only fans who follow one of these organizations can use the offer. You can save a draft without them.</p>
       </section>
 

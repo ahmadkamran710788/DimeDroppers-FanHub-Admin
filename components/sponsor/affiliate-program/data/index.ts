@@ -86,9 +86,6 @@ export const dateTimeLabel = (iso: string) =>
 // "1 entry" / "3 entries".
 export const entriesLabel = (count: number) => `${count} ${count === 1 ? "entry" : "entries"}`;
 
-// Whole days from now until a moment (0 = today or past).
-export const daysUntil = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
-
 // The backend's field errors whose path is one of the form's fields, as the form's error map. List paths
 // ("sponsorLocationIds.2") count for their field.
 export function fieldErrorsOf(errors: FieldError[] | undefined, fields: readonly string[]): Record<string, string> {

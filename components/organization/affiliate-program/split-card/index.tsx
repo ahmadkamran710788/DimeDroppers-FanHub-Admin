@@ -8,7 +8,7 @@ interface SplitCardProps {
   className?: string;
 }
 
-// The organization's share of net commission and Dime's, as the terms set it. Never written as a share of a
+// The organization's share of net commission and Dime's (the platform split). Never written as a share of a
 // sale (SDS §6.1).
 export default function SplitCard({ split, className }: SplitCardProps) {
   return (

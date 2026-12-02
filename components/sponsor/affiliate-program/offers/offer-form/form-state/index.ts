@@ -31,7 +31,9 @@ export interface OfferFormState {
   endTime: string;
   timezone: string;
   sponsorLocationIds: string[];
-  associationIds: string[];
+  // The organizations by id (the merchant's links, search results and the draft's alike); the server adds any
+  // that isn't linked yet.
+  schoolIds: string[];
 }
 
 // The viewer's zone when it's a US one; else Eastern.
@@ -66,7 +68,7 @@ export function emptyForm(receiptWindowDays: number, timezone: string, today: st
     endTime: "23:59",
     timezone,
     sponsorLocationIds: [],
-    associationIds: [],
+    schoolIds: [],
   };
 }
 
@@ -95,7 +97,7 @@ export function formOf(version: OfferVersion): OfferFormState {
     endTime: end?.time ?? "23:59",
     timezone: version.timezone,
     sponsorLocationIds: version.locations.flatMap((l) => (l.sponsorLocationId ? [l.sponsorLocationId] : [])),
-    associationIds: version.organizations.map((o) => o.associationId),
+    schoolIds: version.organizations.map((o) => o.schoolId),
   };
 }
 
@@ -103,8 +105,9 @@ const orNull = (value: string) => value.trim() || null;
 const percentToBps = (value: string) => Math.round(Number(value) * 100);
 
 // Every field of the body, with null for those that don't apply (a store-wide offer's product, another
-// benefit type's value). Assumes the form passed the schema.
-function fullBody(form: OfferFormState): Required<OfferForm> {
+// benefit type's value). Assumes the form passed the schema. Organizations go by schoolIds only, so
+// associationIds is never sent.
+function fullBody(form: OfferFormState): Required<Omit<OfferForm, "associationIds">> {
   return {
     title: form.title.trim(),
     shortDescription: orNull(form.shortDescription),
@@ -124,7 +127,7 @@ function fullBody(form: OfferFormState): Required<OfferForm> {
     endsAt: form.endDate ? zonedToIso(form.endDate, form.endTime || "23:59", form.timezone) : null,
     timezone: form.timezone,
     sponsorLocationIds: form.sponsorLocationIds,
-    associationIds: form.associationIds,
+    schoolIds: form.schoolIds,
   };
 }
 
@@ -159,7 +162,7 @@ export function changedBody(form: OfferFormState, saved: OfferFormState): Partia
   const before = fullBody(saved);
   const skip = new Set(irrelevant(form));
   const body: Partial<Record<keyof OfferForm, unknown>> = {};
-  for (const key of Object.keys(next) as (keyof OfferForm)[]) {
+  for (const key of Object.keys(next) as (keyof typeof next)[]) {
     if (skip.has(key)) continue;
     if (!sameValue(next[key], before[key])) body[key] = next[key];
   }
@@ -191,5 +194,6 @@ export const FIELD_OF: Record<string, keyof OfferFormState> = {
   endsAt: "endDate",
   timezone: "timezone",
   sponsorLocationIds: "sponsorLocationIds",
-  associationIds: "associationIds",
+  schoolIds: "schoolIds",
+  associationIds: "schoolIds",
 };

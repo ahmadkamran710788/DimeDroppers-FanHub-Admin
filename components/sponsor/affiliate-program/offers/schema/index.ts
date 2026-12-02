@@ -74,7 +74,7 @@ export function offerSchema(options: OfferOptions) {
       }),
     timezone: yup.string().required("Pick a time zone"),
     sponsorLocationIds: yup.array().max(limits.locationsPerOfferMax, `Up to ${limits.locationsPerOfferMax} stores`),
-    associationIds: yup
+    schoolIds: yup
       .array()
       .max(limits.organizationsPerOfferMax, `Up to ${limits.organizationsPerOfferMax} organizations`),
   });
