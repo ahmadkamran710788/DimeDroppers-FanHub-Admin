@@ -17,6 +17,7 @@ import { useOfferOptions } from "@/components/sponsor/affiliate-program/offers/u
 import OfferForm from "@/components/sponsor/affiliate-program/offers/offer-form";
 import PublishPanel from "@/components/sponsor/affiliate-program/offers/offer-detail/publish-panel";
 import VersionCard from "@/components/sponsor/affiliate-program/offers/offer-detail/version-card";
+import QrCodes from "@/components/sponsor/affiliate-program/offers/qr-codes";
 import StatusBadge from "@/components/sponsor/affiliate-program/status-badge";
 import { OFFER_TONE } from "@/components/sponsor/affiliate-program/data";
 import { ACTION_DANGER, ACTION_OUTLINE, ACTION_PRIMARY } from "@/components/sponsor/affiliate-program/styles";
@@ -198,6 +199,7 @@ export default function OfferDetail({ offerId }: OfferDetailProps) {
             )}
             {draft && <VersionCard version={draft} heading={live ? "Unpublished changes" : "Draft"} highlight />}
           </div>
+          {live && <QrCodes offer={view} />}
         </>
       )}
 
