@@ -10,7 +10,7 @@ import { routes } from "@/utils/routes";
 import Button from "@/components/common/button";
 import StatusBadge from "@/components/sponsor/affiliate-program/status-badge";
 import { storeLine } from "@/components/sponsor/affiliate-program/data";
-import { SMALL_DANGER, SMALL_OUTLINE, SMALL_PRIMARY } from "@/components/sponsor/affiliate-program/styles";
+import { ACTION_DANGER, ACTION_OUTLINE, ACTION_PRIMARY } from "@/components/sponsor/affiliate-program/styles";
 import type { MerchantQrCode } from "@/utils/types/affiliate-program";
 
 interface QrCardProps {
@@ -21,6 +21,8 @@ interface QrCardProps {
   onPrint: (qr: MerchantQrCode) => void;
   onReissue: (qr: MerchantQrCode) => void;
   onRevoke: (qr: MerchantQrCode) => void;
+  // Beside the version card (see QrCodes): the code may shrink, down to 172px, so the panel ends level with it.
+  fill?: boolean;
 }
 
 // "downtown-austin-tx" for a file name.
@@ -30,9 +32,13 @@ const slug = (text: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "") || "store";
 
-// One store's QR code for the offer: a preview, the image as PNG (1024px) or SVG (for print) from the server,
-// the counter sign, the link, its scans and claims, and re-issue / revoke (FANHUB_MERCHANT_QR_CLAIMS_FRONTEND.md §3).
-export default function QrCard({ offerId, qr, canManage, onPrint, onReissue, onRevoke }: QrCardProps) {
+// The card's buttons fill its grid cells (three across when the card is wide enough).
+const BUTTON = "w-full px-3";
+
+// One store's QR code for the offer, laid out like the design's "QR code for" panel: the code large on a white
+// card, its scans and claims, then the image as PNG (1024px) or SVG (for print) from the server, the counter
+// sign, the link, and re-issue / revoke (FANHUB_MERCHANT_QR_CLAIMS_FRONTEND.md §3).
+export default function QrCard({ offerId, qr, canManage, onPrint, onReissue, onRevoke, fill = false }: QrCardProps) {
   const [downloading, setDownloading] = useState<"png" | "svg" | null>(null);
   const active = qr.status === "ACTIVE";
   const store = qr.location ? storeLine(qr.location) : "Store";
@@ -71,61 +77,103 @@ export default function QrCard({ offerId, qr, canManage, onPrint, onReissue, onR
     }
   }
 
+  const usable = active && qr.link !== null;
+
   return (
-    <div
-      className={cn(
-        "flex flex-wrap items-start gap-4 p-4 rounded-[12px] border bg-[#0b0b0b]",
-        active ? "border-[#262626]" : "border-[#1f1f1f] opacity-70"
-      )}
-    >
-      {active && qr.link ? (
-        <div className="bg-white rounded-[10px] p-2 shrink-0">
-          <QRCodeSVG value={qr.link} size={112} level="M" role="img" aria-label={`QR code for ${store}`} />
+    <div className="@container flex-1 flex flex-col gap-4">
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-bold tracking-[1px] uppercase text-[#a8a8a8]">QR code for</p>
+          <h3 className="font-display font-black uppercase text-[24px] lg:text-[30px] leading-tight break-words">
+            {store}
+          </h3>
+        </div>
+        <StatusBadge label={qr.statusLabel} tone={active ? "green" : "grey"} className="mb-1.5" />
+      </div>
+
+      {usable && qr.link ? (
+        // Takes whatever height the card has left and the code fills it: the box is a size container and the code
+        // is as big as its smaller side. On its own the box is a square of the card's width, at most 348px (a 300px
+        // code); beside the version card (fill) it can be as low as 220px, so the panel never outgrows that card.
+        <div
+          className={cn(
+            "flex-1 min-h-[min(348px,100cqw)] [container-type:size]",
+            fill && "lg:min-h-[220px]",
+            "rounded-[18px] bg-white p-6 flex items-center justify-center"
+          )}
+        >
+          <QRCodeSVG
+            value={qr.link}
+            size={300}
+            level="M"
+            role="img"
+            aria-label={`QR code for ${store}`}
+            className="size-[min(100cqw,100cqh)]"
+          />
         </div>
       ) : (
-        <div className="size-[128px] shrink-0 rounded-[10px] border border-dashed border-[#333] flex items-center justify-center text-center text-xs text-[#8a8a8a] p-2">
-          {active ? "QR codes are not available yet" : "Revoked"}
+        <div
+          className={cn(
+            "flex-1 min-h-[200px] rounded-[18px] border border-dashed border-[#333] p-6",
+            "flex flex-col items-center justify-center gap-1 text-center"
+          )}
+        >
+          <p className="text-[16px] font-semibold text-[#d4d4d4]">
+            {active
+              ? "QR code not available yet"
+              : qr.revokedAt
+                ? `Revoked ${formatInstantDate(qr.revokedAt)}`
+                : "Revoked"}
+          </p>
+          <p className="text-sm text-[#8a8a8a]">
+            {active
+              ? "It shows here once the QR address is set up."
+              : qr.revokedReason || "Printed copies no longer work."}
+          </p>
         </div>
       )}
 
-      <div className="flex-[1_1_240px] min-w-0 flex flex-col gap-1.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[16px] font-semibold">{store}</span>
-          <StatusBadge label={qr.statusLabel} tone={active ? "green" : "grey"} />
-          <span className="text-xs text-[#8a8a8a]">Version {qr.qrVersion}</span>
-        </div>
-        {qr.link && <p className="font-mono text-xs text-[#a8a8a8] break-all">{qr.link}</p>}
-        <p className="text-sm text-[#bdbdbd]">
-          {plural(qr.scanCount, "scan")} · {plural(qr.claimCount, "receipt")}
-          {qr.revokedAt ? ` · revoked ${formatInstantDate(qr.revokedAt)}` : ""}
-        </p>
-        {qr.revokedReason && <p className="text-sm text-[#8a8a8a]">{qr.revokedReason}</p>}
+      <p className="text-[15px] text-[#bdbdbd]">
+        {active ? "Works at this store only. " : ""}
+        {plural(qr.scanCount, "scan")} and {plural(qr.claimCount, "receipt")} so far.
+      </p>
 
-        <div className="flex flex-wrap gap-2 mt-1">
-          {active && qr.link && (
+      {(usable || canManage) && (
+        <div className="grid gap-2 @sm:grid-cols-2 @lg:grid-cols-3">
+          {usable && (
             <>
               <Button
-                label={downloading === "png" ? "Downloading…" : "PNG"}
+                label={downloading === "png" ? "Downloading…" : "Download PNG"}
                 onClick={() => download("png")}
                 disabled={downloading !== null}
-                className={SMALL_PRIMARY}
+                className={cn(ACTION_PRIMARY, BUTTON)}
               />
               <Button
                 label={downloading === "svg" ? "Downloading…" : "SVG for print"}
                 onClick={() => download("svg")}
                 disabled={downloading !== null}
-                className={SMALL_OUTLINE}
+                className={cn(ACTION_OUTLINE, BUTTON)}
               />
-              <Button label="Print counter sign" onClick={() => onPrint(qr)} className={SMALL_OUTLINE} />
-              <Button label="Copy link" onClick={() => copy(qr.link ?? "")} className={SMALL_OUTLINE} />
+              <Button label="Print counter sign" onClick={() => onPrint(qr)} className={cn(ACTION_OUTLINE, BUTTON)} />
+              <Button
+                label="Copy upload link"
+                onClick={() => copy(qr.link ?? "")}
+                className={cn(ACTION_OUTLINE, BUTTON)}
+              />
             </>
           )}
           {canManage && (
-            <Button label={active ? "Re-issue" : "Bring back"} onClick={() => onReissue(qr)} className={SMALL_OUTLINE} />
+            <Button
+              label={active ? "Re-issue" : "Bring back"}
+              onClick={() => onReissue(qr)}
+              className={cn(ACTION_OUTLINE, BUTTON)}
+            />
           )}
-          {canManage && active && <Button label="Revoke" onClick={() => onRevoke(qr)} className={SMALL_DANGER} />}
+          {canManage && active && (
+            <Button label="Revoke" onClick={() => onRevoke(qr)} className={cn(ACTION_DANGER, BUTTON)} />
+          )}
         </div>
-      </div>
+      )}
     </div>
   );
 }

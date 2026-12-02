@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { cn } from "@/utils/cn";
 import { formatInZone, zoneLabel } from "@/utils/time-zone";
 import { CARD } from "@/components/sponsor/styles";
@@ -8,14 +9,17 @@ import type { OfferVersion } from "@/utils/types/affiliate-program";
 
 interface VersionCardProps {
   version: OfferVersion;
-  // "Live version" / "Unpublished changes" / "Draft".
-  heading: string;
+  // A small line above the title for a draft ("Unpublished changes" / "Draft"). The live version has none: the
+  // page's status badge already says whether it's live, ended or archived.
+  heading?: string;
   highlight?: boolean;
+  // Shown under the title, above the details (the QR code's store picker).
+  picker?: ReactNode;
 }
 
 // One version of an offer: what fans get, the commission and rules, the dates in the offer's zone, and its stores
 // and organizations (with a warning on any that would stop it from publishing or running).
-export default function VersionCard({ version, heading, highlight = false }: VersionCardProps) {
+export default function VersionCard({ version, heading, highlight = false, picker }: VersionCardProps) {
   const zone = version.timezone;
   const rows: [string, string][] = [
     ["Covers", version.scope === "PRODUCT" ? `${version.scopeLabel}: ${version.productName ?? ""}` : version.scopeLabel],
@@ -31,17 +35,16 @@ export default function VersionCard({ version, heading, highlight = false }: Ver
 
   return (
     <section
-      aria-label={heading}
+      aria-label={heading ?? version.title}
       className={cn(CARD, "rounded-[14px] p-5 flex flex-col gap-4 min-w-0", highlight && "border-[#8b6dff]")}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-bold tracking-[1px] text-[#a8a8a8] uppercase">{heading}</p>
-        <span className="text-xs text-[#8a8a8a]">Version {version.versionNo}</span>
-      </div>
+      {heading && <p className="text-xs font-bold tracking-[1px] text-[#c9b8ff] uppercase">{heading}</p>}
       <div>
         <h4 className="text-[20px] font-bold leading-tight">{version.title}</h4>
         {version.shortDescription && <p className="text-[15px] text-[#bdbdbd] mt-1">{version.shortDescription}</p>}
       </div>
+
+      {picker && <div className="border-b border-[#262626] pb-4">{picker}</div>}
 
       <dl className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
         {rows.map(([label, value]) => (

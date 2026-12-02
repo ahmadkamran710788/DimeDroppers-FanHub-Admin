@@ -14,8 +14,8 @@ import { REVERSAL_REASONS } from "@/components/sponsor/affiliate-program/data";
 import {
   ACTION_OUTLINE,
   ACTION_PRIMARY,
-  INPUT,
   LABEL,
+  MONEY_INPUT,
   SELECT,
   SMALL_OUTLINE,
 } from "@/components/sponsor/affiliate-program/styles";
@@ -125,7 +125,7 @@ export default function CommissionBlock({ receipt, onReversed, onStale }: Commis
               variant="dark"
               className="flex-1 min-w-[200px]"
               labelClassName={LABEL}
-              inputClassName={INPUT}
+              inputClassName={MONEY_INPUT}
             />
             <Button
               label="All of it"

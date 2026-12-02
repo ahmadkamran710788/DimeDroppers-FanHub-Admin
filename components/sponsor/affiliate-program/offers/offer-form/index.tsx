@@ -35,6 +35,7 @@ import {
   ACTION_PRIMARY,
   INPUT,
   LABEL,
+  MONEY_INPUT,
   PANEL,
   PANEL_TITLE,
   SELECT,
@@ -298,6 +299,7 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
               required
               error={errors.benefitAmount}
               {...field}
+              inputClassName={MONEY_INPUT}
             />
           )}
           {form.benefitType === "OTHER" && (
@@ -373,6 +375,7 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
             icon={<span className="text-[#a8a8a8]">$</span>}
             error={errors.minimumPurchase}
             {...field}
+            inputClassName={MONEY_INPUT}
           />
           <Input
             label="Days to upload a receipt"
