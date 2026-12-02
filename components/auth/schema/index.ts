@@ -6,12 +6,14 @@ import { CATEGORY_MAX, CUSTOM_CATEGORY_MAX } from "@/components/sponsor/data";
 const isDegree = (max: number) => (v: string | undefined) =>
   !!v && /^-?\d+(\.\d+)?$/.test(v.trim()) && Math.abs(Number(v)) <= max;
 
+// The design's messages (docs/ui/FanHub–Sponsor-project/Auth.dc.html).
 export const signInSchema = yup.object({
   email: yup
     .string()
-    .required("Email is required")
-    .email("Enter a valid email address"),
-  password: yup.string().required("Password is required"),
+    .trim()
+    .required("Enter a valid email address.")
+    .email("Enter a valid email address."),
+  password: yup.string().required("Enter your password."),
 });
 
 // Organisation sign-up, one schema per step, on the API's field names (POST /fanhub/org-auth/signup). Messages
