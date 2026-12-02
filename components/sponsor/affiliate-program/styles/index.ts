@@ -11,6 +11,8 @@ export const PANEL_TITLE = "font-display font-black uppercase text-[22px] lg:tex
 
 // Fields and dropdowns on those cards.
 export const INPUT = cn(FIELD, "h-12 px-[14px] text-base placeholder:text-[#8a8a8a]");
+// A dollar amount: INPUT's padding would cover the "$" the Input draws on the left, so the text starts after it.
+export const MONEY_INPUT = cn(INPUT, "pl-10");
 export const SELECT = cn(FIELD, "h-12 px-[14px] text-base");
 export const TEXTAREA = cn(FIELD, "px-[14px] py-3 text-base placeholder:text-[#8a8a8a]");
 export const LABEL = "text-[13px] font-semibold tracking-[1px] uppercase text-[#c4c4c4]";

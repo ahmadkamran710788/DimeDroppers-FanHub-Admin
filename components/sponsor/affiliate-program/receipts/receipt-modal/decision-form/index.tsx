@@ -12,7 +12,7 @@ import Select from "@/components/common/select";
 import Textarea from "@/components/common/textarea";
 import { formatCents, sponsorRequest } from "@/components/sponsor/sponsor-api";
 import { ADJUST_REASONS, REJECT_REASONS } from "@/components/sponsor/affiliate-program/data";
-import { ACTION_PRIMARY, INPUT, LABEL, SELECT } from "@/components/sponsor/affiliate-program/styles";
+import { ACTION_PRIMARY, LABEL, MONEY_INPUT, SELECT } from "@/components/sponsor/affiliate-program/styles";
 import type { MerchantReceiptDetail, ReviewAction, ReviewDecision } from "@/utils/types/affiliate-program";
 
 interface DecisionFormProps {
@@ -139,7 +139,7 @@ export default function DecisionForm({ receipt, onDecided, onStale }: DecisionFo
           hintClassName="text-[#a8a8a8]"
           variant="dark"
           labelClassName={LABEL}
-          inputClassName={INPUT}
+          inputClassName={MONEY_INPUT}
         />
       )}
 
