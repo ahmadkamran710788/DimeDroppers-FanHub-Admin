@@ -49,13 +49,15 @@ interface SearchFiltersProps {
   stores: MerchantLocation[] | null;
   // Called with the validated filters when the merchant presses Show organizations.
   onSearch: (search: AffiliateOrgSearch) => void;
+  // Clear filters: the results go too, until the next search.
+  onClear: () => void;
   // A search is running: the button waits.
   searching?: boolean;
 }
 
 // Find organizations' filters, as on the sponsor search: name and type, then where (around some or all of the
 // stores, or around a typed place, with a radius), sports and genders. Changes apply on submit.
-export default function SearchFilters({ filters, stores, onSearch, searching = false }: SearchFiltersProps) {
+export default function SearchFilters({ filters, stores, onSearch, onClear, searching = false }: SearchFiltersProps) {
   const [form, setForm] = useState<FilterForm>(EMPTY_FORM);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -73,11 +75,11 @@ export default function SearchFilters({ filters, stores, onSearch, searching = f
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: "" }));
   }
 
-  // Everything back to the first search, which runs again.
+  // Everything back to the defaults, with no results until the next search.
   function clear() {
     setForm(EMPTY_FORM);
     setErrors({});
-    onSearch(fallback);
+    onClear();
   }
 
   async function search(e: React.FormEvent) {

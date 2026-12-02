@@ -17,7 +17,6 @@ import { EMPTY, PANEL, PANEL_TITLE, SMALL_PRIMARY } from "@/components/sponsor/a
 import SearchFilters from "@/components/sponsor/affiliate-program/organizations/find-organizations/search-filters";
 import {
   areaOf,
-  defaultSearch,
   searchParams,
   searchableStores,
   searchesNearby,
@@ -54,10 +53,9 @@ export default function FindOrganizations({ refreshKey, onChanged }: FindOrganiz
   // null while loading; a failed load searches anywhere.
   const stores = storesGet.loading ? null : searchableStores(storesGet.view?.items ?? []);
 
-  // The search shown: the merchant's last one, or the first (around every store) once the stores and the
-  // filters have loaded.
-  const [applied, setApplied] = useState<AffiliateOrgSearch | null>(null);
-  const search = applied ?? (stores && !filtersGet.loading ? defaultSearch(stores.length, filters) : null);
+  // The search shown: nothing is loaded until the merchant presses Show organizations (every organization is
+  // ~55,000), as on the sponsor's Find Organizations.
+  const [search, setSearch] = useState<AffiliateOrgSearch | null>(null);
   // null: the API's order (Nearest with a radius, else Name).
   const [sort, setSort] = useState<OrgSearchSort | null>(null);
   const [page, setPage] = useState(1);
@@ -73,7 +71,7 @@ export default function FindOrganizations({ refreshKey, onChanged }: FindOrganiz
   }, [refreshKey, reload]);
 
   function runSearch(next: AffiliateOrgSearch) {
-    setApplied(next);
+    setSearch(next);
     setPage(1);
     // The picked sort stays; Nearest only applies with a radius.
     if (!searchesNearby(next) && sort === "NEAREST") setSort(null);
@@ -125,6 +123,7 @@ export default function FindOrganizations({ refreshKey, onChanged }: FindOrganiz
         filters={filters}
         stores={stores}
         onSearch={runSearch}
+        onClear={() => setSearch(null)}
         searching={list.loading && page === 1}
       />
 
