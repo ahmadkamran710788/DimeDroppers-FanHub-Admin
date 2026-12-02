@@ -18,6 +18,7 @@ import OfferForm from "@/components/sponsor/affiliate-program/offers/offer-form"
 import PublishPanel from "@/components/sponsor/affiliate-program/offers/offer-detail/publish-panel";
 import VersionCard from "@/components/sponsor/affiliate-program/offers/offer-detail/version-card";
 import QrCodes from "@/components/sponsor/affiliate-program/offers/qr-codes";
+import QrStorePicker, { storeKey } from "@/components/sponsor/affiliate-program/offers/qr-codes/store-picker";
 import StatusBadge from "@/components/sponsor/affiliate-program/status-badge";
 import { OFFER_TONE } from "@/components/sponsor/affiliate-program/data";
 import { ACTION_DANGER, ACTION_OUTLINE, ACTION_PRIMARY } from "@/components/sponsor/affiliate-program/styles";
@@ -40,6 +41,8 @@ export default function OfferDetail({ offerId }: OfferDetailProps) {
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<"discard" | "archive" | null>(null);
   const [blocked, setBlocked] = useState<OfferIssue[] | null>(null);
+  // The store whose QR code is shown (QrStorePicker's key); the first store until one is picked.
+  const [qrStore, setQrStore] = useState<string | null>(null);
   const replace = (next: Offer) => offer.setView(() => next);
 
   async function act(action: Action) {
@@ -103,6 +106,8 @@ export default function OfferDetail({ offerId }: OfferDetailProps) {
   const title = (draft ?? live)?.title ?? "Offer";
   const archived = status === "ARCHIVED";
   const canWrite = !readOnly && !archived;
+  const storeKeys = live?.locations.map(storeKey) ?? [];
+  const shownStore = qrStore && storeKeys.includes(qrStore) ? qrStore : storeKeys[0];
 
   return (
     <div className="flex flex-col gap-6">
@@ -194,12 +199,28 @@ export default function OfferDetail({ offerId }: OfferDetailProps) {
             {live && (
               <VersionCard
                 version={live}
-                heading={status === "EXPIRED" ? "Ended version" : status === "ARCHIVED" ? "Last version" : "Live version"}
+                picker={
+                  storeKeys.length > 1 &&
+                  shownStore && (
+                    <QrStorePicker
+                      offerId={offerId}
+                      locations={live.locations}
+                      value={shownStore}
+                      onChange={setQrStore}
+                    />
+                  )
+                }
               />
             )}
-            {draft && <VersionCard version={draft} heading={live ? "Unpublished changes" : "Draft"} highlight />}
+            {/* The QR codes sit beside the live version; with a draft that column compares the two versions,
+                so the codes move below. */}
+            {draft ? (
+              <VersionCard version={draft} heading={live ? "Unpublished changes" : "Draft"} highlight />
+            ) : (
+              live && <QrCodes offer={view} store={shownStore} fill className="min-w-0" />
+            )}
           </div>
-          {live && <QrCodes offer={view} />}
+          {live && draft && <QrCodes offer={view} store={shownStore} />}
         </>
       )}
 

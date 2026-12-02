@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
+import { cn } from "@/utils/cn";
 import { routes } from "@/utils/routes";
 import Loader from "@/components/common/loader";
 import LoadProblem from "@/components/sponsor/load-problem";
@@ -11,19 +12,45 @@ import { useAffiliateProgram } from "@/context/affiliate-program";
 import ReasonConfirm from "@/components/sponsor/affiliate-program/organizations/reason-confirm";
 import QrCard from "@/components/sponsor/affiliate-program/offers/qr-codes/qr-card";
 import CounterSign from "@/components/sponsor/affiliate-program/offers/qr-codes/counter-sign";
+import { isStoreCode } from "@/components/sponsor/affiliate-program/offers/qr-codes/store-picker";
 import { benefitText, storeLine } from "@/components/sponsor/affiliate-program/data";
 import { EMPTY, PANEL, PANEL_TITLE } from "@/components/sponsor/affiliate-program/styles";
 import type { MerchantQrCode, Offer } from "@/utils/types/affiliate-program";
 
 interface QrCodesProps {
   offer: Offer;
+  // The store whose code to show (QrStorePicker's key); without one, the first store's.
+  store?: string;
+  // Beside the version card: the code grows or shrinks to end level with it.
+  fill?: boolean;
+  className?: string;
 }
 
 type Pending = { qr: MerchantQrCode; action: "reissue" | "revoke" };
 
-// The offer's QR codes, one per store, active first. They're made when the offer is published (and for stores a
-// later version adds); a store dropped from the offer or an archived offer has its code revoked by the server.
-export default function QrCodes({ offer }: QrCodesProps) {
+// A code's store (its id when it has none).
+const storeKey = (qr: MerchantQrCode) => qr.location?.sponsorLocationId ?? qr.location?.merchantLocationId ?? qr.id;
+
+// Kept over another code of the same store: the active one, else the newest.
+const preferred = (a: MerchantQrCode, b: MerchantQrCode) =>
+  a.status !== b.status ? a.status === "ACTIVE" : a.qrVersion > b.qrVersion;
+
+// One code per store: its active code, or, when it has none, its latest revoked one (to bring back). Older,
+// replaced codes aren't shown. Active stores first.
+function onePerStore(items: MerchantQrCode[]) {
+  const byStore = new Map<string, MerchantQrCode>();
+  for (const qr of items) {
+    const key = storeKey(qr);
+    const kept = byStore.get(key);
+    if (!kept || preferred(qr, kept)) byStore.set(key, qr);
+  }
+  return [...byStore.values()].sort((a, b) => Number(b.status === "ACTIVE") - Number(a.status === "ACTIVE"));
+}
+
+// The offer's QR codes, one per store (see onePerStore), shown one store at a time: the store picked on the version
+// card (QrStorePicker), or the first one, active first. They're made when the offer is published (and for stores a later version
+// adds); a store dropped from the offer or an archived offer has its code revoked by the server.
+export default function QrCodes({ offer, store, fill = false, className }: QrCodesProps) {
   const account = useSponsorAccount();
   const { readOnly } = useAffiliateProgram();
   const [codes, setCodes] = useState<{ items?: MerchantQrCode[]; error?: string } | null>(null);
@@ -60,39 +87,38 @@ export default function QrCodes({ offer }: QrCodesProps) {
   const version = offer.live;
   const canManage = !readOnly && (offer.status === "PUBLISHED" || offer.status === "PAUSED");
   const merchant = account?.brandName || account?.displayName || "Our store";
+  const benefit = version && version.benefitType !== "NONE" ? benefitText(version) : "";
+  const stores = codes?.items ? onePerStore(codes.items) : [];
+  // Found by store, so a re-issued code (a new id) stays shown.
+  const shown = store ? stores.find((qr) => isStoreCode(qr, store)) : stores[0];
 
   return (
-    <section aria-label="QR codes" className={PANEL}>
-      <div>
-        <h3 className={PANEL_TITLE}>QR codes</h3>
-        <p className="mt-1 text-[15px] text-[#bdbdbd]">
-          One code per store. Fans scan it in the Fan Hub app after checkout and upload their receipt. Use the SVG
-          for print.
-        </p>
-      </div>
-
+    <section aria-label="QR codes" className={cn(PANEL, className)}>
+      {/* The code's own "QR code for <store>" heading is the panel's title once it's loaded. */}
+      {!shown && <h3 className={PANEL_TITLE}>QR codes</h3>}
       {!codes ? (
         <Loader />
       ) : !codes.items ? (
         <LoadProblem message={`Couldn't load the QR codes: ${codes.error}`} onRetry={reload} />
-      ) : codes.items.length === 0 ? (
+      ) : !shown ? (
         <p className={EMPTY}>
-          {offer.live ? "No QR codes yet." : "Each store gets its QR code when the offer is published."}
+          {stores.length > 0
+            ? "This store has no QR code yet."
+            : offer.live
+              ? "No QR codes yet."
+              : "Each store gets its QR code when the offer is published."}
         </p>
       ) : (
-        <div className="flex flex-col gap-2">
-          {codes.items.map((qr) => (
-            <QrCard
-              key={qr.id}
-              offerId={offer.id}
-              qr={qr}
-              canManage={canManage}
-              onPrint={setPrinting}
-              onReissue={(code) => setPending({ qr: code, action: "reissue" })}
-              onRevoke={(code) => setPending({ qr: code, action: "revoke" })}
-            />
-          ))}
-        </div>
+        <QrCard
+          key={shown.id}
+          offerId={offer.id}
+          qr={shown}
+          canManage={canManage}
+          onPrint={setPrinting}
+          onReissue={(code) => setPending({ qr: code, action: "reissue" })}
+          onRevoke={(code) => setPending({ qr: code, action: "revoke" })}
+          fill={fill}
+        />
       )}
 
       {printing?.link && version && (
@@ -100,7 +126,7 @@ export default function QrCodes({ offer }: QrCodesProps) {
           link={printing.link}
           merchant={merchant}
           offerTitle={version.title}
-          benefit={version.benefitType === "NONE" ? "" : benefitText(version)}
+          benefit={benefit}
           store={printing.location ? storeLine(printing.location) : ""}
           onDone={() => setPrinting(null)}
         />
