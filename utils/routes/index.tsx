@@ -78,6 +78,8 @@ export const routes = {
     virtualCards: "/virtual-cards",
     // Opens Virtual Cards on that card (a card serves one category, need after need).
     virtualCard: (cardId: string) => `/virtual-cards?card=${encodeURIComponent(cardId)}`,
+    // Affiliate Program, organisation side: take part, settings and the merchants linked to the organisation.
+    affiliateProgram: "/affiliate-program",
     userDetails: (id: string | number) => `users/${id}`,
     setupWizard: {
       // Every setup step starts with this; the organization layout leaves these pages full-screen.
@@ -108,8 +110,21 @@ export const routes = {
       // (?setup=) or confirms the payment (?payment=) on load. Stripe appends its own parameters.
       billingInfoSetupReturn: (setupIntentId: string) =>
         `/sponsor/billing-info?setup=${encodeURIComponent(setupIntentId)}`,
-      // Merchant Program: linked organizations and their QR codes, members' receipts, and the monthly giveback.
-      merchantProgram: "/sponsor/merchant-program",
+      // Affiliate Program (the backend's merchant program): one tab per page under it; the old
+      // /sponsor/merchant-program links redirect here (next.config.ts).
+      affiliateProgram: "/sponsor/affiliate-program",
+      affiliateOffers: "/sponsor/affiliate-program/offers",
+      affiliateNewOffer: "/sponsor/affiliate-program/offers/new",
+      affiliateOffer: (offerId: string) => `/sponsor/affiliate-program/offers/${offerId}`,
+      affiliateReceipts: "/sponsor/affiliate-program/receipts",
+      // Opens the Receipts tab with one receipt's popup (e.g. from a statement entry).
+      affiliateReceipt: (claimId: string) =>
+        `/sponsor/affiliate-program/receipts?receipt=${encodeURIComponent(claimId)}`,
+      affiliateOrganizations: "/sponsor/affiliate-program/organizations",
+      affiliateStores: "/sponsor/affiliate-program/stores",
+      affiliateStatements: "/sponsor/affiliate-program/statements",
+      affiliateStatement: (statementId: string) => `/sponsor/affiliate-program/statements/${statementId}`,
+      affiliateBilling: "/sponsor/affiliate-program/billing",
       cartPaymentReturn: (paymentId: string) => `/sponsor/cart?payment=${encodeURIComponent(paymentId)}`,
       mySponsorshipsPaymentReturn: (paymentId: string) =>
         `/sponsor/my-sponsorships?payment=${encodeURIComponent(paymentId)}`,
@@ -154,13 +169,28 @@ export const routes = {
     // The signed-in organisation (GET, Bearer access token). Called straight from the browser
     // on load to restore the session after a refresh or in a new tab.
     authMe: "fanhub/org-auth/me",
-    // School search for the public claim page. `fanhubSchoolsList` is the upstream backend path
-    // (POST { search, page, limit }; results in `data[0].items`), called server-side from the route
-    // handler below so the secret x-fanhub-key never reaches the browser. `proxyFanhubSchoolsList`
-    // is the same-origin Next route the browser posts to (plain fetch, no token, so an
-    // unauthenticated visitor is never signed out on the public /fanhub-claim page).
-    fanhubSchoolsList: "fanhub/schools/list",
-    proxyFanhubSchoolsList: "/api/fanhub-claim/schools",
+    // Public "Claim your hub" flow (docs: FANHUB_CLAIM_YOUR_HUB_WEBSITE.md). Each backend path is reached
+    // only through its same-origin proxy route (plain fetch, no token, so an unauthenticated visitor on the
+    // public /fanhub-claim page is never signed out), which attaches the secret x-fanhub-key server-side.
+    // Organization search (POST { search, page, limit }; results in `data[0].items`). This dedicated claim
+    // endpoint returns only claimable organizations — no tournament events — and each item's `isClaimed`.
+    fanhubClaimOrganizations: "fanhub/school-claims/organizations",
+    proxyFanhubClaimOrganizations: "/api/fanhub-claim/organizations",
+    // Districts search (GET ?search&state&page&limit; results in `data[0].items`).
+    fanhubClaimDistricts: "fanhub/school-claims/districts",
+    proxyFanhubClaimDistricts: "/api/fanhub-claim/districts",
+    // Organizations inside one district (GET ?search&page&limit; same `data[0].items` shape as 1a).
+    // `districtId` is the district's UUID `id` from the districts search.
+    fanhubClaimDistrictOrganizations: (districtId: string) =>
+      `fanhub/school-claims/districts/${districtId}/organizations`,
+    proxyFanhubClaimDistrictOrganizations: (districtId: string) =>
+      `/api/fanhub-claim/districts/${districtId}/organizations`,
+    // Title dropdown options (GET; `data` is the list of { code, label }).
+    fanhubClaimTitles: "fanhub/school-claims/titles",
+    proxyFanhubClaimTitles: "/api/fanhub-claim/titles",
+    // Submit the claim (POST; ORGANIZATION or DISTRICT body). 201 on success.
+    fanhubClaimSubmit: "fanhub/school-claims",
+    proxyFanhubClaimSubmit: "/api/fanhub-claim/submit",
     // FanHub — Step 1 "Create School" (multipart: form fields + logo).
     createSchool: "fanhub/schools",
     // FanHub — Step 1 "Update School" (when the user comes Back and re-submits an
@@ -453,6 +483,70 @@ export const routes = {
     orgNeedCardUnfreeze: (id: string) => `fanhub/org/needs/${id}/card/unfreeze`,
     // POST { nonce } from Stripe.js: the ephemeral key for Stripe Issuing Elements (show card details).
     orgNeedCardEphemeralKey: (id: string) => `fanhub/org/needs/${id}/card/ephemeral-key`,
+    // Affiliate Program, sponsor side (the backend's merchant program, docs/endpoints/FANHUB_MERCHANT_*_FRONTEND.md).
+    // Every write of the program answers the full overview. GET / (also before joining), PATCH { legalName?, website? }.
+    merchantProgram: "fanhub/merchant-program",
+    // GET the agreement text; POST { legalName, website?, agreementVersion, acceptAgreement: true }.
+    merchantAgreement: "fanhub/merchant-program/agreement",
+    merchantJoin: "fanhub/merchant-program/join",
+    // POST { agreementVersion, acceptAgreement: true } once the agreement changed.
+    merchantAgreementAccept: "fanhub/merchant-program/agreement/accept",
+    // GET the sponsor's locations with their on/off state (?page&limit&search&status); PATCH { isActive?, timezone? }.
+    merchantLocations: "fanhub/merchant-program/locations",
+    merchantLocation: (sponsorLocationId: string) => `fanhub/merchant-program/locations/${sponsorLocationId}`,
+    // Schools (FANHUB_MERCHANT_SCHOOLS_FRONTEND.md §3): GET the directory (?search&state&latitude&longitude&radiusMiles),
+    // GET my links (?status&search) or POST { schoolId }, POST { reason? } to end one.
+    merchantOrganizations: "fanhub/merchant-program/organizations",
+    merchantAssociations: "fanhub/merchant-program/associations",
+    merchantAssociationRemove: (associationId: string) =>
+      `fanhub/merchant-program/associations/${associationId}/remove`,
+    // Offers (FANHUB_MERCHANT_OFFERS_FRONTEND.md): GET the form's choices; GET the list (?status&search) or POST one.
+    merchantOfferOptions: "fanhub/merchant-program/offers/options",
+    merchantOffers: "fanhub/merchant-program/offers",
+    merchantOffer: (offerId: string) => `fanhub/merchant-program/offers/${offerId}`,
+    // PATCH the draft, POST: start a draft from the live version, DELETE: discard it.
+    merchantOfferDraft: (offerId: string) => `fanhub/merchant-program/offers/${offerId}/draft`,
+    merchantOfferPreflight: (offerId: string) => `fanhub/merchant-program/offers/${offerId}/preflight`,
+    // POST: publish ({ attestContent: true }), pause, resume, archive.
+    merchantOfferAction: (offerId: string, action: "publish" | "pause" | "resume" | "archive") =>
+      `fanhub/merchant-program/offers/${offerId}/${action}`,
+    // QR codes (FANHUB_MERCHANT_QR_CLAIMS_FRONTEND.md §3): one per offer and store. The image is a file
+    // (?format=png|svg), not JSON; reissue / revoke take { reason? }.
+    merchantOfferQrCodes: (offerId: string) => `fanhub/merchant-program/offers/${offerId}/qr-codes`,
+    merchantQrImage: (offerId: string, qrId: string) =>
+      `fanhub/merchant-program/offers/${offerId}/qr-codes/${qrId}/image`,
+    merchantQrAction: (offerId: string, qrId: string, action: "reissue" | "revoke") =>
+      `fanhub/merchant-program/offers/${offerId}/qr-codes/${qrId}/${action}`,
+    // Receipts (FANHUB_MERCHANT_RECEIPTS_FRONTEND.md): GET the queue (?tab&sort&offerId&…), GET one, POST a
+    // decision { action, lockVersion, … } or a reversal { lockVersion, reversedEligibleCents, reasonCode, message? }.
+    merchantReceipts: "fanhub/merchant-program/receipts",
+    merchantReceipt: (claimId: string) => `fanhub/merchant-program/receipts/${claimId}`,
+    merchantReceiptDecision: (claimId: string) => `fanhub/merchant-program/receipts/${claimId}/decision`,
+    merchantReceiptReverse: (claimId: string) => `fanhub/merchant-program/receipts/${claimId}/reverse`,
+    // Statements (FANHUB_MERCHANT_STATEMENTS_FRONTEND.md §4): the months, one with its schools, its entries.
+    merchantStatements: "fanhub/merchant-program/statements",
+    merchantStatement: (statementId: string) => `fanhub/merchant-program/statements/${statementId}`,
+    merchantStatementEntries: (statementId: string) => `fanhub/merchant-program/statements/${statementId}/entries`,
+    // Billing (FANHUB_MERCHANT_BILLING_FRONTEND.md): GET balance and autopay; GET the autopay terms;
+    // PUT { paymentMethodId, termsVersion } turns autopay on, DELETE turns it off; the invoices.
+    merchantBilling: "fanhub/merchant-program/billing",
+    merchantAutopayTerms: "fanhub/merchant-program/billing/autopay-terms",
+    merchantAutopay: "fanhub/merchant-program/billing/autopay",
+    merchantInvoices: "fanhub/merchant-program/invoices",
+    merchantInvoice: (invoiceId: string) => `fanhub/merchant-program/invoices/${invoiceId}`,
+    // Affiliate Program, organisation side (FANHUB_MERCHANT_SCHOOLS_FRONTEND.md §2). Join, terms accept and
+    // settings answer the full overview.
+    orgMerchantProgram: "fanhub/org/merchant-program",
+    orgMerchantTerms: "fanhub/org/merchant-program/terms",
+    // POST { termsVersion, splitRuleVersion, acceptTerms: true, approvalMode?, blockedCategories? }.
+    orgMerchantJoin: "fanhub/org/merchant-program/join",
+    orgMerchantTermsAccept: "fanhub/org/merchant-program/terms/accept",
+    // PATCH { approvalMode?, blockedCategories?, active? }.
+    orgMerchantSettings: "fanhub/org/merchant-program/settings",
+    // GET ?status&search&page&limit; POST approve (no body), decline / remove ({ reason? }).
+    orgMerchants: "fanhub/org/merchant-program/merchants",
+    orgMerchantAction: (associationId: string, action: "approve" | "decline" | "remove") =>
+      `fanhub/org/merchant-program/merchants/${associationId}/${action}`,
     // Fundable Needs, sponsor side (FANHUB_FUNDABLE_NEEDS_FRONTEND.md §5). GET the open needs (paged) and the
     // Browse stat cards, the needs this sponsor has funded, and where their money went on one need.
     sponsorNeeds: "fanhub/sponsor-needs",

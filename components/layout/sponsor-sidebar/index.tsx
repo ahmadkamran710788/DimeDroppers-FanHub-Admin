@@ -30,12 +30,12 @@ const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    title: "Merchant",
+    title: "Affiliate",
     items: [
       {
         icon: <QrCode className="size-6" strokeWidth={1.5} />,
-        label: "Merchant Program",
-        href: routes.ui.sponsor.merchantProgram,
+        label: "Affiliate Program",
+        href: routes.ui.sponsor.affiliateProgram,
       },
     ],
   },
