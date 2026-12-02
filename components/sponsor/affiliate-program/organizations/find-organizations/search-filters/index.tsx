@@ -55,8 +55,9 @@ interface SearchFiltersProps {
   searching?: boolean;
 }
 
-// Find organizations' filters, as on the sponsor search: name and type, then where (around some or all of the
-// stores, or around a typed place, with a radius), sports and genders. Changes apply on submit.
+// Find organizations' filters, as on the sponsor search: by organization (name, type) OR by location (around
+// some or all of the stores, or around a typed place, with a radius), never both; sports and genders go with
+// either. Changes apply on submit.
 export default function SearchFilters({ filters, stores, onSearch, onClear, searching = false }: SearchFiltersProps) {
   const [form, setForm] = useState<FilterForm>(EMPTY_FORM);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -67,12 +68,30 @@ export default function SearchFilters({ filters, stores, onSearch, onClear, sear
     stores: form.stores ?? fallback.stores,
     radius: form.radius ?? fallback.radius,
   };
+  // By organization or by location, never both: while one is in use the other is greyed out and not sent. With
+  // neither, it's around the stores (the default).
+  const orgInUse = form.name.trim() !== "" || form.type !== "";
+  const areaInUse = !orgInUse && (form.stores !== null || form.radius !== null || form.place.trim() !== "");
+  // By organization, it's anywhere (no stores, place or radius).
+  const applied: AffiliateOrgSearch = orgInUse ? { ...current, stores: [], place: "", radius: "" } : current;
   // The API searches around the stores or around a place, never both: a typed place sets the stores aside.
-  const placeInUse = form.place.trim() !== "";
+  const placeInUse = !orgInUse && form.place.trim() !== "";
 
   function update<K extends keyof FilterForm>(field: K, value: FilterForm[K]) {
     setForm((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: "" }));
+  }
+
+  // Frees the location fields again.
+  function clearOrg() {
+    setForm((prev) => ({ ...prev, name: "", type: "" }));
+    setErrors((prev) => ({ ...prev, name: "" }));
+  }
+
+  // Back to the default area, which frees the organization fields again.
+  function clearArea() {
+    setForm((prev) => ({ ...prev, stores: null, radius: null, place: "" }));
+    setErrors((prev) => ({ ...prev, place: "" }));
   }
 
   // Everything back to the defaults, with no results until the next search.
@@ -84,8 +103,8 @@ export default function SearchFilters({ filters, stores, onSearch, onClear, sear
 
   async function search(e: React.FormEvent) {
     e.preventDefault();
-    if (!(await validateAndSetErrors(affiliateOrgSearchSchema, current, setErrors))) return;
-    onSearch({ ...current, name: current.name.trim(), place: current.place.trim() });
+    if (!(await validateAndSetErrors(affiliateOrgSearchSchema, applied, setErrors))) return;
+    onSearch({ ...applied, name: applied.name.trim(), place: applied.place.trim() });
   }
 
   const storeOptions = (stores ?? []).map((s) => ({
@@ -96,33 +115,53 @@ export default function SearchFilters({ filters, stores, onSearch, onClear, sear
 
   return (
     <form aria-label="Filters" noValidate onSubmit={search} className="flex flex-col gap-5">
-      <div className="grid gap-4 lg:grid-cols-2 items-start">
-        <Input
-          label="Organization name or city"
-          name="affiliate-org-name"
-          value={form.name}
-          onChange={(e) => update("name", e.target.value)}
-          placeholder="Search by name"
-          error={errors.name}
-          maxLength={TEXT_MAX}
-          variant="dark"
-          className="min-w-0"
-          labelClassName={LABEL}
-          inputClassName={INPUT}
-        />
-        <div className="flex flex-col gap-2 min-w-0">
-          <div className={LABEL}>Organization type</div>
-          <FilterChips
-            variant="pill"
-            ariaLabel="Organization type"
-            options={[{ label: "All", value: "" }, ...chipOptions(filters?.organizationTypes)]}
-            value={form.type}
-            onChange={(type) => update("type", type)}
+      {/* By organization: anywhere. */}
+      <div className="flex flex-col gap-2">
+        <div className="grid gap-4 lg:grid-cols-2 items-start">
+          <Input
+            label="Organization name or city"
+            name="affiliate-org-name"
+            value={form.name}
+            onChange={(e) => update("name", e.target.value)}
+            placeholder="Search by name"
+            error={errors.name}
+            maxLength={TEXT_MAX}
+            disabled={areaInUse}
+            variant="dark"
+            className="min-w-0"
+            labelClassName={cn(LABEL, areaInUse && "opacity-50")}
+            inputClassName={INPUT}
           />
+          <div className="flex flex-col gap-2 min-w-0">
+            <div className={cn(LABEL, areaInUse && "opacity-50")}>Organization type</div>
+            <FilterChips
+              variant="pill"
+              ariaLabel="Organization type"
+              options={[{ label: "All", value: "" }, ...chipOptions(filters?.organizationTypes)].map((o) => ({
+                ...o,
+                disabled: areaInUse,
+              }))}
+              value={form.type}
+              onChange={(type) => update("type", type)}
+            />
+          </div>
         </div>
+        {areaInUse && (
+          <p className={HINT}>
+            Searching near your stores or a place.{" "}
+            <Button variant="text" size="sm" label="Clear the location search" onClick={clearArea} className={LINK} /> to
+            search by organization instead.
+          </p>
+        )}
       </div>
 
-      {/* Where: around the stores OR around a place; one radius for either. */}
+      <div className="flex items-center gap-4 text-[13px] font-bold tracking-[1px] text-[#a8a8a8]">
+        <span className="h-px flex-1 bg-[#262626]" aria-hidden />
+        OR
+        <span className="h-px flex-1 bg-[#262626]" aria-hidden />
+      </div>
+
+      {/* By location: around the stores OR around a place; one radius for either. */}
       <div className="flex flex-col gap-2">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[2fr_2fr_1fr] items-start">
           <MultiSelect
@@ -136,10 +175,10 @@ export default function SearchFilters({ filters, stores, onSearch, onClear, sear
             countLabel={(count) => `${count} stores`}
             placeholder={!stores ? "Loading your stores…" : stores.length ? "Anywhere" : "No store to search around"}
             searchPlaceholder="Search your stores"
-            disabled={!stores?.length || placeInUse}
+            disabled={!stores?.length || placeInUse || orgInUse}
             variant="dark"
             className="min-w-0"
-            labelClassName={cn(LABEL, placeInUse && "opacity-50")}
+            labelClassName={cn(LABEL, (placeInUse || orgInUse) && "opacity-50")}
             selectClassName={SELECT}
           />
           <Input
@@ -150,9 +189,10 @@ export default function SearchFilters({ filters, stores, onSearch, onClear, sear
             placeholder="City and state, ZIP, or a state"
             error={errors.place}
             maxLength={TEXT_MAX}
+            disabled={orgInUse}
             variant="dark"
             className="min-w-0"
-            labelClassName={LABEL}
+            labelClassName={cn(LABEL, orgInUse && "opacity-50")}
             inputClassName={INPUT}
           />
           <Select
@@ -161,14 +201,20 @@ export default function SearchFilters({ filters, stores, onSearch, onClear, sear
             value={current.radius}
             onChange={(e) => update("radius", e.target.value)}
             options={radiusOptions(filters)}
-            disabled={!searchesNearby(current)}
+            disabled={!searchesNearby(applied)}
             variant="dark"
             className="min-w-0"
-            labelClassName={LABEL}
+            labelClassName={cn(LABEL, !searchesNearby(applied) && "opacity-50")}
             selectClassName={SELECT}
           />
         </div>
-        {placeInUse ? (
+        {orgInUse ? (
+          <p className={HINT}>
+            Searching by organization, anywhere.{" "}
+            <Button variant="text" size="sm" label="Clear the organization search" onClick={clearOrg} className={LINK} />{" "}
+            to search near your stores or a place instead.
+          </p>
+        ) : placeInUse ? (
           <p className={HINT}>
             Searching near the place: a state shows every organization in it, a city or ZIP searches within the
             radius.{" "}
@@ -183,7 +229,7 @@ export default function SearchFilters({ filters, stores, onSearch, onClear, sear
             </p>
           )
         )}
-        {!placeInUse && current.stores !== ALL && current.stores.length === 0 && stores && stores.length > 0 && (
+        {!orgInUse && !placeInUse && current.stores !== ALL && current.stores.length === 0 && stores && stores.length > 0 && (
           <p className={HINT}>No store picked: the search covers every organization, at any distance.</p>
         )}
       </div>
