@@ -13,6 +13,7 @@ import { useAffiliateGet } from "@/components/sponsor/affiliate-program/use-affi
 import StatusBadge from "@/components/sponsor/affiliate-program/status-badge";
 import DecisionForm from "@/components/sponsor/affiliate-program/receipts/receipt-modal/decision-form";
 import ReceiptHistory from "@/components/sponsor/affiliate-program/receipts/receipt-modal/receipt-history";
+import CommissionBlock from "@/components/sponsor/affiliate-program/receipts/receipt-modal/commission-block";
 import { CLAIM_TONE, dateTimeLabel, percentOf, storeLine } from "@/components/sponsor/affiliate-program/data";
 import { DARK_MODAL, LABEL, SMALL_OUTLINE } from "@/components/sponsor/affiliate-program/styles";
 import type { MerchantReceiptDetail } from "@/utils/types/affiliate-program";
@@ -177,6 +178,13 @@ export default function ReceiptModal({ claimId, onClose, onChanged }: ReceiptMod
             )}
 
             <DecisionForm key={receipt.lockVersion} receipt={receipt} onDecided={replace} onStale={detail.reload} />
+
+            <CommissionBlock
+              key={`commission-${receipt.lockVersion}`}
+              receipt={receipt}
+              onReversed={replace}
+              onStale={detail.reload}
+            />
 
             <ReceiptHistory history={receipt.history} />
           </div>
