@@ -4,36 +4,8 @@ import { cn } from "@/utils/cn";
 import Button from "@/components/common/button";
 import Modal from "@/components/common/modal";
 import { CARD, OUTLINE_BUTTON } from "@/components/sponsor/styles";
-import type { LegalDocument, LegalSection } from "@/utils/types/sponsor-profile";
-
-const effectiveOn = (date: string) =>
-  new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" }).format(new Date(date));
-
-// One numbered section, then its lettered subsections under it.
-function Section({ section, nested = false }: { section: LegalSection; nested?: boolean }) {
-  return (
-    <section className={cn("flex flex-col gap-2", nested && "pl-4 border-l border-[#2a2a2a]")}>
-      {nested ? (
-        <h4 className="text-[15px] font-semibold text-white">{section.heading}</h4>
-      ) : (
-        <h3 className="text-base font-bold text-white">{section.heading}</h3>
-      )}
-      {section.paragraphs.map((text, i) => (
-        <p key={i}>{text}</p>
-      ))}
-      {section.bullets.length > 0 && (
-        <ul className="list-disc pl-5 flex flex-col gap-1">
-          {section.bullets.map((text, i) => (
-            <li key={i}>{text}</li>
-          ))}
-        </ul>
-      )}
-      {section.subsections?.map((sub, i) => (
-        <Section key={i} section={sub} nested />
-      ))}
-    </section>
-  );
-}
+import LegalSections, { effectiveOn } from "@/components/common/legal-sections";
+import type { LegalDocument } from "@/utils/types/sponsor-profile";
 
 interface LegalModalProps {
   // null when it couldn't be loaded with the page.
@@ -61,13 +33,11 @@ export default function LegalModal({ doc, label, isOpen, onClose }: LegalModalPr
         )}
       </div>
 
-      <div className="min-h-0 overflow-y-auto flex flex-col gap-5 text-[15px] leading-[1.6] text-[#d4d4d4] pr-1">
-        {doc ? (
-          doc.sections.map((section, i) => <Section key={i} section={section} />)
-        ) : (
-          <p>We couldn’t load the {label} right now. Reload the page to try again.</p>
-        )}
-      </div>
+      {doc ? (
+        <LegalSections sections={doc.sections} className="min-h-0 overflow-y-auto pr-1" />
+      ) : (
+        <p className="text-[15px] text-[#d4d4d4]">We couldn’t load the {label} right now. Reload the page to try again.</p>
+      )}
 
       <Button
         label="Close"

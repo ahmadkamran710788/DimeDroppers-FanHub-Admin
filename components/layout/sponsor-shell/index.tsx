@@ -16,7 +16,7 @@ const PAGE_TITLES: Record<string, string> = {
   [routes.ui.sponsor.cart]: "Sponsorship",
   [routes.ui.sponsor.profile]: "Profile",
   [routes.ui.sponsor.billingInfo]: "Account",
-  [routes.ui.sponsor.merchantProgram]: "Merchant",
+  [routes.ui.sponsor.affiliateProgram]: "Affiliate",
 };
 
 // App shell for the sponsor pages: the shared sidebar, the sponsor header and the page area, on the
