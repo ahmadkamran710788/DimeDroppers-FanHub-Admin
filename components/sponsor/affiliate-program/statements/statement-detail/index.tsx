@@ -101,7 +101,7 @@ export default function StatementDetail({ statementId }: StatementDetailProps) {
             ))}
           </ul>
         )}
-        <StatementEntries statementId={statement.id} />
+        <StatementEntries statementId={statement.id} onChanged={detail.reload} />
       </section>
     </div>
   );
