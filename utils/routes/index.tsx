@@ -117,7 +117,7 @@ export const routes = {
       affiliateNewOffer: "/sponsor/affiliate-program/offers/new",
       affiliateOffer: (offerId: string) => `/sponsor/affiliate-program/offers/${offerId}`,
       affiliateReceipts: "/sponsor/affiliate-program/receipts",
-      // Opens the Receipts tab with one receipt's popup (e.g. from a statement entry).
+      // Opens the Receipts tab with one receipt's popup (the tab keeps the address in step with its popup).
       affiliateReceipt: (claimId: string) =>
         `/sponsor/affiliate-program/receipts?receipt=${encodeURIComponent(claimId)}`,
       affiliateOrganizations: "/sponsor/affiliate-program/organizations",

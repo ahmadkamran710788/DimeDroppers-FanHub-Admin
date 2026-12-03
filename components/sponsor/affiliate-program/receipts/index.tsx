@@ -38,7 +38,7 @@ const PAGE_SIZE = 25;
 const COLUMNS = ["PURCHASE", "FAN", "OFFER", "STORE", "ORGANIZATION", "TOTAL", "STATUS"];
 
 interface AffiliateReceiptsProps {
-  // ?receipt=<id>: that receipt's popup is open (e.g. from a statement entry).
+  // ?receipt=<id>: that receipt's popup is open (a link to one receipt).
   openId?: string;
 }
 
