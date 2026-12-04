@@ -92,14 +92,15 @@ export default function QrCard({ offerId, qr, canManage, onPrint, onReissue, onR
       </div>
 
       {usable && qr.link ? (
-        // Takes whatever height the card has left and the code fills it: the box is a size container and the code
-        // is as big as its smaller side. On its own the box is a square of the card's width, at most 348px (a 300px
-        // code); beside the version card (fill) it can be as low as 220px, so the panel never outgrows that card.
+        // The box is a size container and the code is as big as its smaller side. On its own (below the versions
+        // while a draft is open) the box has a set height, the card's width up to 348px (a 300px code): left to
+        // grow from a min-height there, Chrome sized the code against a 0px height and drew nothing. Beside the
+        // version card (fill) it takes whatever height the card has left, as low as 220px, so the panel never
+        // outgrows that card.
         <div
           className={cn(
-            "flex-1 min-h-[min(348px,100cqw)] [container-type:size]",
-            fill && "lg:min-h-[220px]",
-            "rounded-[18px] bg-white p-6 flex items-center justify-center"
+            "[container-type:size] rounded-[18px] bg-white p-6 flex items-center justify-center",
+            fill ? "flex-1 min-h-[min(348px,100cqw)] lg:min-h-[220px]" : "h-[min(348px,100cqw)]"
           )}
         >
           <QRCodeSVG
