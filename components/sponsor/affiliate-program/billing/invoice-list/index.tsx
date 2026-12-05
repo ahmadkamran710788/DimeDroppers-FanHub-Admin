@@ -24,17 +24,26 @@ const STATUS_OPTIONS = [
 ];
 
 interface InvoiceListProps {
-  // Goes up when the tab regains focus (back from paying on Stripe), so the list loads again.
+  // Goes up when the tab regains focus (back from paying on Stripe) or billing changed, so the list loads again.
   refreshKey: number;
+  // Try again needs an automatic payment method first: open the autopay setup.
+  onNeedsMethod: () => void;
 }
 
-// The commission invoices, newest first, with Pay now on those still payable (FANHUB_MERCHANT_BILLING_FRONTEND.md §3.1).
-export default function InvoiceList({ refreshKey }: InvoiceListProps) {
+// The commission invoices, newest first, with Pay now on those still payable and Try again on a failed or unpaid
+// one (FANHUB_MERCHANT_BILLING_FRONTEND.md §3.1, §3.2a).
+export default function InvoiceList({ refreshKey, onNeedsMethod }: InvoiceListProps) {
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(1);
   const list = useAffiliateGet<Paged<MerchantInvoice>>(routes.api.merchantInvoices, { status, page, limit: PAGE_SIZE });
-  const { reload } = list;
+  const { reload, setView } = list;
   const view = list.view;
+
+  // The retried invoice replaces its row; nothing left to retry loads the list again.
+  const retried = (invoice?: MerchantInvoice) => {
+    if (!invoice) return reload();
+    setView((page) => ({ ...page, items: page.items.map((item) => (item.id === invoice.id ? invoice : item)) }));
+  };
 
   useEffect(() => {
     if (refreshKey > 0) reload();
@@ -46,7 +55,8 @@ export default function InvoiceList({ refreshKey }: InvoiceListProps) {
         <div>
           <h3 className={PANEL_TITLE}>Invoices</h3>
           <p className="mt-1 text-[15px] text-[#bdbdbd]">
-            One invoice per final statement, a few minutes after it&apos;s final. Unpaid after 14 days, it&apos;s overdue.
+            One invoice per final statement, charged to your automatic payment a few minutes after it&apos;s final.
+            Unpaid after 14 days, it&apos;s overdue.
           </p>
         </div>
         <Select
@@ -74,7 +84,7 @@ export default function InvoiceList({ refreshKey }: InvoiceListProps) {
       ) : (
         <div className="flex flex-col gap-2">
           {view.items.map((invoice) => (
-            <InvoiceSummary key={invoice.id} invoice={invoice} />
+            <InvoiceSummary key={invoice.id} invoice={invoice} onRetried={retried} onNeedsMethod={onNeedsMethod} />
           ))}
         </div>
       )}

@@ -10,6 +10,7 @@ import CheckField from "@/components/common/check-field";
 import Loader from "@/components/common/loader";
 import { sponsorRequest } from "@/components/sponsor/sponsor-api";
 import { useAffiliateGet } from "@/components/sponsor/affiliate-program/use-affiliate-get";
+import BillingIssueLink from "@/components/sponsor/affiliate-program/offers/billing-issue-link";
 import { ACTION_OUTLINE, ACTION_PRIMARY, PANEL, PANEL_TITLE } from "@/components/sponsor/affiliate-program/styles";
 import type { Offer, OfferIssue, OfferPreflight } from "@/utils/types/affiliate-program";
 
@@ -76,7 +77,10 @@ export default function PublishPanel({ offer, onPublished }: PublishPanelProps) 
           {issues.map((issue, i) => (
             <li key={`${issue.code}-${i}`} className="flex items-start gap-2 text-[15px] text-[#ffc999]">
               <CircleAlert className="size-5 shrink-0 mt-0.5" />
-              <span>{issue.message}</span>
+              <span>
+                {issue.message}
+                <BillingIssueLink code={issue.code} />
+              </span>
             </li>
           ))}
         </ul>

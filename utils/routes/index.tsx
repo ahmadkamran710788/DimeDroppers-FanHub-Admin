@@ -520,13 +520,15 @@ export const routes = {
     merchantStatements: "fanhub/merchant-program/statements",
     merchantStatement: (statementId: string) => `fanhub/merchant-program/statements/${statementId}`,
     merchantStatementEntries: (statementId: string) => `fanhub/merchant-program/statements/${statementId}/entries`,
-    // Billing (FANHUB_MERCHANT_BILLING_FRONTEND.md): GET balance and autopay; GET the autopay terms;
-    // PUT { paymentMethodId, termsVersion } turns autopay on, DELETE turns it off; the invoices.
+    // Billing (FANHUB_MERCHANT_BILLING_FRONTEND.md): GET balance, hold, auto-charge progress and autopay; GET the
+    // autopay terms; PUT { paymentMethodId, termsVersion } sets or changes the autopay method (it's required:
+    // DELETE answers 410); the invoices, and POST …/retry to charge a failed one again.
     merchantBilling: "fanhub/merchant-program/billing",
     merchantAutopayTerms: "fanhub/merchant-program/billing/autopay-terms",
     merchantAutopay: "fanhub/merchant-program/billing/autopay",
     merchantInvoices: "fanhub/merchant-program/invoices",
     merchantInvoice: (invoiceId: string) => `fanhub/merchant-program/invoices/${invoiceId}`,
+    merchantInvoiceRetry: (invoiceId: string) => `fanhub/merchant-program/invoices/${invoiceId}/retry`,
     // Affiliate Program, organisation side (FANHUB_MERCHANT_SCHOOLS_FRONTEND.md §3), read only: the overview and
     // the merchants that put the organization on an offer (GET ?status&search&page&limit).
     orgMerchantProgram: "fanhub/org/merchant-program",
