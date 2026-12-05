@@ -7,6 +7,7 @@ import type {
   MerchantAssociationStatus,
   MerchantProgramStatus,
   OfferBenefitType,
+  OfferScope,
   OfferStatus,
   OfferVersion,
   ReversalReason,
@@ -49,6 +50,12 @@ export const HOW_IT_WORKS = [
 
 // The stat cards' value bars.
 export const STAT_TINTS = ["#3d6f3e", "#3d5194", "#5e4277", "#7a4a2e", "#2e6a6a"];
+
+// What an offer applies to, in our words: these replace the API's scope labels ("Whole store" / "One product").
+export const SCOPE_LABELS: Record<OfferScope, string> = {
+  STORE: "Entire transaction",
+  PRODUCT: "Product level",
+};
 
 // 800 → "8%", 850 → "8.5%".
 export const percentOf = (bps: number) => `${Number((bps / 100).toFixed(2))}%`;

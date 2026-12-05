@@ -29,7 +29,7 @@ import {
   formOf,
   type OfferFormState,
 } from "@/components/sponsor/affiliate-program/offers/offer-form/form-state";
-import { DISCLOSURE, percentOf } from "@/components/sponsor/affiliate-program/data";
+import { DISCLOSURE, SCOPE_LABELS, percentOf } from "@/components/sponsor/affiliate-program/data";
 import {
   ACTION_OUTLINE,
   ACTION_PRIMARY,
@@ -62,7 +62,7 @@ interface OfferFormProps {
 }
 
 const SCOPE_HINTS: Record<OfferScope, string> = {
-  STORE: "Any purchase at the store counts.",
+  STORE: "The whole receipt counts, whatever was bought.",
   PRODUCT: "Only one product or product line counts, e.g. hoodies.",
 };
 
@@ -233,10 +233,14 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
         />
         <div className="flex flex-col gap-2">
           <p id="offer-scope" className={LABEL}>
-            What it covers
+            Applies to
           </p>
           <RadioCards
-            options={options.scopes.map((s) => ({ value: s.value, label: s.label, description: SCOPE_HINTS[s.value] }))}
+            options={options.scopes.map((s) => ({
+              value: s.value,
+              label: SCOPE_LABELS[s.value] ?? s.label,
+              description: SCOPE_HINTS[s.value],
+            }))}
             value={form.scope}
             onChange={(scope) => set("scope", scope)}
             labelledBy="offer-scope"
