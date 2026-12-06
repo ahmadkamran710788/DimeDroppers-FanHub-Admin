@@ -19,7 +19,7 @@ import { sponsorRequest } from "@/components/sponsor/sponsor-api";
 import { useAffiliateGet } from "@/components/sponsor/affiliate-program/use-affiliate-get";
 import { offerSchema } from "@/components/sponsor/affiliate-program/offers/schema";
 import CheckList, { type CheckListItem } from "@/components/sponsor/affiliate-program/offers/offer-form/check-list";
-import OrgSearch from "@/components/sponsor/affiliate-program/offers/offer-form/org-search";
+import OrgPicker from "@/components/sponsor/affiliate-program/offers/offer-form/org-picker";
 import {
   changedBody,
   createBody,
@@ -29,7 +29,7 @@ import {
   formOf,
   type OfferFormState,
 } from "@/components/sponsor/affiliate-program/offers/offer-form/form-state";
-import { DISCLOSURE, percentOf } from "@/components/sponsor/affiliate-program/data";
+import { DISCLOSURE, SCOPE_LABELS, percentOf } from "@/components/sponsor/affiliate-program/data";
 import {
   ACTION_OUTLINE,
   ACTION_PRIMARY,
@@ -40,11 +40,9 @@ import {
   PANEL_TITLE,
   SELECT,
 } from "@/components/sponsor/affiliate-program/styles";
+import type { RemovableChip } from "@/components/common/removable-chips";
 import type {
-  CountedPage,
-  MerchantAssociationStatus,
   MerchantLocationList,
-  MerchantOrganizationRow,
   Offer,
   OfferOptions,
   OfferScope,
@@ -62,7 +60,7 @@ interface OfferFormProps {
 }
 
 const SCOPE_HINTS: Record<OfferScope, string> = {
-  STORE: "Any purchase at the store counts.",
+  STORE: "The whole receipt counts, whatever was bought.",
   PRODUCT: "Only one product or product line counts, e.g. hoodies.",
 };
 
@@ -91,11 +89,7 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
     page: 1,
     limit: 100,
   });
-  const links = useAffiliateGet<CountedPage<MerchantOrganizationRow, MerchantAssociationStatus>>(
-    routes.api.merchantAssociations,
-    { status: "active", page: 1, limit: 100 }
-  );
-  // Organizations ticked in Find organizations, so they keep a name in the list once the search moves on.
+  // Organizations ticked in the Organizations dropdown, so they keep a name once the search moves on.
   const [found, setFound] = useState<Record<string, OrgSearchItem>>({});
 
   const set = <K extends keyof OfferFormState>(key: K, value: OfferFormState[K]) => {
@@ -120,44 +114,28 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
         disabled: true,
         warn: true,
       });
-  // The organizations to pick, by schoolId: the merchant's active ones, the draft's (one removed since is
-  // flagged), and those ticked in Find organizations.
-  const orgItems: CheckListItem[] = (links.view?.items ?? []).map((a) => ({
-    id: a.organization.schoolId,
-    label: a.organization.name ?? "Organization",
-    hint: [a.organization.city, a.organization.state].filter(Boolean).join(", ") || undefined,
-  }));
+  // The ticked organizations as chips, by schoolId: named by the dropdown's results or the draft; one removed
+  // from the merchant's organizations since is flagged.
   const inactive = new Set(
     (draft?.organizations ?? []).filter((o) => o.associationStatus !== "ACTIVE").map((o) => o.schoolId)
   );
-  for (const o of draft?.organizations ?? [])
-    if (!orgItems.some((i) => i.id === o.schoolId))
-      orgItems.push({
-        id: o.schoolId,
-        label: o.schoolName ?? "Organization",
-        ...(inactive.has(o.schoolId) && {
-          hint: "Removed from your organizations. Keep it ticked to add it back when you save, or untick it.",
-          warn: true,
-        }),
-      });
-  for (const item of Object.values(found))
-    if (!orgItems.some((i) => i.id === item.schoolId))
-      orgItems.push({
-        id: item.schoolId,
-        label: item.name ?? "Organization",
-        hint: item.added
-          ? [item.city, item.state].filter(Boolean).join(", ") || undefined
-          : "Added to your organizations when you save",
-      });
+  const orgChips: RemovableChip[] = form.schoolIds.map((id) => ({
+    value: id,
+    label: found[id]?.name ?? draft?.organizations.find((o) => o.schoolId === id)?.schoolName ?? "Organization",
+    warn: inactive.has(id) && !found[id]?.added,
+  }));
+  // Ticked in the dropdown but not in the merchant's organizations yet: the server adds them on save.
+  const hasNewOrg = form.schoolIds.some((id) => found[id] && !found[id].added && !inactive.has(id));
 
   // The ticked stores the server can search around: switched on, with a map pin.
   const searchStoreIds = form.sponsorLocationIds.filter((id) =>
     stores.view?.items.some((s) => s.id === id && s.isActive && s.latitude !== null && s.longitude !== null)
   );
 
-  function toggleFound(item: OrgSearchItem, on: boolean) {
-    if (on) setFound((prev) => ({ ...prev, [item.schoolId]: item }));
-    set("schoolIds", on ? [...form.schoolIds, item.schoolId] : form.schoolIds.filter((id) => id !== item.schoolId));
+  function pickOrgs(ids: string[], picked: OrgSearchItem[]) {
+    if (picked.length > 0)
+      setFound((prev) => ({ ...prev, ...Object.fromEntries(picked.map((item) => [item.schoolId, item])) }));
+    set("schoolIds", ids);
   }
 
   function pickStores(ids: string[]) {
@@ -233,10 +211,14 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
         />
         <div className="flex flex-col gap-2">
           <p id="offer-scope" className={LABEL}>
-            What it covers
+            Applies to
           </p>
           <RadioCards
-            options={options.scopes.map((s) => ({ value: s.value, label: s.label, description: SCOPE_HINTS[s.value] }))}
+            options={options.scopes.map((s) => ({
+              value: s.value,
+              label: SCOPE_LABELS[s.value] ?? s.label,
+              description: SCOPE_HINTS[s.value],
+            }))}
             value={form.scope}
             onChange={(scope) => set("scope", scope)}
             labelledBy="offer-scope"
@@ -474,56 +456,38 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
 
       <section aria-label="Stores and organizations" className={PANEL}>
         <h3 className={PANEL_TITLE}>Where and for whom</h3>
-        <div className="grid gap-6 lg:grid-cols-2">
-          <div className="flex flex-col gap-2">
-            <p className={LABEL}>Stores</p>
-            {stores.loading ? (
-              <Loader />
-            ) : storeItems.length === 0 ? (
-              <p className={HINT}>
-                No store takes part yet. Switch one on in{" "}
-                <Link href={routes.ui.sponsor.affiliateStores} className={HINT_LINK}>
-                  Stores
-                </Link>
-                .
-              </p>
-            ) : (
-              <CheckList
-                idPrefix="offer-store"
-                items={storeItems}
-                value={form.sponsorLocationIds}
-                onChange={pickStores}
-                max={limits.locationsPerOfferMax}
-                error={errors.sponsorLocationIds}
-              />
-            )}
-          </div>
-          <div className="flex flex-col gap-2">
-            <p className={LABEL}>Organizations</p>
-            {links.loading ? (
-              <Loader />
-            ) : orgItems.length === 0 ? (
-              <>
-                <p className={HINT}>No organization yet. Find one below and tick it.</p>
-                {errors.schoolIds && <p className="text-xs text-red-500">{errors.schoolIds}</p>}
-              </>
-            ) : (
-              <CheckList
-                idPrefix="offer-org"
-                items={orgItems}
-                value={form.schoolIds}
-                onChange={(ids) => set("schoolIds", ids)}
-                max={limits.organizationsPerOfferMax}
-                error={errors.schoolIds}
-              />
-            )}
-          </div>
+        <div className="flex flex-col gap-2">
+          <p className={LABEL}>Stores</p>
+          {stores.loading ? (
+            <Loader />
+          ) : storeItems.length === 0 ? (
+            <p className={HINT}>
+              No store takes part yet. Switch one on in{" "}
+              <Link href={routes.ui.sponsor.affiliateStores} className={HINT_LINK}>
+                Stores
+              </Link>
+              .
+            </p>
+          ) : (
+            <CheckList
+              idPrefix="offer-store"
+              items={storeItems}
+              value={form.sponsorLocationIds}
+              onChange={pickStores}
+              max={limits.locationsPerOfferMax}
+              error={errors.sponsorLocationIds}
+            />
+          )}
         </div>
-        <OrgSearch
+        <OrgPicker
           storeIds={searchStoreIds}
-          picked={form.schoolIds}
+          enabled={form.sponsorLocationIds.length > 0}
+          value={form.schoolIds}
+          chips={orgChips}
+          hasNew={hasNewOrg}
           max={limits.organizationsPerOfferMax}
-          onToggle={toggleFound}
+          error={errors.schoolIds}
+          onChange={pickOrgs}
         />
         <p className={HINT}>Only fans who follow one of these organizations can use the offer. You can save a draft without them.</p>
       </section>

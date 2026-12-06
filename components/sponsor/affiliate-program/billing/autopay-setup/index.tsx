@@ -35,8 +35,9 @@ const methodHint = (method: AutopayMethod) =>
       ? "Bank account · 0.8% processing fee, max $5.00"
       : "Card · no processing fee";
 
-// Turn automatic payment on, or change its method: pick a saved card or US bank account, read the autopay terms
-// and agree (PUT /billing/autopay with the terms' version). Cards and bank accounts are added on Billing Info.
+// Set up automatic payment (required), or change its method: pick a saved card or US bank account, read the
+// autopay terms and agree (PUT /billing/autopay with the terms' version). Cards and bank accounts are added on
+// Billing Info. Saving also charges any failed or unpaid invoice again with the method, which can lift a hold.
 export default function AutopaySetup({ billing, onClose, onSaved, onStale }: AutopaySetupProps) {
   const methods = billing.eligibleMethods;
   const [methodId, setMethodId] = useState(
@@ -66,11 +67,15 @@ export default function AutopaySetup({ billing, onClose, onSaved, onStale }: Aut
     });
     setSaving(false);
     if (r.view) {
-      toast.success("Automatic payment turned on");
-      onSaved(r.view);
+      const next = r.view;
+      // Saving charges every invoice that blocks the merchant again with the new method (§2.3).
+      if (billing.hold.active && !next.hold.active) toast.success("Automatic payment saved. Your offers are live again");
+      else toast.success("Automatic payment saved");
+      if (next.hold.active) toast.error(`Your offers are still paused: ${next.hold.message ?? "a commission payment is unpaid"}`);
+      onSaved(next);
       return;
     }
-    toast.error(r.message ?? "Couldn't turn on automatic payment, please try again.");
+    toast.error(r.message ?? "Couldn't save automatic payment, please try again.");
     if (r.status === 409) {
       // The terms changed: read the new ones and agree again.
       setAgree(false);
@@ -85,7 +90,8 @@ export default function AutopaySetup({ billing, onClose, onSaved, onStale }: Aut
       <div>
         <h2 className="font-display font-black uppercase text-[26px] leading-tight">Automatic payment</h2>
         <p className="mt-1 text-[15px] text-[#d4d4d4]">
-          Each commission invoice issued from now on is charged to this method. Stripe retries a failed charge.
+          Your commission is charged to this method as soon as it reaches $100, or at month end. Any failed or unpaid
+          invoice is charged again with it right away.
         </p>
       </div>
 

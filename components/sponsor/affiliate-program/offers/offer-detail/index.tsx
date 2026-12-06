@@ -17,6 +17,7 @@ import { useOfferOptions } from "@/components/sponsor/affiliate-program/offers/u
 import OfferForm from "@/components/sponsor/affiliate-program/offers/offer-form";
 import PublishPanel from "@/components/sponsor/affiliate-program/offers/offer-detail/publish-panel";
 import VersionCard from "@/components/sponsor/affiliate-program/offers/offer-detail/version-card";
+import BillingIssueLink from "@/components/sponsor/affiliate-program/offers/billing-issue-link";
 import QrCodes from "@/components/sponsor/affiliate-program/offers/qr-codes";
 import QrStorePicker, { storeKey } from "@/components/sponsor/affiliate-program/offers/qr-codes/store-picker";
 import StatusBadge from "@/components/sponsor/affiliate-program/status-badge";
@@ -174,7 +175,10 @@ export default function OfferDetail({ offerId }: OfferDetailProps) {
             {blocked.map((issue, i) => (
               <li key={i} className="flex items-start gap-2 text-[15px] text-[#ffd9b3]">
                 <CircleAlert className="size-4 shrink-0 mt-1" />
-                {issue.message}
+                <span>
+                  {issue.message}
+                  <BillingIssueLink code={issue.code} />
+                </span>
               </li>
             ))}
           </ul>

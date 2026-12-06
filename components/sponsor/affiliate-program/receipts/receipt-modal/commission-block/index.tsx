@@ -107,8 +107,8 @@ export default function CommissionBlock({ receipt, onReversed, onStale }: Commis
       {reversing && (
         <div className="flex flex-col gap-3 border-t border-[#2a2a2a] pt-3">
           <p className="text-sm text-[#bdbdbd]">
-            Enter the purchase amount that came back (a return, chargeback or mistake). The reversal goes on this
-            month&apos;s statement.
+            Enter the purchase amount that came back (a return, chargeback or mistake). The reversal goes on the
+            running statement.
           </p>
           <div className="flex flex-wrap items-end gap-2">
             <Input

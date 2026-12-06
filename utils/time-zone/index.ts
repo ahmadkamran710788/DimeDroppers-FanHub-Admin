@@ -76,3 +76,32 @@ export function isoToZoned(iso: string, zone: string): { date: string; time: str
 // "March 2027" for a month that starts at this UTC moment (statement and invoice periods).
 export const utcMonthLabel = (iso: string) =>
   new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(iso));
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const isUtcMidnight = (date: Date) =>
+  date.getUTCHours() === 0 && date.getUTCMinutes() === 0 && date.getUTCSeconds() === 0 && date.getUTCMilliseconds() === 0;
+const utcDay = (date: Date, withYear: boolean) =>
+  new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    ...(withYear && { year: "numeric" }),
+    timeZone: "UTC",
+  }).format(date);
+
+// A statement or invoice period (end exclusive, in UTC): "March 2027" for a whole month, otherwise its days, as
+// for a statement closed early at the automatic-charge limit: "Dec 1 – Dec 4, 2026", "Dec 28, 2026 – Jan 3, 2027".
+export function periodLabel(startIso: string, endIso: string): string {
+  const start = new Date(startIso);
+  const end = new Date(endIso);
+  const wholeMonth =
+    isUtcMidnight(start) &&
+    start.getUTCDate() === 1 &&
+    end.getTime() === Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1);
+  if (wholeMonth) return utcMonthLabel(startIso);
+  // The end is exclusive: a period ending at midnight ends on the day before.
+  const last = isUtcMidnight(end) && end.getTime() - start.getTime() >= DAY_MS ? new Date(end.getTime() - DAY_MS) : end;
+  const sameYear = start.getUTCFullYear() === last.getUTCFullYear();
+  if (sameYear && start.getUTCMonth() === last.getUTCMonth() && start.getUTCDate() === last.getUTCDate())
+    return utcDay(start, true);
+  return `${utcDay(start, !sameYear)} – ${utcDay(last, true)}`;
+}

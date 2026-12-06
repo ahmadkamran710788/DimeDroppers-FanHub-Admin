@@ -11,7 +11,6 @@ import { STAT_TINTS } from "@/components/sponsor/affiliate-program/data";
 import type {
   CountedPage,
   MerchantAssociationStatus,
-  MerchantBilling,
   MerchantOrganizationRow,
   Offer,
   OfferStatus,
@@ -20,12 +19,12 @@ import type {
 interface Numbers {
   activeOrganizations?: number;
   liveOffers?: number;
-  billing?: MerchantBilling;
 }
 
-// Overview tab: how it works, the program's numbers, and the business details with the agreement.
+// Overview tab: how it works, the program's numbers, and the business details with the agreement. The balance
+// comes from the program context's billing (shared with the notice above the tabs).
 export default function AffiliateOverview() {
-  const { overview, toReview } = useAffiliateProgram();
+  const { overview, toReview, billing } = useAffiliateProgram();
   const [numbers, setNumbers] = useState<Numbers>({});
 
   useEffect(() => {
@@ -39,13 +38,11 @@ export default function AffiliateOverview() {
       sponsorRequest<CountedPage<Offer, OfferStatus>>("GET", routes.api.merchantOffers, {
         params: { page: 1, limit: 1 },
       }),
-      sponsorRequest<MerchantBilling>("GET", routes.api.merchantBilling),
-    ]).then(([links, offers, billing]) => {
+    ]).then(([links, offers]) => {
       if (cancelled) return;
       setNumbers({
         activeOrganizations: links.view ? links.view.counts.ACTIVE ?? 0 : undefined,
         liveOffers: offers.view ? offers.view.counts.PUBLISHED ?? 0 : undefined,
-        billing: billing.view,
       });
     });
     return () => {
@@ -55,7 +52,7 @@ export default function AffiliateOverview() {
 
   if (!overview) return null;
   const counts = overview.locationCounts;
-  const balance = numbers.billing?.balance;
+  const balance = billing?.balance;
   const known = (n: number | undefined | null) => (n === undefined || n === null ? "—" : String(n));
 
   const stats: Stat[] = [

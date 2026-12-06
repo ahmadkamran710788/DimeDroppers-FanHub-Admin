@@ -8,16 +8,19 @@ import { useAffiliateProgram } from "@/context/affiliate-program";
 import AgreementDialog from "@/components/sponsor/affiliate-program/agreement-dialog";
 import JoinProgram from "@/components/sponsor/affiliate-program/join";
 import ProgramBanner from "@/components/sponsor/affiliate-program/program-banner";
+import BillingNotice from "@/components/sponsor/affiliate-program/billing-notice";
 import { TABS, tabOf, type AffiliateTab } from "@/components/sponsor/affiliate-program/data";
 
 const TAB_LABELS = TABS.map((tab) => tab.label);
 
 // The Affiliate Program's frame around every tab: the title, then the Join screen until the sponsor joins;
-// after that the status banner, the "agreement updated" dialog when needed, and the tab bar.
+// after that the status banner, the billing notice (hold, automatic payment missing) on every tab but Billing,
+// the "agreement updated" dialog when needed, and the tab bar.
 export default function AffiliateShell({ children }: { children: React.ReactNode }) {
-  const { overview, loading, error, reload, toReview } = useAffiliateProgram();
+  const { overview, loading, error, reload, toReview, billing } = useAffiliateProgram();
   const pathname = usePathname();
   const router = useRouter();
+  const tab = tabOf(pathname);
 
   const open = (tab: AffiliateTab) => {
     const href = TABS.find((t) => t.label === tab)?.href;
@@ -46,11 +49,14 @@ export default function AffiliateShell({ children }: { children: React.ReactNode
       ) : (
         <>
           {overview.program && <ProgramBanner program={overview.program} />}
+          {overview.program && billing && tab !== "Billing" && (
+            <BillingNotice billing={billing} program={overview.program} />
+          )}
           <AgreementDialog mode="accept" isOpen={overview.agreement.needsAcceptance} />
           <div className="overflow-x-auto -mx-1 px-1">
             <Tabs
               tabs={TAB_LABELS}
-              active={tabOf(pathname)}
+              active={tab}
               onChange={open}
               counts={toReview ? { Receipts: toReview } : undefined}
               className="min-w-max"

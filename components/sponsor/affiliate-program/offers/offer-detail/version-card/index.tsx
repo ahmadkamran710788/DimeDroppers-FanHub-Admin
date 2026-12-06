@@ -3,7 +3,7 @@ import { cn } from "@/utils/cn";
 import { formatInZone, zoneLabel } from "@/utils/time-zone";
 import { CARD } from "@/components/sponsor/styles";
 import StatusBadge from "@/components/sponsor/affiliate-program/status-badge";
-import { benefitText, centsLabel, percentOf, storeLine } from "@/components/sponsor/affiliate-program/data";
+import { SCOPE_LABELS, benefitText, centsLabel, percentOf, storeLine } from "@/components/sponsor/affiliate-program/data";
 import { LABEL } from "@/components/sponsor/affiliate-program/styles";
 import type { OfferVersion } from "@/utils/types/affiliate-program";
 
@@ -21,8 +21,9 @@ interface VersionCardProps {
 // and organizations (with a warning on any that would stop it from publishing or running).
 export default function VersionCard({ version, heading, highlight = false, picker }: VersionCardProps) {
   const zone = version.timezone;
+  const scopeLabel = SCOPE_LABELS[version.scope] ?? version.scopeLabel;
   const rows: [string, string][] = [
-    ["Covers", version.scope === "PRODUCT" ? `${version.scopeLabel}: ${version.productName ?? ""}` : version.scopeLabel],
+    ["Applies to", version.scope === "PRODUCT" ? `${scopeLabel}: ${version.productName ?? ""}` : scopeLabel],
     ["Fan benefit", benefitText(version)],
     ["Commission", `${percentOf(version.commissionRateBps)} of the amount before tax and tip`],
     ["Minimum purchase", version.minimumPurchaseCents === null ? "None" : centsLabel(version.minimumPurchaseCents)],

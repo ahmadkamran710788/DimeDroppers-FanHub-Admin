@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { routes } from "@/utils/routes";
 import { formatInstantDate } from "@/utils/helper";
-import { utcMonthLabel } from "@/utils/time-zone";
+import { periodLabel } from "@/utils/time-zone";
 import Loader from "@/components/common/loader";
 import StatCard from "@/components/common/stat-card";
 import LoadProblem from "@/components/sponsor/load-problem";
@@ -21,11 +22,14 @@ interface StatementDetailProps {
   statementId: string;
 }
 
-// One month's statement: its totals, the invoice issued for it, the commission per organization and every entry
-// (FANHUB_MERCHANT_STATEMENTS_FRONTEND.md §4.3–4.4). The organization's share is never shown to the merchant.
+// One statement (a month, or less when it reached $100 and was charged early): its totals, the invoice issued for
+// it with Try again, the commission per organization and every entry (FANHUB_MERCHANT_STATEMENTS_FRONTEND.md
+// §4.3–4.4). The organization's share is never shown to the merchant.
 export default function StatementDetail({ statementId }: StatementDetailProps) {
+  const router = useRouter();
   const detail = useAffiliateGet<MerchantStatementDetail>(routes.api.merchantStatement(statementId));
   const statement = detail.view;
+  const { reload } = detail;
 
   const back = (
     <Link
@@ -48,11 +52,11 @@ export default function StatementDetail({ statementId }: StatementDetailProps) {
   const currency = statement.currency.toUpperCase();
   const note =
     statement.status === "OPEN"
-      ? "This month is still collecting entries."
+      ? "Still collecting entries. It closes at month end, or as soon as it reaches $100.00."
       : statement.status === "IN_REVIEW" && statement.reviewEndsAt
         ? `The month has ended. Check it by ${formatInstantDate(statement.reviewEndsAt)}; it's final after that.`
         : statement.finalizedAt
-          ? `Final since ${formatInstantDate(statement.finalizedAt)}. Anything new goes on the next month.`
+          ? `Final since ${formatInstantDate(statement.finalizedAt)}. Anything new goes on the next statement.`
           : null;
 
   return (
@@ -60,7 +64,7 @@ export default function StatementDetail({ statementId }: StatementDetailProps) {
       {back}
       <div className="flex flex-wrap items-center gap-3">
         <h3 className="font-display font-black uppercase text-[26px] lg:text-[34px] leading-tight">
-          {utcMonthLabel(statement.periodStart)}
+          {periodLabel(statement.periodStart, statement.periodEnd)}
         </h3>
         <StatusBadge label={statement.statusLabel} tone={STATEMENT_TONE[statement.status]} className="text-sm" />
       </div>
@@ -69,14 +73,19 @@ export default function StatementDetail({ statementId }: StatementDetailProps) {
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Commission" value={formatCents(statement.grossCents, currency)} tint={STAT_TINTS[0]} caption="on approved receipts" />
         <StatCard label="Reversals" value={formatCents(statement.reversalsCents, currency)} tint={STAT_TINTS[3]} caption="returns and corrections" />
-        <StatCard label="Commission owed" value={formatCents(statement.netCents, currency)} tint={STAT_TINTS[2]} caption="this month, net" />
+        <StatCard label="Commission owed" value={formatCents(statement.netCents, currency)} tint={STAT_TINTS[2]} caption="net of reversals" />
         <StatCard label="Entries" value={String(statement.entryCount)} tint={STAT_TINTS[1]} caption="approvals and reversals" />
       </div>
 
       {statement.invoice && (
         <div className="flex flex-col gap-2">
           <p className={LABEL}>Invoice</p>
-          <InvoiceSummary invoice={statement.invoice} showPeriod={false} />
+          <InvoiceSummary
+            invoice={statement.invoice}
+            showPeriod={false}
+            onRetried={reload}
+            onNeedsMethod={() => router.push(routes.ui.sponsor.affiliateBilling)}
+          />
         </div>
       )}
 

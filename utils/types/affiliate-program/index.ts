@@ -566,7 +566,21 @@ export interface AutopayMethod {
   isUsable: boolean;
 }
 
+// Why the merchant's offers are paused for billing (§2.5).
+export type BillingHoldReason = "PAYMENT_FAILED" | "ACTION_REQUIRED" | "NO_PAYMENT_METHOD" | "UNCOLLECTIBLE";
+
 export interface MerchantBilling {
+  // Billing hold: a commission payment failed, so every live offer is paused until nothing is left unpaid.
+  hold: {
+    active: boolean;
+    since: string | null;
+    // The invoice to pay (GET /invoices/:id for its hostedInvoiceUrl).
+    invoiceId: string | null;
+    reason: BillingHoldReason | null;
+    message: string | null;
+  };
+  // Progress towards the next automatic charge: the running statement is charged once it reaches limitCents.
+  autoCharge: { limitCents: number; unbilledCents: number; remainingCents: number };
   autopay: {
     enabled: boolean;
     method: AutopayMethod | null;
@@ -574,6 +588,8 @@ export interface MerchantBilling {
     consentAt: string | null;
     termsVersion: string;
     needsNewConsent: boolean;
+    // Automatic payment can't be turned off any more (DELETE answers 410).
+    required: true;
   };
   eligibleMethods: AutopayMethod[];
   balance: {
@@ -594,6 +610,8 @@ export interface MerchantInvoice {
   status: InvoiceStatus;
   statusLabel: string;
   isOverdue: boolean;
+  // Try again is allowed (payment failed, unpaid, or issued without a method): POST /invoices/:id/retry.
+  canRetry: boolean;
   collectionMethod: CollectionMethod;
   collectionLabel: string;
   currency: string;

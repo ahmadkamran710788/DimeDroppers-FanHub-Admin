@@ -7,6 +7,7 @@ import type {
   MerchantAssociationStatus,
   MerchantProgramStatus,
   OfferBenefitType,
+  OfferScope,
   OfferStatus,
   OfferVersion,
   ReversalReason,
@@ -44,11 +45,24 @@ export const HOW_IT_WORKS = [
   { title: "Choose your stores", text: "Switch on the stores that take part. Joining is free, with no subscription." },
   { title: "Add organizations", text: "Pick the schools and teams near you whose fans can use your offers." },
   { title: "Publish an offer", text: "Set the fan benefit and your commission, then put its QR code at the counter." },
-  { title: "Review receipts", text: "Fans upload receipts. You approve them, and commission owed is billed monthly." },
+  {
+    title: "Review receipts",
+    text: "Fans upload receipts. You approve them, and commission owed is charged automatically once it reaches $100, or at month end.",
+  },
 ];
+
+// Publish / resume blockers fixed on the Billing tab (FANHUB_MERCHANT_OFFERS_FRONTEND.md §3.7): no automatic
+// payment under the current terms, or offers paused by a failed commission payment.
+export const BILLING_ISSUES: ReadonlySet<string> = new Set(["AUTOPAY_REQUIRED", "BILLING_HOLD"]);
 
 // The stat cards' value bars.
 export const STAT_TINTS = ["#3d6f3e", "#3d5194", "#5e4277", "#7a4a2e", "#2e6a6a"];
+
+// What an offer applies to, in our words: these replace the API's scope labels ("Whole store" / "One product").
+export const SCOPE_LABELS: Record<OfferScope, string> = {
+  STORE: "Entire transaction",
+  PRODUCT: "Product level",
+};
 
 // 800 → "8%", 850 → "8.5%".
 export const percentOf = (bps: number) => `${Number((bps / 100).toFixed(2))}%`;

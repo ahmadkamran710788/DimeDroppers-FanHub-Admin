@@ -3,7 +3,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { routes } from "@/utils/routes";
 import { sponsorRequest } from "@/components/sponsor/sponsor-api";
-import type { CountedPage, MerchantOverview, MerchantReceiptRow, ReceiptTab } from "@/utils/types/affiliate-program";
+import type {
+  CountedPage,
+  MerchantBilling,
+  MerchantOverview,
+  MerchantReceiptRow,
+  ReceiptTab,
+} from "@/utils/types/affiliate-program";
 
 interface AffiliateProgramValue {
   // GET /fanhub/merchant-program; null while loading or when it failed.
@@ -18,6 +24,14 @@ interface AffiliateProgramValue {
   // Receipts waiting for the store's review (the Receipts tab's count); null until known.
   toReview: number | null;
   refreshToReview: () => void;
+  // GET /billing (hold, auto-charge progress, autopay, balance), for the notice above the tabs, the Overview and
+  // the Billing tab; null until loaded or when it failed. A reload keeps the last answer on screen.
+  billing: MerchantBilling | null;
+  billingLoading: boolean;
+  billingError?: string;
+  reloadBilling: () => void;
+  // A billing write (PUT /billing/autopay) answers the whole billing object; it replaces this one.
+  setBilling: (billing: MerchantBilling) => void;
 }
 
 const AffiliateProgramContext = createContext<AffiliateProgramValue | null>(null);
@@ -29,6 +43,8 @@ export function AffiliateProgramProvider({ children }: { children: React.ReactNo
   const [reloads, setReloads] = useState(0);
   const [toReview, setToReview] = useState<number | null>(null);
   const [countReloads, setCountReloads] = useState(0);
+  const [billing, setBillingState] = useState<{ billing?: MerchantBilling; error?: string } | null>(null);
+  const [billingReloads, setBillingReloads] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -54,12 +70,33 @@ export function AffiliateProgramProvider({ children }: { children: React.ReactNo
     };
   }, [joined, countReloads]);
 
+  useEffect(() => {
+    if (!joined) return;
+    let cancelled = false;
+    sponsorRequest<MerchantBilling>("GET", routes.api.merchantBilling).then((r) => {
+      if (cancelled) return;
+      // A failed reload keeps the billing already on screen.
+      setBillingState((prev) =>
+        r.view ? { billing: r.view } : { billing: prev?.billing, error: r.message ?? "Something went wrong" }
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [joined, billingReloads]);
+
   const reload = useCallback(() => {
     setLoaded(null);
     setReloads((n) => n + 1);
   }, []);
   const setOverview = useCallback((overview: MerchantOverview) => setLoaded({ overview }), []);
   const refreshToReview = useCallback(() => setCountReloads((n) => n + 1), []);
+  const reloadBilling = useCallback(() => {
+    // With nothing on screen yet (it failed), show the loader again while it retries.
+    setBillingState((prev) => (prev?.billing ? prev : null));
+    setBillingReloads((n) => n + 1);
+  }, []);
+  const setBilling = useCallback((next: MerchantBilling) => setBillingState({ billing: next }), []);
 
   const value = useMemo<AffiliateProgramValue>(
     () => ({
@@ -71,8 +108,13 @@ export function AffiliateProgramProvider({ children }: { children: React.ReactNo
       readOnly: loaded?.overview?.program?.status === "CANCELLED",
       toReview,
       refreshToReview,
+      billing: billing?.billing ?? null,
+      billingLoading: !billing,
+      billingError: billing?.error,
+      reloadBilling,
+      setBilling,
     }),
-    [loaded, reload, setOverview, toReview, refreshToReview]
+    [loaded, reload, setOverview, toReview, refreshToReview, billing, reloadBilling, setBilling]
   );
 
   return <AffiliateProgramContext.Provider value={value}>{children}</AffiliateProgramContext.Provider>;
