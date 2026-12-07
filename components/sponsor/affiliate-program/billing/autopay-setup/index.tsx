@@ -13,6 +13,7 @@ import RadioCards from "@/components/common/radio-cards";
 import LegalSections, { effectiveOn } from "@/components/common/legal-sections";
 import { HINT, HINT_LINK } from "@/components/sponsor/styles";
 import { sponsorRequest } from "@/components/sponsor/sponsor-api";
+import { normalizeBilling } from "@/context/affiliate-program";
 import { ACTION_OUTLINE, ACTION_PRIMARY, DARK_MODAL, LABEL } from "@/components/sponsor/affiliate-program/styles";
 import type { AutopayMethod, MerchantBilling, MerchantLegalText } from "@/utils/types/affiliate-program";
 
@@ -67,7 +68,7 @@ export default function AutopaySetup({ billing, onClose, onSaved, onStale }: Aut
     });
     setSaving(false);
     if (r.view) {
-      const next = r.view;
+      const next = normalizeBilling(r.view);
       // Saving charges every invoice that blocks the merchant again with the new method (§2.3).
       if (billing.hold.active && !next.hold.active) toast.success("Automatic payment saved. Your offers are live again");
       else toast.success("Automatic payment saved");

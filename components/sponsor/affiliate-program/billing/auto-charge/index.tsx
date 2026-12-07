@@ -4,7 +4,7 @@ import { PANEL, PANEL_TITLE } from "@/components/sponsor/affiliate-program/style
 import type { MerchantBilling } from "@/utils/types/affiliate-program";
 
 interface AutoChargeProps {
-  autoCharge: MerchantBilling["autoCharge"];
+  autoCharge: NonNullable<MerchantBilling["autoCharge"]>;
   currency: string;
 }
 

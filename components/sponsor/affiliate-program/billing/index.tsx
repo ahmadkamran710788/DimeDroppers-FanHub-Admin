@@ -57,7 +57,7 @@ export default function AffiliateBilling() {
           onChangeMethod={openSetup}
         />
       )}
-      <AutoCharge autoCharge={billing.autoCharge} currency={currency} />
+      {billing.autoCharge && <AutoCharge autoCharge={billing.autoCharge} currency={currency} />}
       <div className="grid gap-5 sm:grid-cols-3">
         <StatCard
           label="Due"
