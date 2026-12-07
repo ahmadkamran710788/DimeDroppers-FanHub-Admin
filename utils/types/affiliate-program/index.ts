@@ -580,7 +580,8 @@ export interface MerchantBilling {
     message: string | null;
   };
   // Progress towards the next automatic charge: the running statement is charged once it reaches limitCents.
-  autoCharge: { limitCents: number; unbilledCents: number; remainingCents: number };
+  // null from a backend without the $100 automatic charge yet (normalizeBilling).
+  autoCharge: { limitCents: number; unbilledCents: number; remainingCents: number } | null;
   autopay: {
     enabled: boolean;
     method: AutopayMethod | null;

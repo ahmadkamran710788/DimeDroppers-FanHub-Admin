@@ -11,6 +11,15 @@ import type {
   ReceiptTab,
 } from "@/utils/types/affiliate-program";
 
+const NO_HOLD: MerchantBilling["hold"] = { active: false, since: null, invoiceId: null, reason: null, message: null };
+
+// A billing answer as the screens read it. A backend without the billing hold and the $100 automatic charge
+// (before the 4 Dec billing docs went live) leaves out `hold` and `autoCharge`: read that as no hold and no
+// auto-charge progress, so the notice above the tabs and the Billing tab don't break on it.
+export function normalizeBilling(billing: MerchantBilling): MerchantBilling {
+  return { ...billing, hold: billing.hold ?? NO_HOLD, autoCharge: billing.autoCharge ?? null };
+}
+
 interface AffiliateProgramValue {
   // GET /fanhub/merchant-program; null while loading or when it failed.
   overview: MerchantOverview | null;
@@ -77,7 +86,7 @@ export function AffiliateProgramProvider({ children }: { children: React.ReactNo
       if (cancelled) return;
       // A failed reload keeps the billing already on screen.
       setBillingState((prev) =>
-        r.view ? { billing: r.view } : { billing: prev?.billing, error: r.message ?? "Something went wrong" }
+        r.view ? { billing: normalizeBilling(r.view) } : { billing: prev?.billing, error: r.message ?? "Something went wrong" }
       );
     });
     return () => {
@@ -96,7 +105,7 @@ export function AffiliateProgramProvider({ children }: { children: React.ReactNo
     setBillingState((prev) => (prev?.billing ? prev : null));
     setBillingReloads((n) => n + 1);
   }, []);
-  const setBilling = useCallback((next: MerchantBilling) => setBillingState({ billing: next }), []);
+  const setBilling = useCallback((next: MerchantBilling) => setBillingState({ billing: normalizeBilling(next) }), []);
 
   const value = useMemo<AffiliateProgramValue>(
     () => ({
