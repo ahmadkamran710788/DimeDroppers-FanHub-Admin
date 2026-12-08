@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import Image from "next/image";
 import { cn } from "@/utils/cn";
 
@@ -18,9 +21,11 @@ const initialsOf = (name: string | null) =>
     .map((word) => word[0].toUpperCase())
     .join("") || "?";
 
-// A school's or a merchant's round logo in the Affiliate Program lists, or its initials.
+// A school's or a merchant's round logo in the Affiliate Program lists, or its initials (also when the logo link
+// doesn't load, e.g. a missing file).
 export default function LogoMark({ logoUrl, name, size = 44, className }: LogoMarkProps) {
-  if (logoUrl)
+  const [failed, setFailed] = useState<string | null>(null);
+  if (logoUrl && logoUrl !== failed)
     return (
       <Image
         src={logoUrl}
@@ -29,6 +34,7 @@ export default function LogoMark({ logoUrl, name, size = 44, className }: LogoMa
         height={size}
         // A presigned S3 link, with no configured image host.
         unoptimized
+        onError={() => setFailed(logoUrl)}
         className={cn("shrink-0 rounded-full object-cover bg-white", className)}
         style={{ width: size, height: size }}
       />

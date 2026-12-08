@@ -508,6 +508,7 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
                     full={form.schoolIds.length >= limits.organizationsPerOfferMax}
                     onPick={pickOrg}
                     onRetry={() => storeOrgs.retry(id)}
+                    onMore={() => storeOrgs.loadMore(id)}
                   />
                 );
               }}
