@@ -19,7 +19,9 @@ import { sponsorRequest } from "@/components/sponsor/sponsor-api";
 import { useAffiliateGet } from "@/components/sponsor/affiliate-program/use-affiliate-get";
 import { offerSchema } from "@/components/sponsor/affiliate-program/offers/schema";
 import CheckList, { type CheckListItem } from "@/components/sponsor/affiliate-program/offers/offer-form/check-list";
-import OrgPicker from "@/components/sponsor/affiliate-program/offers/offer-form/org-picker";
+import OrgSearch from "@/components/sponsor/affiliate-program/offers/offer-form/org-search";
+import StoreOrgList from "@/components/sponsor/affiliate-program/offers/offer-form/store-orgs";
+import { useStoreOrgs } from "@/components/sponsor/affiliate-program/offers/offer-form/use-store-orgs";
 import {
   changedBody,
   createBody,
@@ -89,7 +91,7 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
     page: 1,
     limit: 100,
   });
-  // Organizations ticked in the Organizations dropdown, so they keep a name once the search moves on.
+  // Organizations ticked under a store or in the name search, so they keep a name once the list moves on.
   const [found, setFound] = useState<Record<string, OrgSearchItem>>({});
 
   const set = <K extends keyof OfferFormState>(key: K, value: OfferFormState[K]) => {
@@ -114,8 +116,8 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
         disabled: true,
         warn: true,
       });
-  // The ticked organizations as chips, by schoolId: named by the dropdown's results or the draft; one removed
-  // from the merchant's organizations since is flagged.
+  // The ticked organizations as chips, by schoolId: named by the lists they were ticked in or the draft; one
+  // removed from the merchant's organizations since is flagged.
   const inactive = new Set(
     (draft?.organizations ?? []).filter((o) => o.associationStatus !== "ACTIVE").map((o) => o.schoolId)
   );
@@ -124,21 +126,38 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
     label: found[id]?.name ?? draft?.organizations.find((o) => o.schoolId === id)?.schoolName ?? "Organization",
     warn: inactive.has(id) && !found[id]?.added,
   }));
-  // Ticked in the dropdown but not in the merchant's organizations yet: the server adds them on save.
+  // Ticked but not in the merchant's organizations yet: the server adds them on save.
   const hasNewOrg = form.schoolIds.some((id) => found[id] && !found[id].added && !inactive.has(id));
 
-  // The ticked stores the server can search around: switched on, with a map pin.
-  const searchStoreIds = form.sponsorLocationIds.filter((id) =>
-    stores.view?.items.some((s) => s.id === id && s.isActive && s.latitude !== null && s.longitude !== null)
-  );
+  // A store organizations can be searched around: switched on, with a map pin.
+  const searchable = (id: string) =>
+    Boolean(stores.view?.items.some((s) => s.id === id && s.isActive && s.latitude !== null && s.longitude !== null));
+  // Each ticked store's nearby organizations, listed under it.
+  const searchStoreIds = form.sponsorLocationIds.filter(searchable);
+  const storeOrgs = useStoreOrgs(searchStoreIds);
+  const nearOf = (ids: string[]) =>
+    new Set(ids.flatMap((id) => storeOrgs.byStore[id]?.items?.map((org) => org.schoolId) ?? []));
+  // The ticked organizations not shown under a ticked store (picked by name, or a draft's far ones): chips under the
+  // name search, once the stores and every ticked store's list have loaded (or failed).
+  const nearTicked = nearOf(searchStoreIds);
+  const otherChips = !stores.loading && searchStoreIds.every((id) => storeOrgs.byStore[id])
+    ? orgChips.filter((chip) => !nearTicked.has(chip.value))
+    : null;
 
-  function pickOrgs(ids: string[], picked: OrgSearchItem[]) {
-    if (picked.length > 0)
-      setFound((prev) => ({ ...prev, ...Object.fromEntries(picked.map((item) => [item.schoolId, item])) }));
-    set("schoolIds", ids);
+  function pickOrg(org: OrgSearchItem, checked: boolean) {
+    if (checked) setFound((prev) => ({ ...prev, [org.schoolId]: org }));
+    set("schoolIds", checked ? [...form.schoolIds, org.schoolId] : form.schoolIds.filter((id) => id !== org.schoolId));
   }
 
   function pickStores(ids: string[]) {
+    // Unticking a store takes its organizations off the offer too, unless one is near another ticked store.
+    const dropped = form.sponsorLocationIds.filter((id) => !ids.includes(id));
+    if (dropped.length > 0) {
+      const nearDropped = nearOf(dropped);
+      const nearKept = nearOf(ids);
+      const schoolIds = form.schoolIds.filter((id) => !nearDropped.has(id) || nearKept.has(id));
+      if (schoolIds.length !== form.schoolIds.length) set("schoolIds", schoolIds);
+    }
     set("sponsorLocationIds", ids);
     if (zonePicked || ids.length === 0) return;
     const first = stores.view?.items.find((s) => s.id === ids[0]);
@@ -476,18 +495,33 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
               onChange={pickStores}
               max={limits.locationsPerOfferMax}
               error={errors.sponsorLocationIds}
+              below={(id) => {
+                const store = stores.view?.items.find((s) => s.id === id);
+                // A store switched off or deleted since says so on its own row.
+                if (!store?.isActive) return null;
+                return (
+                  <StoreOrgList
+                    storeId={id}
+                    pinned={searchable(id)}
+                    orgs={storeOrgs.byStore[id]}
+                    value={form.schoolIds}
+                    full={form.schoolIds.length >= limits.organizationsPerOfferMax}
+                    onPick={pickOrg}
+                    onRetry={() => storeOrgs.retry(id)}
+                  />
+                );
+              }}
             />
           )}
         </div>
-        <OrgPicker
-          storeIds={searchStoreIds}
-          enabled={form.sponsorLocationIds.length > 0}
+        <OrgSearch
           value={form.schoolIds}
-          chips={orgChips}
-          hasNew={hasNewOrg}
           max={limits.organizationsPerOfferMax}
+          chips={otherChips}
+          hasNew={hasNewOrg}
           error={errors.schoolIds}
-          onChange={pickOrgs}
+          onPick={pickOrg}
+          onRemove={(id) => set("schoolIds", form.schoolIds.filter((v) => v !== id))}
         />
         <p className={HINT}>Only fans who follow one of these organizations can use the offer. You can save a draft without them.</p>
       </section>
