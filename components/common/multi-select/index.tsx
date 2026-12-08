@@ -5,7 +5,6 @@ import { ChevronDown, Plus } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Checkbox from "@/components/common/checkbox";
 import FloatingPanel, { MENU_ITEM } from "@/components/common/floating-panel";
-import Loader from "@/components/common/loader";
 
 // Every option at once, as opposed to a list of picked values.
 export const ALL = "ALL";
@@ -16,10 +15,6 @@ export interface MultiSelectOption {
   value: string;
   // A muted second line, e.g. a store's city.
   hint?: string;
-  // Shown before the text, e.g. an organization's logo.
-  icon?: ReactNode;
-  // A small grey tag after the text, e.g. "In your organizations".
-  badge?: string;
 }
 
 interface MultiSelectProps {
@@ -54,17 +49,6 @@ interface MultiSelectProps {
   onCreate?: (text: string) => void;
   // That row's text; `Add "text"` by default.
   createLabel?: (text: string) => string;
-  // Set: the caller searches (e.g. on the server) and passes the results as `options`; the filter box is always
-  // shown, nothing is filtered here, and closing the list sends "". Pass a stable function (a state setter).
-  onSearch?: (text: string) => void;
-  // The options are being fetched: the list shows a loader.
-  loading?: boolean;
-  // The list's text when there is no option; "No matches" by default.
-  emptyText?: string;
-  // A muted line above the options, e.g. what the list is searching.
-  listHint?: ReactNode;
-  // A muted line under the options, e.g. that only the first results are shown.
-  footer?: ReactNode;
 }
 
 // A filter box appears above lists longer than this.
@@ -94,11 +78,6 @@ export default function MultiSelect({
   maxShown,
   onCreate,
   createLabel = (text) => `Add "${text}"`,
-  onSearch,
-  loading = false,
-  emptyText = "No matches",
-  listHint,
-  footer,
 }: MultiSelectProps) {
   const dark = variant === "dark";
   const [open, setOpen] = useState(false);
@@ -120,19 +99,17 @@ export default function MultiSelect({
 
   const all = value === ALL;
   const picked = new Set(all ? [] : value);
-  const remote = Boolean(onSearch);
-  // A list that takes new picks or searches elsewhere always has the box: typing is how they're found.
-  const filterable = options.length > FILTER_FROM || Boolean(onCreate) || remote;
+  // A list that takes new picks always has the box: typing is how they're added.
+  const filterable = options.length > FILTER_FROM || Boolean(onCreate);
   const needle = query.trim().toLowerCase();
-  const matches =
-    needle && !remote ? options.filter((o) => `${o.label} ${o.hint ?? ""}`.toLowerCase().includes(needle)) : options;
-  // While loading, no row is shown (nor highlighted).
-  const shown = loading ? [] : maxShown !== undefined ? matches.slice(0, maxShown) : matches;
-  const hiddenCount = loading ? 0 : matches.length - shown.length;
+  const matches = needle
+    ? options.filter((o) => `${o.label} ${o.hint ?? ""}`.toLowerCase().includes(needle))
+    : options;
+  const shown = maxShown !== undefined ? matches.slice(0, maxShown) : matches;
+  const hiddenCount = matches.length - shown.length;
   const withAll = Boolean(allLabel) && !needle;
   // The "Add …" row, after the options, when the search names none of them exactly.
-  const creatable =
-    Boolean(onCreate) && !remote && Boolean(needle) && !options.some((o) => o.label.toLowerCase() === needle);
+  const creatable = Boolean(onCreate) && Boolean(needle) && !options.some((o) => o.label.toLowerCase() === needle);
   const createRow = shown.length + (withAll ? 1 : 0);
   const rowCount = createRow + (creatable ? 1 : 0);
 
@@ -140,8 +117,7 @@ export default function MultiSelect({
     setOpen(false);
     setQuery("");
     setNotice("");
-    onSearch?.("");
-  }, [onSearch]);
+  }, []);
 
   function openList() {
     setActive(0);
@@ -244,22 +220,15 @@ export default function MultiSelect({
   const pickedLabel = options.find((o) => picked.has(o.value))?.label;
   const fieldText = all
     ? allLabel
-    : picked.size === 1 && pickedLabel
+    : picked.size === 1
       ? pickedLabel
-      : picked.size > 0
+      : picked.size > 1
         ? (countLabel?.(picked.size) ?? `${picked.size} selected`)
         : undefined;
 
   // Keyed by its value, not its place: filtering moves rows, and a reused row would fade its box between
   // the old row's state and its own.
-  const row = (
-    key: string,
-    index: number,
-    checked: boolean,
-    text: string,
-    onPick: () => void,
-    { hint, icon, badge }: Partial<MultiSelectOption> = {}
-  ) => (
+  const row = (key: string, index: number, checked: boolean, text: string, onPick: () => void, hint?: string) => (
     <li
       key={key}
       id={rowId(index)}
@@ -272,14 +241,10 @@ export default function MultiSelect({
       className={cn(MENU_ITEM, "flex items-center gap-3 cursor-pointer whitespace-normal", index === active && "bg-white/10")}
     >
       <Checkbox variant="violet" checked={checked} />
-      {icon}
-      <span className="min-w-0 flex-1 flex flex-col">
+      <span className="min-w-0 flex flex-col">
         <span className={cn(checked && "font-semibold")}>{text}</span>
         {hint && <span className="text-xs text-white/60">{hint}</span>}
       </span>
-      {badge && (
-        <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-medium text-white/70">{badge}</span>
-      )}
     </li>
   );
 
@@ -339,7 +304,7 @@ export default function MultiSelect({
       {open && (
         <FloatingPanel anchorRef={triggerRef} onClose={close} align="start" className="max-w-[min(420px,calc(100vw-16px))]">
           {filterable && (
-            <div className="p-2 border-b border-white/10 flex flex-col gap-2">
+            <div className="p-2 border-b border-white/10">
               {/* Inside a common control, so a bare input is fine; it only filters the list. */}
               <input
                 ref={filterRef}
@@ -348,7 +313,6 @@ export default function MultiSelect({
                 onChange={(e) => {
                   setQuery(e.target.value);
                   setActive(0);
-                  onSearch?.(e.target.value);
                 }}
                 onKeyDown={onKeyDown}
                 placeholder={searchPlaceholder}
@@ -357,14 +321,12 @@ export default function MultiSelect({
                 aria-activedescendant={rowCount > 0 ? rowId(active) : undefined}
                 className="w-full h-9 rounded-[6px] bg-white/10 px-3 text-sm text-white placeholder:text-white/50 outline-none"
               />
-              {listHint && <p className="px-1 text-xs text-white/60">{listHint}</p>}
             </div>
           )}
-          {!filterable && listHint && <p className="px-4 py-2 text-xs text-white/60 border-b border-white/10">{listHint}</p>}
           <ul id={listId} role="listbox" aria-multiselectable aria-label={label} className="max-h-[320px] overflow-y-auto">
             {withAll && allLabel && row(ALL, 0, all, allLabel, toggleAll)}
             {shown.map((o, i) =>
-              row(`option-${o.value}`, i + (withAll ? 1 : 0), picked.has(o.value), o.label, () => toggle(o), o)
+              row(`option-${o.value}`, i + (withAll ? 1 : 0), picked.has(o.value), o.label, () => toggle(o), o.hint)
             )}
             {creatable && (
               <li
@@ -385,21 +347,13 @@ export default function MultiSelect({
                 <span className="min-w-0 break-words">{createLabel(query.trim())}</span>
               </li>
             )}
-            {loading ? (
-              <li aria-busy>
-                <Loader className="py-6" />
-              </li>
-            ) : (
-              shown.length === 0 &&
-              !creatable && <li className={cn(MENU_ITEM, "text-white/60 whitespace-normal")}>{emptyText}</li>
-            )}
+            {shown.length === 0 && !creatable && <li className={cn(MENU_ITEM, "text-white/60")}>No matches</li>}
           </ul>
           {hiddenCount > 0 && (
             <p className="px-4 py-2 text-xs text-white/60 border-t border-white/10">
               {`Keep typing to see ${hiddenCount.toLocaleString("en-US")} more`}
             </p>
           )}
-          {footer && !loading && <p className="px-4 py-2 text-xs text-white/60 border-t border-white/10">{footer}</p>}
           {notice && (
             <p role="status" className="px-4 py-2 text-xs text-[#f0c36a] border-t border-white/10">
               {notice}
