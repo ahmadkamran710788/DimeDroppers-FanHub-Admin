@@ -21,6 +21,15 @@ const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { mon
 const fmtWhen = (iso: string) =>
   new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
+// A game without an end time is taken as over this long after its start.
+const GAME_LENGTH_MS = 3 * 60 * 60 * 1000;
+
+// `start` and `end` are the venue's wall-clock time written with a "Z"; `utcTime` is the real start. The real
+// end is `end` moved by the same offset.
+const realStart = (g: ExposureGame) => new Date(g.utcTime || g.start).getTime();
+const realEnd = (g: ExposureGame) =>
+  g.end ? new Date(g.end).getTime() + (realStart(g) - new Date(g.start).getTime()) : realStart(g) + GAME_LENGTH_MS;
+
 // Clickable rows (radio / checkbox + text): native <button>s, not action buttons.
 const ROW =
   "cursor-pointer w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-[#F5F6F8] transition-colors disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent";
@@ -156,14 +165,17 @@ function EventGames({ eventId, campaignId, selected, onChange }: { eventId: stri
   }, [eventId]);
 
   if (loaded?.eventId !== eventId) return <Loader className="m-6" />;
-  const games = [...loaded.games].sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime());
+  const games = [...loaded.games].sort((a, b) => realStart(a) - realStart(b));
 
-  // Why a game can't be picked: it sells through another active campaign, or it has started.
+  // Why a game can't be picked: it sells through another active campaign, or it has started (live until its
+  // end, then ended).
   const blockedBy = (g: EventGame) =>
     g.campaign && g.campaign.status === "ACTIVE" && g.campaign.id !== campaignId
       ? `In ${g.campaign.title}`
-      : new Date(g.start).getTime() <= loaded.at && !selected.includes(g.id)
-        ? "Ended"
+      : realStart(g) <= loaded.at && !selected.includes(g.id)
+        ? realEnd(g) > loaded.at
+          ? "Live"
+          : "Ended"
         : null;
   const pickable = games.filter((g) => !blockedBy(g));
   const allPicked = pickable.length > 0 && pickable.every((g) => selected.includes(g.id));
@@ -184,7 +196,7 @@ function EventGames({ eventId, campaignId, selected, onChange }: { eventId: stri
             <span className="flex flex-col min-w-0">
               <span className="text-sm text-midnight-navy break-words">{g.title || (g.opponent ? `vs ${g.opponent}` : "Game")}</span>
               <span className="text-xs text-midnight-navy/60">
-                {[fmtWhen(g.start), g.location, g.sports, blocked].filter(Boolean).join(" · ")}
+                {[fmtWhen(g.utcTime || g.start), g.location, g.sports, blocked].filter(Boolean).join(" · ")}
               </span>
             </span>
           </button>
