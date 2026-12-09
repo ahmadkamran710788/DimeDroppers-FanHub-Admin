@@ -19,10 +19,12 @@ interface MessageBubbleProps {
   align?: "start" | "end";
   // E.g. a wider column for the cards under an agent reply.
   className?: string;
+  // Shown in the bubble instead of `text` with its links (e.g. the organiser agent's text with its bold).
+  body?: ReactNode;
 }
 
 // One message in a sponsor conversation, styled like the Communications chat.
-export default function MessageBubble({ side, who, time, text, status, children, align, className }: MessageBubbleProps) {
+export default function MessageBubble({ side, who, time, text, status, children, align, className, body }: MessageBubbleProps) {
   const right = align ? align === "end" : side !== "sponsor";
   return (
     <div
@@ -45,7 +47,7 @@ export default function MessageBubble({ side, who, time, text, status, children,
         style={side === "org" ? { background: "var(--gradient-cta)" } : undefined}
       >
         {/* The agent's answer ends with the booking link, so links open from here. */}
-        <LinkedText text={text} />
+        {body ?? <LinkedText text={text} />}
       </div>
       {status && <span className="text-[11px] text-white/50">{status}</span>}
       {children}

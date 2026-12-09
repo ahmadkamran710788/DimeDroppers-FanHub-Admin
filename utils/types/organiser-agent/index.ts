@@ -129,7 +129,22 @@ export interface ExternalLinkBlock {
   owner: "DIME" | "OFFICIAL_PROVIDER" | "THIRD_PARTY";
 }
 
-export type Block = TextBlock | CardBlock | OptionsBlock | ConfirmBlock | ReceiptBlock | FanhubLinkBlock | ExternalLinkBlock;
+// Proposed to the backend (not sent yet): follow-up questions that fit the answer ("Remind me an hour before"),
+// shown as chips; a tapped one is sent as the organiser's message.
+export interface SuggestionsBlock {
+  type: "suggestions";
+  suggestions: string[];
+}
+
+export type Block =
+  | TextBlock
+  | CardBlock
+  | OptionsBlock
+  | ConfirmBlock
+  | ReceiptBlock
+  | FanhubLinkBlock
+  | ExternalLinkBlock
+  | SuggestionsBlock;
 
 export interface ThreadMessage {
   id: string;
