@@ -9,6 +9,7 @@ import { routes } from "@/utils/routes";
 import { GENDER_OPTIONS, SEASON_OPTIONS, SPORTS_OPTIONS, LEVEL_OPTIONS } from "@/utils/constants/schedule";
 import type { ScheduleItem, ScheduleItemResponse } from "@/utils/types/schedule";
 import { useState, useEffect, useRef } from "react";
+import { gameEnd, gameStart } from "@/components/organization/schedule/game-date";
 
 interface FormState {
   title: string;
@@ -72,8 +73,8 @@ export default function AddGameModal({ isOpen, onClose, onSaved, editGame }: Add
           opponent: editGame.opponent ?? "",
           location: editGame.location ?? "",
           description: editGame.description ?? "",
-          start: toLocalDatetimeValue(editGame.start),
-          end: toLocalDatetimeValue(editGame.end ?? ""),
+          start: toLocalDatetimeValue(gameStart(editGame)),
+          end: toLocalDatetimeValue(gameEnd(editGame) ?? ""),
           isAllDay: editGame.isAllDay,
           homeAway: editGame.homeAway ?? "",
           status: editGame.status ?? "confirmed",
@@ -109,8 +110,8 @@ export default function AddGameModal({ isOpen, onClose, onSaved, editGame }: Add
           opponent: editGame.opponent ?? "",
           location: editGame.location ?? "",
           description: editGame.description ?? "",
-          start: toLocalDatetimeValue(editGame.start),
-          end: toLocalDatetimeValue(editGame.end ?? ""),
+          start: toLocalDatetimeValue(gameStart(editGame)),
+          end: toLocalDatetimeValue(gameEnd(editGame) ?? ""),
           isAllDay: editGame.isAllDay,
           homeAway: editGame.homeAway ?? "",
           status: editGame.status ?? "confirmed",
@@ -136,8 +137,8 @@ export default function AddGameModal({ isOpen, onClose, onSaved, editGame }: Add
           opponent: editGame.opponent ?? "",
           location: editGame.location ?? "",
           description: editGame.description ?? "",
-          start: toLocalDatetimeValue(editGame.start),
-          end: toLocalDatetimeValue(editGame.end ?? ""),
+          start: toLocalDatetimeValue(gameStart(editGame)),
+          end: toLocalDatetimeValue(gameEnd(editGame) ?? ""),
           isAllDay: editGame.isAllDay,
           homeAway: editGame.homeAway ?? "",
           status: editGame.status ?? "confirmed",
