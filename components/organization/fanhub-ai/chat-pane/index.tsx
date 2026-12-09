@@ -5,9 +5,12 @@ import { ArrowLeft, CircleAlert, Clock, Power, SendHorizontal, Sparkles, Trash2 
 import Button from "@/components/common/button";
 import Loader from "@/components/common/loader";
 import Textarea from "@/components/common/textarea";
-import AgentMessage, { AGENT_NAME } from "@/components/organization/fanhub-ai/agent-message";
-import { MESSAGE_MAX_CHARS, STARTER_PROMPTS } from "@/components/organization/fanhub-ai/data";
+import AgentMessage from "@/components/organization/fanhub-ai/agent-message";
+import { MESSAGE_MAX_CHARS, QUICK_PROMPTS } from "@/components/organization/fanhub-ai/data";
 import { agentMessageSchema } from "@/components/organization/fanhub-ai/schema";
+import SuggestionChips from "@/components/organization/fanhub-ai/suggestion-chips";
+import ThinkingIndicator from "@/components/organization/fanhub-ai/thinking-indicator";
+import WelcomeScreen from "@/components/organization/fanhub-ai/welcome-screen";
 import type { TurnNotice } from "@/components/organization/fanhub-ai/use-agent-thread";
 import MessageBubble from "@/components/organization/sponsor-messages/message-bubble";
 import { cn } from "@/utils/cn";
@@ -102,15 +105,21 @@ export default function ChatPane({
     }
   }
 
-  const pick = async (option: AgentOption) => {
-    if (busy || lockRef.current) return;
+  // A picked option sends its label with its id; a card button, suggestion or shortcut sends its text.
+  const send = async (text: string, optionId: string | null = null) => {
+    if (busy || agentOff || lockRef.current) return;
     lockRef.current = true;
     try {
-      await submit(option.label, option.id);
+      await submit(text, optionId);
     } finally {
       lockRef.current = false;
     }
   };
+  const pick = (option: AgentOption) => void send(option.label, option.id);
+  const ask = (text: string) => void send(text);
+
+  // The question the reply that's due is for, so the indicator can say what the agent is looking at.
+  const question = outgoing ?? messages.findLast((m) => m.role === "USER")?.text ?? null;
 
   return (
     <section aria-label={title} className={cn("min-w-0 min-h-0 flex flex-col", className)}>
@@ -149,55 +158,25 @@ export default function ChatPane({
             <Button size="sm" label="Try again" onClick={onRefresh} className="h-9 px-4 text-sm" />
           </div>
         ) : empty ? (
-          <div className="m-auto max-w-[480px] flex flex-col items-center gap-4 text-center">
-            <span className="size-14 rounded-full bg-[#2a2148] border border-[#8b6dff]/40 flex items-center justify-center">
-              <Sparkles className="size-6 text-[#d9ccff]" aria-hidden="true" />
-            </span>
-            <div className="flex flex-col gap-1.5">
-              <h4 className="text-base font-semibold text-white">Ask your agent</h4>
-              <p className="text-sm text-white/60">
-                It looks up, adds and changes your games, teams, campaigns, tickets and more, only in your organization.
-                Nothing changes until you confirm.
-              </p>
-            </div>
-            <div className="flex flex-wrap justify-center gap-2">
-              {STARTER_PROMPTS.map((prompt) => (
-                <Button
-                  key={prompt}
-                  size="sm"
-                  variant="outline"
-                  label={prompt}
-                  onClick={() => void submit(prompt)}
-                  disabled={busy || agentOff}
-                  className="h-9 px-4 text-sm"
-                />
-              ))}
-            </div>
-          </div>
+          <WelcomeScreen onPick={ask} disabled={busy || agentOff} />
         ) : (
           <>
             {messages.map((message, index) => (
               <AgentMessage
                 key={message.id}
                 message={message}
+                answer={messages[index + 1]?.role === "USER" ? (messages[index + 1].text ?? null) : null}
                 active={index === lastAssistant && !busy && !agentOff}
                 expiredTokens={expiredTokens}
                 onPick={pick}
                 onAnswer={onAnswer}
+                onAsk={ask}
               />
             ))}
             {outgoing && (
               <MessageBubble side="org" who="You" time="Sending…" text={outgoing} className="opacity-70" />
             )}
-            {waiting && (
-              <div
-                role="status"
-                className="self-start flex items-center gap-2 rounded-full border border-dashed border-[#8b6dff]/50 px-4 py-2 text-xs text-[#d9ccff]"
-              >
-                <Sparkles className="size-3.5 animate-pulse" aria-hidden="true" />
-                {`${AGENT_NAME} is working on it…`}
-              </div>
-            )}
+            {waiting && <ThinkingIndicator question={question} />}
             {notice?.kind === "late" && (
               <div className="self-start flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[8px] border border-dashed border-white/30 px-4 py-2 text-xs text-white/70">
                 <span className="flex items-center gap-2">
@@ -242,42 +221,48 @@ export default function ChatPane({
             <Button size="sm" variant="outline" label="Agent settings" onClick={onOpenSettings} className="h-9 px-4 text-sm" />
           </div>
         ) : (
-          <div className="flex items-end gap-3">
-            <Textarea
-              label="Message"
-              name="organiser-agent-message"
-              value={draft}
-              onChange={(e) => {
-                setDraft(e.target.value);
-                if (errors.text) setErrors({});
-              }}
-              onKeyDown={(e) => {
-                // Enter sends; Shift+Enter adds a new line.
-                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  void sendDraft();
-                }
-              }}
-              placeholder="Ask your agent, e.g. “Move Friday’s boys basketball game to 7 PM”"
-              rows={2}
-              maxLength={MESSAGE_MAX_CHARS}
-              fieldVariant="dark"
-              error={errors.text}
-              showCounter={draft.length > MESSAGE_MAX_CHARS - 200}
-              labelClassName="sr-only"
-              fieldClassName="text-sm font-normal leading-[1.55]"
-              disabled={loading}
-              className="flex-1 min-w-0"
-            />
-            <Button
-              variant="cta"
-              size="icon"
-              icon={<SendHorizontal className="size-5" strokeWidth={2} />}
-              aria-label="Send message"
-              onClick={() => void sendDraft()}
-              disabled={busy || loading || !draft.trim()}
-              className="size-12 mb-px"
-            />
+          <div className="flex flex-col gap-3">
+            {/* Not while the agent is asking something: then the organiser answers it. */}
+            {messages[lastAssistant]?.state === "COMPLETED" && messages.length - 1 === lastAssistant && !draft && !busy && (
+              <SuggestionChips suggestions={QUICK_PROMPTS} onPick={ask} label="Quick questions" />
+            )}
+            <div className="flex items-end gap-3">
+              <Textarea
+                label="Message"
+                name="organiser-agent-message"
+                value={draft}
+                onChange={(e) => {
+                  setDraft(e.target.value);
+                  if (errors.text) setErrors({});
+                }}
+                onKeyDown={(e) => {
+                  // Enter sends; Shift+Enter adds a new line.
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    void sendDraft();
+                  }
+                }}
+                placeholder="Ask your agent, e.g. “Move Friday’s boys basketball game to 7 PM”"
+                rows={2}
+                maxLength={MESSAGE_MAX_CHARS}
+                fieldVariant="dark"
+                error={errors.text}
+                showCounter={draft.length > MESSAGE_MAX_CHARS - 200}
+                labelClassName="sr-only"
+                fieldClassName="text-sm font-normal leading-[1.55]"
+                disabled={loading}
+                className="flex-1 min-w-0"
+              />
+              <Button
+                variant="cta"
+                size="icon"
+                icon={<SendHorizontal className="size-5" strokeWidth={2} />}
+                aria-label="Send message"
+                onClick={() => void sendDraft()}
+                disabled={busy || loading || !draft.trim()}
+                className="size-12 mb-px"
+              />
+            </div>
           </div>
         )}
       </div>

@@ -22,8 +22,8 @@ export const AREAS: Record<AgentArea, { label: string; hint: string }> = {
   },
 };
 
-// Shown in an empty chat; the same quick picks the agent offers when it can't work a request out.
-export const STARTER_PROMPTS = ["Upcoming games", "Add a team", "Move a game", "Invite a coach", "Donation campaigns"];
+// Over the message box once a chat has started, until the organiser types.
+export const QUICK_PROMPTS = ["What’s on this weekend?", "Any requests waiting?", "How’s fundraising going?"];
 
 // The API's limit on one message.
 export const MESSAGE_MAX_CHARS = 1000;
@@ -80,6 +80,7 @@ export const fieldLabel = (key: string) => {
   const words = key
     .replace(/[_-]+/g, " ")
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([a-z])(\d)/gi, "$1 $2")
     .trim()
     .toLowerCase();
   return words ? words[0].toUpperCase() + words.slice(1) : key;
@@ -88,38 +89,68 @@ export const fieldLabel = (key: string) => {
 const ISO_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/i;
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-const formatDay = (at: Date) =>
+export const formatDay = (at: Date) =>
   at.toLocaleDateString("en-US", {
     weekday: "short",
     month: "short",
     day: "numeric",
     ...(at.getFullYear() !== new Date().getFullYear() && { year: "numeric" }),
   });
-const formatTime = (at: Date) => at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+export const formatTime = (at: Date) => at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
-// A date-time with Z or an offset (endsAt, createdAt…) is a real instant: shown in the viewer's time. One without
-// (a game's start) is the organization's wall time: shown as written, with its timezone label ("ET") when known.
-function formatDateText(text: string, zone: string | null): string | null {
+// A date or date-time the API sent. `wall` when it has no Z or offset: the organization's own clock (a game's
+// start), so its parts are read as written. With an offset it's a real instant, shown in the viewer's time.
+export interface ParsedDate {
+  at: Date;
+  wall: boolean;
+  // A plain date, with no time.
+  dateOnly: boolean;
+}
+
+export function parseDateText(text: string): ParsedDate | null {
   const dateTime = ISO_DATE_TIME.exec(text);
   if (dateTime) {
     const [, y, mo, d, h, mi, offset] = dateTime;
     const at = offset ? new Date(text) : new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi));
-    if (Number.isNaN(at.getTime())) return null;
-    const shown = `${formatDay(at)}, ${formatTime(at)}`;
-    return !offset && zone ? `${shown} ${zone}` : shown;
+    return Number.isNaN(at.getTime()) ? null : { at, wall: !offset, dateOnly: false };
   }
   const date = ISO_DATE.exec(text);
   if (!date) return null;
   const at = new Date(Number(date[1]), Number(date[2]) - 1, Number(date[3]));
-  return Number.isNaN(at.getTime()) ? null : formatDay(at);
+  return Number.isNaN(at.getTime()) ? null : { at, wall: true, dateOnly: true };
+}
+
+// A date-time with Z or an offset (endsAt, createdAt…) is a real instant: shown in the viewer's time. One without
+// (a game's start) is the organization's wall time: shown as written, with its timezone label ("ET") when known.
+function formatDateText(text: string, zone: string | null): string | null {
+  const parsed = parseDateText(text);
+  if (!parsed) return null;
+  if (parsed.dateOnly) return formatDay(parsed.at);
+  const shown = `${formatDay(parsed.at)}, ${formatTime(parsed.at)}`;
+  return parsed.wall && zone ? `${shown} ${zone}` : shown;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+// "America/New_York" → "ET" (US zones without the standard / daylight letter); other zones as the browser
+// abbreviates them ("GMT+5"). A label the API already shortened ("ET") stays as it is.
+function shortZone(zone: string): string {
+  if (!zone.includes("/")) return zone;
+  try {
+    const name = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "short" })
+      .formatToParts(new Date())
+      .find((part) => part.type === "timeZoneName")?.value;
+    if (!name) return zone;
+    return /^(E|C|M|P|AK|H)[SD]T$/.test(name) ? `${name.slice(0, -2)}T` : name;
+  } catch {
+    return zone;
+  }
+}
+
 // A record's timezone label ("ET"), sent beside a game's wall-time start; shown with the time, not on its own.
 export const zoneOf = (record: Record<string, unknown>) =>
-  typeof record.timezone === "string" && record.timezone ? record.timezone : null;
+  typeof record.timezone === "string" && record.timezone ? shortZone(record.timezone) : null;
 
 // One value of a card as text: dates readable, lists joined, a nested record by its name or its fields.
 // `zone` is the record's timezone label, added to its wall-time dates.

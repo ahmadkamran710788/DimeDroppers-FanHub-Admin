@@ -7,6 +7,9 @@ import ListCard from "@/components/organization/fanhub-ai/blocks/list-card";
 import OptionsBlock from "@/components/organization/fanhub-ai/blocks/options-block";
 import ReceiptBlock from "@/components/organization/fanhub-ai/blocks/receipt-block";
 import RecordCard from "@/components/organization/fanhub-ai/blocks/record-card";
+import AgentAvatar from "@/components/organization/fanhub-ai/agent-avatar";
+import RichText from "@/components/organization/fanhub-ai/rich-text";
+import SuggestionChips from "@/components/organization/fanhub-ai/suggestion-chips";
 import { config } from "@/config";
 import { KEYWORD_FALLBACK_TEXT, STATE_STYLE } from "@/components/organization/fanhub-ai/data";
 import { formatBubbleTime } from "@/components/organization/messages/helpers";
@@ -19,6 +22,7 @@ import type {
   OrgRecordPreviewData,
   ThreadMessage,
 } from "@/utils/types/organiser-agent";
+import { cn } from "@/utils/cn";
 
 export const AGENT_NAME = "FanHub AI";
 
@@ -28,25 +32,36 @@ interface BlockActions {
   expiredTokens: ReadonlySet<string>;
   onPick: (option: AgentOption) => void;
   onAnswer: (token: string, decision: "CONFIRM" | "CANCEL") => Promise<boolean>;
+  // Sends a message for the organiser: a card button ("Assign videographer", "Accept") or a suggestion.
+  onAsk: (text: string) => void;
+  // The organiser's next message, if any: the option it names shows as the one picked.
+  answer?: string | null;
 }
 
 // One block under the reply's text, in the order the agent sent them.
-function BlockView({ block, active, expiredTokens, onPick, onAnswer }: BlockActions & { block: Block }) {
+function BlockView({ block, active, expiredTokens, onPick, onAnswer, onAsk, answer }: BlockActions & { block: Block }) {
   switch (block.type) {
     case "text":
-      return <p className="text-sm text-white whitespace-pre-line break-words">{block.text}</p>;
+      return (
+        <p className="text-sm sm:text-[15px] leading-[1.6] text-white whitespace-pre-line break-words">
+          <RichText text={block.text} />
+        </p>
+      );
     case "card":
-      if (block.template === "ORG_LIST") return <ListCard data={block.data as unknown as OrgListData} />;
+      if (block.template === "ORG_LIST") return <ListCard data={block.data as unknown as OrgListData} onAsk={active ? onAsk : undefined} />;
       if (block.template === "ORG_RECORD_PREVIEW" || block.template === "ORG_RECORD") {
         return <RecordCard data={block.data as unknown as OrgRecordPreviewData | OrgRecordData} />;
       }
       return <FallbackCard template={block.template} data={block.data} />;
     case "options":
-      return <OptionsBlock options={block.options} active={active} onPick={onPick} />;
+      return <OptionsBlock options={block.options} active={active} answer={answer} onPick={onPick} />;
     case "confirm":
       return <ConfirmBlock block={block} active={active} expired={expiredTokens.has(block.token)} onAnswer={onAnswer} />;
     case "receipt":
       return <ReceiptBlock summary={block.summary} />;
+    case "suggestions":
+      // Follow-ups only make sense under the newest reply.
+      return active && Array.isArray(block.suggestions) ? <SuggestionChips suggestions={block.suggestions} onPick={onAsk} /> : null;
     case "fanhub_link":
     case "external_link":
       return <LinkBlock block={block} />;
@@ -75,28 +90,29 @@ export default function AgentMessage({ message, ...actions }: AgentMessageProps)
   const keywordFallback = config.isDev && text.trim() === KEYWORD_FALLBACK_TEXT;
 
   return (
-    <MessageBubble
-      side="agent"
-      align="start"
-      who={AGENT_NAME}
-      time={time}
-      text={text}
-      status={status}
-      className={rest.length > 0 ? "w-full lg:max-w-[760px]" : undefined}
-    >
-      {rest.length > 0 && (
-        <div className="w-full flex flex-col gap-2">
+    <div className="self-start w-full flex items-start gap-3">
+      <AgentAvatar className="mt-5" />
+      <div className={cn("min-w-0 flex flex-col gap-1.5", rest.length > 0 ? "flex-1 max-w-[880px]" : "max-w-[640px]")}>
+        <span className="text-[11px] text-white/50">{`${AGENT_NAME} · ${time}`}</span>
+        {/* The whole reply in one bubble: what the agent says, then its cards, choices and follow-ups. */}
+        <div className="min-w-0 flex flex-col gap-3.5 rounded-2xl rounded-tl-sm border border-[#8b6dff]/35 bg-[#231c40] px-4 py-3.5 sm:px-5 sm:py-4">
+          {text && (
+            <p className="text-sm sm:text-[15px] leading-[1.6] text-white whitespace-pre-line break-words">
+              <RichText text={text} />
+            </p>
+          )}
           {rest.map((block, i) => (
             <BlockView key={`${block.type}-${i}`} block={block} {...actions} />
           ))}
+          {keywordFallback && (
+            <p className="rounded-[6px] bg-[#3d2a12] px-3 py-1.5 text-[11px] text-[#ffc999]">
+              Dev: the API is answering with its keyword stand-in, not Claude (ASSISTANT_ORGANISER_MODEL_PROVIDER isn’t
+              claude on the server).
+            </p>
+          )}
         </div>
-      )}
-      {keywordFallback && (
-        <p className="rounded-[6px] bg-[#3d2a12] px-3 py-1.5 text-[11px] text-[#ffc999]">
-          Dev: the API is answering with its keyword stand-in, not Claude (ASSISTANT_ORGANISER_MODEL_PROVIDER isn’t
-          claude on the server).
-        </p>
-      )}
-    </MessageBubble>
+        {status && <span className="text-[11px] text-white/50">{status}</span>}
+      </div>
+    </div>
   );
 }

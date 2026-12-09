@@ -17,15 +17,19 @@ interface ConfirmBlockProps {
 // Confirm / Cancel for a change the agent previewed. Nothing changes until Confirm; the buttons go after
 // expiresAt (10 minutes).
 export default function ConfirmBlock({ block, active, expired, onAnswer }: ConfirmBlockProps) {
-  const [timedOut, setTimedOut] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
   const [sending, setSending] = useState<"CONFIRM" | "CANCEL" | null>(null);
 
+  // Ticks each second while it can be answered, for the countdown and to take the buttons away at expiresAt.
   useEffect(() => {
     if (!active) return;
-    const left = Date.parse(block.expiresAt) - Date.now();
-    const timer = setTimeout(() => setTimedOut(true), Number.isNaN(left) ? 0 : Math.max(0, left));
-    return () => clearTimeout(timer);
-  }, [active, block.expiresAt]);
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [active]);
+
+  const left = Date.parse(block.expiresAt) - now;
+  const timedOut = Number.isNaN(left) || left <= 0;
+  const countdown = timedOut ? "" : `${Math.floor(left / 60_000)}:${String(Math.floor((left % 60_000) / 1000)).padStart(2, "0")}`;
 
   // Set at once (state lags a render), so a double click answers only once.
   const lockRef = useRef(false);
@@ -49,7 +53,7 @@ export default function ConfirmBlock({ block, active, expired, onAnswer }: Confi
     <div className="w-full rounded-[8px] border border-[#8b6dff]/40 bg-[#2a2148]/60 p-3 flex flex-col gap-3">
       <p className="text-sm text-white break-words">{block.summary}</p>
       {live ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="cta"
             size="sm"
@@ -67,6 +71,10 @@ export default function ConfirmBlock({ block, active, expired, onAnswer }: Confi
             disabled={sending !== null}
             className="h-9 px-4 text-sm"
           />
+          <span className="ml-1 flex items-center gap-1 text-xs text-white/60 tabular-nums">
+            <Clock className="size-3.5" aria-hidden="true" />
+            {`Expires in ${countdown}`}
+          </span>
         </div>
       ) : (
         active &&
