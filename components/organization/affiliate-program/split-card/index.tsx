@@ -1,6 +1,5 @@
 import { cn } from "@/utils/cn";
 import { CARD } from "@/components/sponsor/styles";
-import { DISCLOSURE } from "@/components/sponsor/affiliate-program/data";
 import type { MerchantSplit } from "@/utils/types/affiliate-program";
 
 interface SplitCardProps {
@@ -24,7 +23,7 @@ export default function SplitCard({ split, className }: SplitCardProps) {
         </div>
       </div>
       <p className="text-sm text-[#bdbdbd]">
-        {DISCLOSURE} The share applies to the commission merchants pay on approved receipts. Split rule{" "}
+        The share applies to the commission merchants pay on purchases fans make with a linked card. Split rule{" "}
         {split.ruleVersion}.
       </p>
     </div>

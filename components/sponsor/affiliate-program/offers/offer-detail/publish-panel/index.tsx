@@ -101,8 +101,8 @@ export default function PublishPanel({ offer, onPublished }: PublishPanelProps) 
       />
       {offer.live && (
         <p className="text-sm text-[#a8a8a8]">
-          The live version ends the moment this one is published. Receipts already bought keep the terms they were
-          bought under.
+          The live version ends the moment this one is published. Purchases already made keep the terms they were
+          made under.
         </p>
       )}
     </section>

@@ -16,8 +16,7 @@ interface ReasonConfirmProps {
   destructive?: boolean;
 }
 
-// A yes/no question with an optional reason (≤ 500 characters): removing an organization, re-issuing or
-// revoking a QR code.
+// A yes/no question with an optional reason (≤ 500 characters), e.g. removing an organization.
 export default function ReasonConfirm({
   isOpen,
   onClose,

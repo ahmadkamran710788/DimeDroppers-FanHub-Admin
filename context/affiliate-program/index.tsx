@@ -3,13 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { routes } from "@/utils/routes";
 import { sponsorRequest } from "@/components/sponsor/sponsor-api";
-import type {
-  CountedPage,
-  MerchantBilling,
-  MerchantOverview,
-  MerchantReceiptRow,
-  ReceiptTab,
-} from "@/utils/types/affiliate-program";
+import type { MerchantBilling, MerchantOverview } from "@/utils/types/affiliate-program";
 
 const NO_HOLD: MerchantBilling["hold"] = { active: false, since: null, invoiceId: null, reason: null, message: null };
 
@@ -30,9 +24,6 @@ interface AffiliateProgramValue {
   setOverview: (overview: MerchantOverview) => void;
   // A cancelled program is read only: every write answers 403.
   readOnly: boolean;
-  // Receipts waiting for the store's review (the Receipts tab's count); null until known.
-  toReview: number | null;
-  refreshToReview: () => void;
   // GET /billing (hold, auto-charge progress, autopay, balance), for the notice above the tabs, the Overview and
   // the Billing tab; null until loaded or when it failed. A reload keeps the last answer on screen.
   billing: MerchantBilling | null;
@@ -46,12 +37,10 @@ interface AffiliateProgramValue {
 const AffiliateProgramContext = createContext<AffiliateProgramValue | null>(null);
 
 // The sponsor's Affiliate Program overview, shared by the tab bar (join gate, status banner, agreement dialog,
-// the Receipts count) and every tab under it.
+// billing notice) and every tab under it.
 export function AffiliateProgramProvider({ children }: { children: React.ReactNode }) {
   const [loaded, setLoaded] = useState<{ overview?: MerchantOverview; error?: string } | null>(null);
   const [reloads, setReloads] = useState(0);
-  const [toReview, setToReview] = useState<number | null>(null);
-  const [countReloads, setCountReloads] = useState(0);
   const [billing, setBillingState] = useState<{ billing?: MerchantBilling; error?: string } | null>(null);
   const [billingReloads, setBillingReloads] = useState(0);
 
@@ -66,19 +55,6 @@ export function AffiliateProgramProvider({ children }: { children: React.ReactNo
   }, [reloads]);
 
   const joined = loaded?.overview?.joined === true;
-  useEffect(() => {
-    if (!joined) return;
-    let cancelled = false;
-    sponsorRequest<CountedPage<MerchantReceiptRow, ReceiptTab>>("GET", routes.api.merchantReceipts, {
-      params: { tab: "to_review", page: 1, limit: 1 },
-    }).then((r) => {
-      if (!cancelled && r.view) setToReview(r.view.counts.TO_REVIEW ?? 0);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [joined, countReloads]);
-
   useEffect(() => {
     if (!joined) return;
     let cancelled = false;
@@ -99,7 +75,6 @@ export function AffiliateProgramProvider({ children }: { children: React.ReactNo
     setReloads((n) => n + 1);
   }, []);
   const setOverview = useCallback((overview: MerchantOverview) => setLoaded({ overview }), []);
-  const refreshToReview = useCallback(() => setCountReloads((n) => n + 1), []);
   const reloadBilling = useCallback(() => {
     // With nothing on screen yet (it failed), show the loader again while it retries.
     setBillingState((prev) => (prev?.billing ? prev : null));
@@ -115,15 +90,13 @@ export function AffiliateProgramProvider({ children }: { children: React.ReactNo
       reload,
       setOverview,
       readOnly: loaded?.overview?.program?.status === "CANCELLED",
-      toReview,
-      refreshToReview,
       billing: billing?.billing ?? null,
       billingLoading: !billing,
       billingError: billing?.error,
       reloadBilling,
       setBilling,
     }),
-    [loaded, reload, setOverview, toReview, refreshToReview, billing, reloadBilling, setBilling]
+    [loaded, reload, setOverview, billing, reloadBilling, setBilling]
   );
 
   return <AffiliateProgramContext.Provider value={value}>{children}</AffiliateProgramContext.Provider>;

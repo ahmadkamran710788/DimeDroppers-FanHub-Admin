@@ -20,7 +20,7 @@ export default function ProgramBanner({ program }: ProgramBannerProps) {
       <span className="font-bold">{program.statusLabel}. </span>
       {suspended
         ? "Your Affiliate Program is suspended, so fans can't use your offers right now. Contact Dime support to restore it."
-        : "The Affiliate Program is cancelled for this account. You can still review open receipts, record returns and see your statements and invoices."}
+        : "The Affiliate Program is cancelled for this account. You can still see your card purchases, statements and invoices."}
     </div>
   );
 }

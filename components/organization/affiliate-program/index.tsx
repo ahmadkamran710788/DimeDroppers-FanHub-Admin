@@ -11,8 +11,9 @@ import SplitCard from "@/components/organization/affiliate-program/split-card";
 import type { OrgMerchantOverview } from "@/utils/types/affiliate-program";
 
 // The organization's part in the Affiliate Program (the backend's merchant program), read only: merchants add
-// the organization to their offers directly, with no joining or approval. It shows the counts, the share of net
-// commission and the merchants (FANHUB_MERCHANT_SCHOOLS_FRONTEND.md §3).
+// the organization to their offers directly, with no joining or approval. It shows the counts and the merchants
+// (FANHUB_MERCHANT_SCHOOLS_FRONTEND.md §3). Since 9 Dec 2026 organizations get no share of the commission (split
+// rule 1.2: 0%), so the share card shows only if a share comes back.
 export default function OrgAffiliateProgram() {
   const program = useAffiliateGet<OrgMerchantOverview>(routes.api.orgMerchantProgram);
   const overview = program.view;
@@ -24,8 +25,9 @@ export default function OrgAffiliateProgram() {
           Affiliate Program
         </h2>
         <p className="mt-2 max-w-[900px] text-base leading-[26px] text-[#e5e5e5]">
-          Local merchants reach your fans with offers. Your organization receives a share of the commission they pay
-          on approved receipts. Merchants add your organization to their offers directly; there is nothing to approve.
+          Local merchants reach your fans with offers. Fans who follow your organization get the offer when they pay
+          with a card linked in the Fan Hub app. Merchants add your organization to their offers directly; there is
+          nothing to approve.
         </p>
       </div>
 
@@ -49,7 +51,7 @@ export default function OrgAffiliateProgram() {
               caption="including removed ones"
             />
           </div>
-          <SplitCard split={overview.share} />
+          {overview.share.orgSharePercent > 0 && <SplitCard split={overview.share} />}
           <OrgMerchants />
         </>
       )}

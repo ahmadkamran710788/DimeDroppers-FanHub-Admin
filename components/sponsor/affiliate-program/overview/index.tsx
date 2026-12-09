@@ -7,10 +7,14 @@ import { formatCents, sponsorRequest } from "@/components/sponsor/sponsor-api";
 import { useAffiliateProgram } from "@/context/affiliate-program";
 import HowItWorks from "@/components/sponsor/affiliate-program/how-it-works";
 import BusinessDetails from "@/components/sponsor/affiliate-program/overview/business-details";
+import SetupChecklist from "@/components/sponsor/affiliate-program/overview/setup-checklist";
+import { useAffiliateGet } from "@/components/sponsor/affiliate-program/use-affiliate-get";
 import { STAT_TINTS } from "@/components/sponsor/affiliate-program/data";
 import type {
+  CardPurchasePage,
   CountedPage,
   MerchantAssociationStatus,
+  MerchantLocationList,
   MerchantOrganizationRow,
   Offer,
   OfferStatus,
@@ -19,13 +23,21 @@ import type {
 interface Numbers {
   activeOrganizations?: number;
   liveOffers?: number;
+  cardPurchases?: number;
 }
 
-// Overview tab: how it works, the program's numbers, and the business details with the agreement. The balance
-// comes from the program context's billing (shared with the notice above the tabs).
+// Overview tab: the setup checklist until it's done, how it works, the program's numbers, and the business details
+// with the agreement. The balance and automatic payment come from the program context's billing (shared with the
+// notice above the tabs).
 export default function AffiliateOverview() {
-  const { overview, toReview, billing } = useAffiliateProgram();
+  const { overview, billing } = useAffiliateProgram();
   const [numbers, setNumbers] = useState<Numbers>({});
+  // The stores that take part, for the checklist's merchant ID and test purchase steps.
+  const activeStores = useAffiliateGet<MerchantLocationList>(routes.api.merchantLocations, {
+    status: "active",
+    page: 1,
+    limit: 100,
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -38,11 +50,13 @@ export default function AffiliateOverview() {
       sponsorRequest<CountedPage<Offer, OfferStatus>>("GET", routes.api.merchantOffers, {
         params: { page: 1, limit: 1 },
       }),
-    ]).then(([links, offers]) => {
+      sponsorRequest<CardPurchasePage>("GET", routes.api.merchantCardPurchases, { params: { page: 1, limit: 1 } }),
+    ]).then(([links, offers, purchases]) => {
       if (cancelled) return;
       setNumbers({
         activeOrganizations: links.view ? links.view.counts.ACTIVE ?? 0 : undefined,
         liveOffers: offers.view ? offers.view.counts.PUBLISHED ?? 0 : undefined,
+        cardPurchases: purchases.view?.summary?.purchaseCount,
       });
     });
     return () => {
@@ -75,10 +89,10 @@ export default function AffiliateOverview() {
       caption: "fans can use them now",
     },
     {
-      label: "Receipts to review",
-      value: known(toReview),
+      label: "Card purchases",
+      value: known(numbers.cardPurchases),
       tint: STAT_TINTS[3],
-      caption: "waiting for your decision",
+      caption: "made with linked cards at your stores",
     },
     {
       label: "Balance due",
@@ -90,6 +104,12 @@ export default function AffiliateOverview() {
 
   return (
     <div className="flex flex-col gap-8">
+      <SetupChecklist
+        overview={overview}
+        billing={billing}
+        activeStores={activeStores.view?.items}
+        liveOffers={numbers.liveOffers}
+      />
       <HowItWorks />
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-5">
         {stats.map((stat) => (

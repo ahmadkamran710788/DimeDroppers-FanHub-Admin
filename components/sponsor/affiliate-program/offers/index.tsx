@@ -29,7 +29,7 @@ const FILTERS: { value: OfferFilter; label: string }[] = [
 ];
 
 // Offers tab: the merchant's offers by status, and New offer (FANHUB_MERCHANT_OFFERS_FRONTEND.md §3.4).
-// Creating an offer is free; the commission is owed only on approved receipts.
+// Creating an offer is free; the commission is owed only on credited card purchases.
 export default function AffiliateOffers() {
   const router = useRouter();
   const { readOnly } = useAffiliateProgram();
@@ -58,7 +58,7 @@ export default function AffiliateOffers() {
         <div>
           <h3 className={PANEL_TITLE}>Offers</h3>
           <p className="mt-1 text-[15px] text-[#bdbdbd]">
-            Each offer gets a QR code per store once it&apos;s published.
+            Once an offer is published, fans who pay with a linked card at its stores earn it automatically.
           </p>
         </div>
         {!readOnly && (

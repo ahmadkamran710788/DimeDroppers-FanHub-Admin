@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { cn } from "@/utils/cn";
 import { formatInZone, zoneLabel } from "@/utils/time-zone";
 import { CARD } from "@/components/sponsor/styles";
@@ -13,22 +12,21 @@ interface VersionCardProps {
   // page's status badge already says whether it's live, ended or archived.
   heading?: string;
   highlight?: boolean;
-  // Shown under the title, above the details (the QR code's store picker).
-  picker?: ReactNode;
 }
 
-// One version of an offer: what fans get, the commission and rules, the dates in the offer's zone, and its stores
-// and organizations (with a warning on any that would stop it from publishing or running).
-export default function VersionCard({ version, heading, highlight = false, picker }: VersionCardProps) {
+// One version of an offer: the cashback fans get, the commission and rules, the dates in the offer's zone, and its
+// stores and organizations (with a warning on any that would stop it from publishing or running). Commission and
+// cashback are worked out on the full card amount, tax and tip included (the API's eligibleBasis still says
+// before tax and tip: it describes the old receipts).
+export default function VersionCard({ version, heading, highlight = false }: VersionCardProps) {
   const zone = version.timezone;
   const scopeLabel = SCOPE_LABELS[version.scope] ?? version.scopeLabel;
   const rows: [string, string][] = [
     ["Applies to", version.scope === "PRODUCT" ? `${scopeLabel}: ${version.productName ?? ""}` : scopeLabel],
-    ["Fan benefit", benefitText(version)],
-    ["Commission", `${percentOf(version.commissionRateBps)} of the amount before tax and tip`],
+    ["Fan cashback", benefitText(version)],
+    ["Commission", `${percentOf(version.commissionRateBps)} of the full card amount`],
     ["Minimum purchase", version.minimumPurchaseCents === null ? "None" : centsLabel(version.minimumPurchaseCents)],
-    ["Receipt upload", `Within ${version.receiptWindowDays} days of the purchase`],
-    ["Most approved receipts", version.maxApprovedClaims === null ? "No limit" : String(version.maxApprovedClaims)],
+    ["Most credited purchases", version.maxApprovedClaims === null ? "No limit" : String(version.maxApprovedClaims)],
     ["Starts", formatInZone(version.startsAt, zone)],
     ["Ends", version.endsAt ? formatInZone(version.endsAt, zone) : "No end date"],
     ["Time zone", zoneLabel(zone)],
@@ -44,8 +42,6 @@ export default function VersionCard({ version, heading, highlight = false, picke
         <h4 className="text-[20px] font-bold leading-tight">{version.title}</h4>
         {version.shortDescription && <p className="text-[15px] text-[#bdbdbd] mt-1">{version.shortDescription}</p>}
       </div>
-
-      {picker && <div className="border-b border-[#262626] pb-4">{picker}</div>}
 
       <dl className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
         {rows.map(([label, value]) => (

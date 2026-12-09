@@ -29,12 +29,12 @@ export default function BillingNotice({ billing, program }: BillingNoticeProps) 
       : autopay.needsNewConsent
         ? {
             tone: AMBER,
-            text: "The automatic payment terms changed. Accept them to publish or resume offers.",
+            text: "The automatic payment terms changed to cover fan cashback. Accept the new terms so cashback can be sent and offers can be published or resumed.",
             link: "Review terms",
           }
         : {
             tone: AMBER,
-            text: "Automatic payment is required: choose a card or bank account to publish or resume offers.",
+            text: "Automatic payment is required: choose a card or bank account to publish or resume offers and send fan cashback.",
             link: "Set it up",
           };
   if (!notice) return null;
