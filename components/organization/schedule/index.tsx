@@ -5,7 +5,7 @@ import AddGameModal from "@/components/organization/schedule/add-game-modal";
 import DeleteGameModal from "@/components/organization/schedule/delete-game-modal";
 import GameDetailsPanel from "@/components/organization/schedule/game-details-panel";
 import ExposureEventModal from "@/components/organization/schedule/exposure-event-modal";
-import { formatTime, parseGameDate } from "@/components/organization/schedule/game-date";
+import { formatTime, gameStart, parseGameDate } from "@/components/organization/schedule/game-date";
 import TeamSide from "@/components/organization/schedule/team-side";
 import Button from "@/components/common/button";
 import RowActionsMenu from "@/components/common/row-actions-menu";
@@ -99,7 +99,7 @@ function formatNextGameDate(iso: string): string {
 function buildCalendarDots(games: ScheduleItem[]): Record<number, string[]> {
   const dots: Record<number, string[]> = {};
   for (const g of games) {
-    const d = new Date(g.start);
+    const d = new Date(gameStart(g));
     if (isNaN(d.getTime())) continue;
     const day = d.getDate();
     const type = g.status === "cancelled" ? "completed" : (g.homeAway ?? "neutral");
@@ -177,8 +177,8 @@ interface GameRowProps {
 }
 
 function GameRow({ game, onEdit, onDelete }: GameRowProps) {
-  const { day, month, weekday } = parseGameDate(game.start);
-  const { time, tz } = formatTime(game.start, game.isAllDay);
+  const { day, month, weekday } = parseGameDate(gameStart(game));
+  const { time, tz } = formatTime(gameStart(game), game.isAllDay);
   // An opponent without its own logo shows the organisation's.
   const { savedSchool } = useSetup();
   const opponentLogo = game.opponentLogoUrl || savedSchool?.logoUrl;
@@ -378,7 +378,7 @@ function MiniCalendar({ games }: { games: ScheduleItem[] }) {
   const monthLabel = new Date(year, month).toLocaleDateString("en-US", { month: "long", year: "numeric" });
   const grid = buildMonthGrid(year, month);
   const dots = buildCalendarDots(games.filter((g) => {
-    const d = new Date(g.start);
+    const d = new Date(gameStart(g));
     return d.getFullYear() === year && d.getMonth() === month;
   }));
 
@@ -447,8 +447,8 @@ function MiniCalendar({ games }: { games: ScheduleItem[] }) {
 function NextGameCard({ game }: { game: ScheduleItem | null }) {
   const { savedSchool } = useSetup();
   if (!game) return null;
-  const dateLabel = formatNextGameDate(game.start);
-  const { time } = formatTime(game.start, game.isAllDay);
+  const dateLabel = formatNextGameDate(gameStart(game));
+  const { time } = formatTime(gameStart(game), game.isAllDay);
 
   return (
     <div className="p-6 bg-white/5 rounded-lg outline outline-2 outline-offset-[-2px] outline-white/10 isolate flex flex-col gap-4">
@@ -653,7 +653,7 @@ export default function SchedulePage() {
     return () => { cancelled = true; };
   }, [activeTab, eventPage, debouncedSearch, eventFilters]);
 
-  const nextGame = games.find((g) => new Date(g.start) > new Date()) ?? null;
+  const nextGame = games.find((g) => new Date(gameStart(g)) > new Date()) ?? null;
   const gameStats = summary ? buildStatsFromSummary(summary) : buildStatsFromGames(games);
   // A tournament gets only the Events card, counting its synced events (the games summary's "events"
   // isn't that); its Total / Home / Away Games are a school's schedule, not the picked event's.
