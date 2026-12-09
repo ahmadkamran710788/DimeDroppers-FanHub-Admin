@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/utils/cn";
 import Button from "@/components/common/button";
 import Loader from "@/components/common/loader";
@@ -9,6 +11,8 @@ import { STORE_ORGS_PAGE, type StoreOrgs } from "@/components/sponsor/affiliate-
 import type { OrgSearchItem } from "@/utils/types/affiliate-program";
 
 const LINK = "inline text-[13px] font-normal text-[#c9b8ff] underline hover:text-white";
+// Hide / Show organizations: the link's colour, with its chevron on the same line.
+const TOGGLE = "inline-flex items-center gap-1 text-[13px] font-normal text-[#c9b8ff] hover:text-white";
 
 interface StoreOrgListProps {
   storeId: string;
@@ -26,8 +30,10 @@ interface StoreOrgListProps {
 }
 
 // Under a ticked store on the offer form: the organizations within 25 miles of it, nearest first, to tick for the
-// offer. The nearest 10 load first; Show more loads the next 10 from the server, until all of them are in.
+// offer. The nearest 10 load first; Show more loads the next 10 from the server, until all of them are in. The list
+// folds away (Hide organizations) while the store stays ticked, leaving how many were picked near it.
 export default function StoreOrgList({ storeId, pinned, orgs, value, full, onPick, onRetry, onMore }: StoreOrgListProps) {
+  const [open, setOpen] = useState(true);
   let body: React.ReactNode;
   if (!pinned) {
     body = (
@@ -48,11 +54,31 @@ export default function StoreOrgList({ storeId, pinned, orgs, value, full, onPic
     body = <p className={HINT}>No organization within 25 miles of this store. Search by name below.</p>;
   } else {
     const remaining = Math.max(0, orgs.total - orgs.items.length);
-    body = (
-      <>
+    const picked = orgs.items.filter((org) => value.includes(org.schoolId)).length;
+    const header = (
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <p className={HINT}>
-          Organizations within 25 miles, nearest first ({orgs.items.length} of {orgs.total.toLocaleString("en-US")})
+          {open
+            ? `Organizations within 25 miles, nearest first (${orgs.items.length} of ${orgs.total.toLocaleString("en-US")})`
+            : `Organizations within 25 miles: ${picked} picked`}
         </p>
+        <Button
+          variant="text"
+          size="sm"
+          label={open ? "Hide organizations" : "Show organizations"}
+          icon={open ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+          iconPosition="end"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className={TOGGLE}
+        />
+      </div>
+    );
+    body = !open ? (
+      header
+    ) : (
+      <>
+        {header}
         {orgs.items.map((org) => (
           <OrgRow
             key={org.schoolId}
