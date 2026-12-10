@@ -102,15 +102,17 @@ export default function MidsDialog({ store, onClose, onSaved }: MidsDialogProps)
               value={form.visaVmid}
               onChange={onText("visaVmid")}
               placeholder="6 to 8 digits"
+              inputMode="numeric"
               error={errors.visaVmid}
               {...field}
             />
             <Input
-              label="Visa store ID · optional"
+              label="Visa store ID (VSID) · optional"
               name="mid-visa-store"
               value={form.visaStoreId}
               onChange={onText("visaStoreId")}
-              placeholder="Letters and digits"
+              placeholder="8 to 10 digits"
+              inputMode="numeric"
               error={errors.visaStoreId}
               {...field}
             />
@@ -149,6 +151,7 @@ export default function MidsDialog({ store, onClose, onSaved }: MidsDialogProps)
             value={form.amexSeNumber}
             onChange={onText("amexSeNumber")}
             placeholder="10 digits"
+            inputMode="numeric"
             error={errors.amexSeNumber}
             className="sm:max-w-[calc(50%-0.5rem)]"
             {...field}

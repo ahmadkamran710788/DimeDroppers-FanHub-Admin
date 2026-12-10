@@ -9,11 +9,13 @@ import {
   BILLING_HOLDS,
   CASHBACK_TONE,
   GRID,
+  ORGANIZATION_SKIPS,
   PURCHASE_TONE,
 } from "@/components/sponsor/affiliate-program/card-purchases/data";
 import type { CardPurchase } from "@/utils/types/affiliate-program";
 
 const SUB = "block text-xs text-[#a8a8a8] mt-1";
+const GO_LINK = "mt-1 inline-block text-xs font-bold text-white underline hover:text-[#c9b8ff]";
 
 // One card purchase: when and where, the card amount (and any refund), its status (with why it earned nothing),
 // the offer and organization it was credited to, the net commission and the fan's cashback. No fan or card
@@ -38,6 +40,11 @@ export default function PurchaseRow({ purchase }: { purchase: CardPurchase }) {
       <span className="min-w-0">
         <StatusBadge label={purchase.statusLabel} tone={PURCHASE_TONE[purchase.status] ?? "grey"} />
         {purchase.skipReasonLabel && <span className={SUB}>{purchase.skipReasonLabel}</span>}
+        {purchase.skipReason && ORGANIZATION_SKIPS.has(purchase.skipReason) && (
+          <Link href={routes.ui.sponsor.affiliateOrganizations} className={GO_LINK}>
+            Go to Organizations
+          </Link>
+        )}
       </span>
 
       <span className="min-w-0 break-words">
@@ -70,10 +77,7 @@ export default function PurchaseRow({ purchase }: { purchase: CardPurchase }) {
               <span className={SUB}>{cashback.holdReasonLabel}</span>
             )}
             {cashback.status === "HELD" && cashback.holdReason && BILLING_HOLDS.has(cashback.holdReason) && (
-              <Link
-                href={routes.ui.sponsor.affiliateBilling}
-                className="mt-1 inline-block text-xs font-bold text-white underline hover:text-[#c9b8ff]"
-              >
+              <Link href={routes.ui.sponsor.affiliateBilling} className={GO_LINK}>
                 Go to Billing
               </Link>
             )}
