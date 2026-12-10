@@ -116,10 +116,8 @@ export const routes = {
       affiliateOffers: "/sponsor/affiliate-program/offers",
       affiliateNewOffer: "/sponsor/affiliate-program/offers/new",
       affiliateOffer: (offerId: string) => `/sponsor/affiliate-program/offers/${offerId}`,
-      affiliateReceipts: "/sponsor/affiliate-program/receipts",
-      // Opens the Receipts tab with one receipt's popup (the tab keeps the address in step with its popup).
-      affiliateReceipt: (claimId: string) =>
-        `/sponsor/affiliate-program/receipts?receipt=${encodeURIComponent(claimId)}`,
+      // Card purchases replaced Receipts on 9 Dec 2026; /receipts redirects here (next.config.ts).
+      affiliateCardPurchases: "/sponsor/affiliate-program/card-purchases",
       affiliateOrganizations: "/sponsor/affiliate-program/organizations",
       affiliateStores: "/sponsor/affiliate-program/stores",
       affiliateStatements: "/sponsor/affiliate-program/statements",
@@ -494,6 +492,9 @@ export const routes = {
     // GET the sponsor's locations with their on/off state (?page&limit&search&status); PATCH { isActive?, timezone? }.
     merchantLocations: "fanhub/merchant-program/locations",
     merchantLocation: (sponsorLocationId: string) => `fanhub/merchant-program/locations/${sponsorLocationId}`,
+    // PUT { visa?, mastercard?, amex? } a store's merchant IDs from its card processor; null removes one
+    // (FANHUB_MERCHANT_CARD_LINKED_FRONTEND.md §4.3). Answers the store.
+    merchantLocationMids: (sponsorLocationId: string) => `fanhub/merchant-program/locations/${sponsorLocationId}/mids`,
     // Organizations (FANHUB_MERCHANT_SCHOOLS_FRONTEND.md §2): GET the filter choices; search every organization
     // (?search&organizationType&brandLocationIds|location|lat&lng&radiusMiles&sports&genders&sort&page&limit);
     // GET my links (?status&search) or POST { schoolId } to add one at once, POST { reason? } to end one.
@@ -512,19 +513,10 @@ export const routes = {
     // POST: publish ({ attestContent: true }), pause, resume, archive.
     merchantOfferAction: (offerId: string, action: "publish" | "pause" | "resume" | "archive") =>
       `fanhub/merchant-program/offers/${offerId}/${action}`,
-    // QR codes (FANHUB_MERCHANT_QR_CLAIMS_FRONTEND.md §3): one per offer and store. The image is a file
-    // (?format=png|svg), not JSON; reissue / revoke take { reason? }.
-    merchantOfferQrCodes: (offerId: string) => `fanhub/merchant-program/offers/${offerId}/qr-codes`,
-    merchantQrImage: (offerId: string, qrId: string) =>
-      `fanhub/merchant-program/offers/${offerId}/qr-codes/${qrId}/image`,
-    merchantQrAction: (offerId: string, qrId: string, action: "reissue" | "revoke") =>
-      `fanhub/merchant-program/offers/${offerId}/qr-codes/${qrId}/${action}`,
-    // Receipts (FANHUB_MERCHANT_RECEIPTS_FRONTEND.md): GET the queue (?tab&sort&offerId&…), GET one, POST a
-    // decision { action, lockVersion, … } or a reversal { lockVersion, reversedEligibleCents, reasonCode, message? }.
-    merchantReceipts: "fanhub/merchant-program/receipts",
-    merchantReceipt: (claimId: string) => `fanhub/merchant-program/receipts/${claimId}`,
-    merchantReceiptDecision: (claimId: string) => `fanhub/merchant-program/receipts/${claimId}/decision`,
-    merchantReceiptReverse: (claimId: string) => `fanhub/merchant-program/receipts/${claimId}/reverse`,
+    // Card purchases (FANHUB_MERCHANT_CARD_LINKED_FRONTEND.md §6): purchases fans made with a linked card at the
+    // merchant's stores (?page&limit&status&sponsorLocationId&from&to). They replaced the QR codes and receipts,
+    // whose routes answer 410 since 9 Dec 2026.
+    merchantCardPurchases: "fanhub/merchant-program/card-purchases",
     // Statements (FANHUB_MERCHANT_STATEMENTS_FRONTEND.md §4): the months, one with its schools, its entries.
     merchantStatements: "fanhub/merchant-program/statements",
     merchantStatement: (statementId: string) => `fanhub/merchant-program/statements/${statementId}`,

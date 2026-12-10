@@ -62,7 +62,7 @@ export default function HoldBanner({ hold, refreshKey, onRetried, onChangeMethod
           </p>
           {hold.message && <p className="text-[15px] text-[#ffd0d0]">{hold.message.replace(/[.!]?$/, ".")}</p>}
           <p className="text-[15px] text-[#d4d4d4]">
-            Fans can&apos;t use your live offers and their QR codes don&apos;t work. Once nothing is left unpaid, the
+            Purchases at your stores earn nothing from your live offers meanwhile. Once nothing is left unpaid, the
             offers this paused go live again by themselves; offers you paused stay paused.
           </p>
           {invoice && (

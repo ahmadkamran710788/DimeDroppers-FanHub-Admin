@@ -15,6 +15,12 @@ const nextConfig: NextConfig = {
       { source: "/sponsor/payment-methods", destination: "/sponsor/billing-info", permanent: false },
       // Merchant Program was renamed Affiliate Program.
       { source: "/sponsor/merchant-program/:path*", destination: "/sponsor/affiliate-program/:path*", permanent: false },
+      // Receipts were replaced by card purchases (fans pay with a linked card, no receipts to review).
+      {
+        source: "/sponsor/affiliate-program/receipts",
+        destination: "/sponsor/affiliate-program/card-purchases",
+        permanent: false,
+      },
     ];
   },
   async headers() {

@@ -91,8 +91,9 @@ export default function AutopaySetup({ billing, onClose, onSaved, onStale }: Aut
       <div>
         <h2 className="font-display font-black uppercase text-[26px] leading-tight">Automatic payment</h2>
         <p className="mt-1 text-[15px] text-[#d4d4d4]">
-          Your commission is charged to this method as soon as it reaches $100, or at month end. Any failed or unpaid
-          invoice is charged again with it right away.
+          Your commission is charged to this method as soon as it reaches $100, or at month end, and the cashback
+          your offers give fans is charged purchase by purchase. Any failed or unpaid invoice is charged again with it
+          right away.
         </p>
       </div>
 

@@ -48,8 +48,9 @@ export default function AffiliateStatements() {
         <div>
           <h3 className={PANEL_TITLE}>Statements</h3>
           <p className="mt-1 text-[15px] text-[#bdbdbd]">
-            The commission owed on approved receipts, less reversals. A statement closes at month end, or as soon as
-            it reaches $100.00, and is then charged. A month with no approved receipts has no statement.
+            The commission owed on credited card purchases, less refunds reported by the card network. A statement
+            closes at month end, or as soon as it reaches $100.00, and is then charged. A month with no credited
+            purchases has no statement.
           </p>
         </div>
         <Select

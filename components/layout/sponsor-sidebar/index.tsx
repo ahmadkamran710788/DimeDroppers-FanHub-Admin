@@ -4,7 +4,7 @@ import Image from "next/image";
 import { routes } from "@/utils/routes";
 import SidebarFrame, { type NavSection } from "@/components/layout/sidebar-frame";
 import { useSponsorAccount } from "@/components/sponsor/use-sponsor-account";
-import { CreditCard, Heart, Image as ImageIcon, MonitorCheck, QrCode, Search } from "lucide-react";
+import { BadgePercent, CreditCard, Heart, Image as ImageIcon, MonitorCheck, Search } from "lucide-react";
 
 // Pages without a route yet link to "#".
 const NAV_SECTIONS: NavSection[] = [
@@ -33,7 +33,7 @@ const NAV_SECTIONS: NavSection[] = [
     title: "Affiliate",
     items: [
       {
-        icon: <QrCode className="size-6" strokeWidth={1.5} />,
+        icon: <BadgePercent className="size-6" strokeWidth={1.5} />,
         label: "Affiliate Program",
         href: routes.ui.sponsor.affiliateProgram,
       },

@@ -32,8 +32,9 @@ export default function AutopayCard({ billing, onSetUp }: AutopayCardProps) {
 
       {autopay.needsNewConsent ? (
         <div role="alert" className="rounded-[12px] border border-[#5a3a12] bg-[#2a1d0c] px-4 py-3 text-[15px] text-[#ffd9b3]">
-          The automatic payment terms changed, so automatic payment is paused until you accept them again. Until then
-          you can&apos;t publish or resume offers, and an invoice issued meanwhile pauses your live offers.
+          The automatic payment terms changed: they now cover the cashback your offers give fans. Automatic payment is
+          paused until you accept them, so cashback is not sent to fans, you can&apos;t publish or resume offers, and an
+          invoice issued meanwhile pauses your live offers.
         </div>
       ) : (
         !autopay.enabled && (
@@ -49,7 +50,7 @@ export default function AutopayCard({ billing, onSetUp }: AutopayCardProps) {
 
       {autopay.enabled && autopay.method && (
         <p className="text-[15px] text-[#d4d4d4]">
-          Commission is charged to {autopay.method.label}
+          Commission and fan cashback are charged to {autopay.method.label}
           {autopay.consentAt ? ` (agreed ${formatInstantDate(autopay.consentAt)})` : ""}.
           {!autopay.method.isUsable && (
             <span className="text-[#ffc999]">

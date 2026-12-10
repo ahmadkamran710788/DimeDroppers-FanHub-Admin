@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
+import { RefreshCw } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { routes } from "@/utils/routes";
 import { useDebouncedValue } from "@/utils/use-debounced-value";
+import Button from "@/components/common/button";
 import FilterChips from "@/components/common/filter-chips";
 import Loader from "@/components/common/loader";
 import Pagination from "@/components/common/pagination";
@@ -16,10 +18,14 @@ import { sponsorRequest } from "@/components/sponsor/sponsor-api";
 import { useAffiliateProgram } from "@/context/affiliate-program";
 import { useAffiliateGet } from "@/components/sponsor/affiliate-program/use-affiliate-get";
 import StoreRow from "@/components/sponsor/affiliate-program/stores/store-row";
-import { EMPTY, PANEL, PANEL_TITLE } from "@/components/sponsor/affiliate-program/styles";
+import MidsDialog from "@/components/sponsor/affiliate-program/stores/mids-dialog";
+import { EMPTY, PANEL, PANEL_TITLE, SMALL_OUTLINE } from "@/components/sponsor/affiliate-program/styles";
 import type { MerchantLocation, MerchantLocationList } from "@/utils/types/affiliate-program";
 
 const PAGE_SIZE = 25;
+// The card networks answer in the background: the list loads again this long after a store is switched on or
+// its merchant IDs are saved (FANHUB_MERCHANT_CARD_LINKED_FRONTEND.md §4.3).
+const RECHECK_MS = 5000;
 type StoreFilter = "all" | "active" | "inactive";
 const FILTERS: { value: StoreFilter; label: string }[] = [
   { value: "all", label: "All" },
@@ -28,7 +34,9 @@ const FILTERS: { value: StoreFilter; label: string }[] = [
 ];
 
 // Stores tab: the sponsor's locations with their Affiliate Program switch and time zone
-// (FANHUB_MERCHANT_PROGRAM_FRONTEND.md §3.6–3.7). Locations are added and edited on the Sponsor Profile.
+// (FANHUB_MERCHANT_PROGRAM_FRONTEND.md §3.6–3.7), and for each store that takes part its merchant IDs and
+// verification by a test purchase (FANHUB_MERCHANT_CARD_LINKED_FRONTEND.md §4). Locations are added and edited on
+// the Sponsor Profile.
 export default function AffiliateStores() {
   const { overview, setOverview, readOnly } = useAffiliateProgram();
   const [filter, setFilter] = useState<StoreFilter>("all");
@@ -43,6 +51,25 @@ export default function AffiliateStores() {
   });
   // Rows being saved (by location id).
   const [busy, setBusy] = useState<Set<string>>(new Set());
+  // The store whose merchant IDs are being edited.
+  const [editing, setEditing] = useState<MerchantLocation | null>(null);
+
+  // One reload a few seconds after the last change (a newer change restarts the wait).
+  const recheck = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { reload } = list;
+  const recheckSoon = () => {
+    if (recheck.current) clearTimeout(recheck.current);
+    recheck.current = setTimeout(reload, RECHECK_MS);
+  };
+  useEffect(
+    () => () => {
+      if (recheck.current) clearTimeout(recheck.current);
+    },
+    []
+  );
+
+  const replaceRow = (saved: MerchantLocation) =>
+    list.setView((view) => ({ ...view, items: view.items.map((item) => (item.id === saved.id ? saved : item)) }));
 
   async function update(location: MerchantLocation, body: { isActive?: boolean; timezone?: string | null }) {
     setBusy((prev) => new Set(prev).add(location.id));
@@ -74,11 +101,10 @@ export default function AffiliateStores() {
         locationCounts: { ...overview.locationCounts, active: overview.locationCounts.active + delta },
       });
       list.reload();
+      // Switching a store on registers it with the card networks in the background.
+      if (saved.isActive) recheckSoon();
     } else {
-      list.setView((view) => ({
-        ...view,
-        items: view.items.map((item) => (item.id === saved.id ? saved : item)),
-      }));
+      replaceRow(saved);
     }
   }
 
@@ -92,7 +118,8 @@ export default function AffiliateStores() {
           <h3 className={PANEL_TITLE}>Stores</h3>
           <p className="mt-1 text-[15px] text-[#bdbdbd]">
             {counts ? `${counts.active} of ${counts.total} stores take part. ` : ""}
-            Only stores that take part can be on an offer and get its QR code.
+            Only stores that take part can be on an offer. Add each one&apos;s merchant IDs from your card processor,
+            then make one test purchase with a linked card to verify it.
           </p>
           <p className={cn(HINT, "mt-1")}>
             Add or edit stores on your{" "}
@@ -102,6 +129,13 @@ export default function AffiliateStores() {
             . Deleting a store there also removes it from the Affiliate Program.
           </p>
         </div>
+        <Button
+          label={list.refreshing ? "Checking…" : "Check again"}
+          icon={<RefreshCw className={cn("size-4", list.refreshing && "animate-spin")} />}
+          onClick={list.reload}
+          disabled={list.loading || list.refreshing}
+          className={SMALL_OUTLINE}
+        />
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -146,6 +180,7 @@ export default function AffiliateStores() {
               readOnly={readOnly}
               onToggle={(isActive) => update(location, { isActive })}
               onTimezone={(timezone) => update(location, { timezone })}
+              onEditMids={() => setEditing(location)}
             />
           ))}
         </div>
@@ -153,6 +188,18 @@ export default function AffiliateStores() {
 
       {view && view.pagination.totalPages > 1 && (
         <Pagination page={page} pageCount={view.pagination.totalPages} onChange={setPage} />
+      )}
+
+      {editing && (
+        <MidsDialog
+          store={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(saved) => {
+            setEditing(null);
+            replaceRow(saved);
+            recheckSoon();
+          }}
+        />
       )}
     </section>
   );

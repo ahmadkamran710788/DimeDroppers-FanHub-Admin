@@ -88,7 +88,55 @@ export interface MerchantLocation {
     isActive: boolean;
     timezone: string | null;
     verificationFlags: string[];
+    // Card-linked purchases (FANHUB_MERCHANT_CARD_LINKED_FRONTEND.md §4). Optional: a backend from before
+    // 9 Dec 2026 leaves them out, and the store then shows no card details.
+    cardTracking?: CardTracking;
+    cardVerification?: CardVerification;
   } | null;
+}
+
+// ── Card-linked purchases: merchant IDs and store verification (FANHUB_MERCHANT_CARD_LINKED_FRONTEND.md §4) ──
+
+export type CardScheme = "VISA" | "MASTERCARD" | "AMEX";
+export type MidStatus = "SUBMITTED" | "ONBOARDED" | "REJECTED";
+export type StoreVerificationStatus =
+  | "NO_MIDS"
+  | "MIDS_PENDING"
+  | "MID_REJECTED"
+  | "AWAITING_TEST_PURCHASE"
+  | "VERIFIED";
+
+export interface StoreMid {
+  scheme: CardScheme;
+  schemeLabel: string;
+  mid: string;
+  // The Visa store ID or the Mastercard location ID; null for Amex.
+  schemeLocationId: string | null;
+  status: MidStatus;
+  statusLabel: string;
+  // Why it was not accepted; on a SUBMITTED one, why it could not be sent yet (it is tried again every hour).
+  error: string | null;
+}
+
+// The store's registration with the card networks by address (secondary detail).
+export interface CardTracking {
+  status: "NOT_STARTED" | "PENDING" | "ACTIVE" | "INACTIVE" | "FAILED";
+  label: string;
+}
+
+// What the merchant acts on: add merchant IDs, wait for them, fix a rejected one, or make the test purchase.
+export interface CardVerification {
+  status: StoreVerificationStatus;
+  label: string;
+  verifiedAt: string | null;
+  mids: StoreMid[];
+}
+
+// PUT /locations/:id/mids: only the schemes being set; null removes one, a scheme left out is unchanged.
+export interface SaveMidsBody {
+  visa?: { vmid: string; storeId?: string | null } | null;
+  mastercard?: { mid: string; locationId: string } | null;
+  amex?: { seNumber: string } | null;
 }
 
 export interface MerchantLocationList extends Paged<MerchantLocation> {
@@ -310,12 +358,12 @@ export interface OfferOptions {
   };
 }
 
-// The create / edit-draft body. On PATCH every field is optional and null clears an optional one.
+// The create / edit-draft body. On PATCH every field is optional and null clears an optional one. Since 9 Dec 2026
+// the scope is always STORE, and the product and receipt window are no longer sent.
 export interface OfferForm {
   title: string;
   shortDescription?: string | null;
   scope?: OfferScope;
-  productName?: string | null;
   benefitType?: OfferBenefitType;
   benefitPercentBps?: number | null;
   benefitAmountCents?: number | null;
@@ -324,7 +372,6 @@ export interface OfferForm {
   exclusions?: string | null;
   commissionRateBps: number;
   minimumPurchaseCents?: number | null;
-  receiptWindowDays?: number;
   maxApprovedClaims?: number | null;
   startsAt: string;
   endsAt?: string | null;
@@ -336,142 +383,60 @@ export interface OfferForm {
   schoolIds?: string[];
 }
 
-// ── Phase 4: QR codes (FANHUB_MERCHANT_QR_CLAIMS_FRONTEND.md §3) ──
+// ── Card purchases (FANHUB_MERCHANT_CARD_LINKED_FRONTEND.md §6), in place of QR codes and receipts ──
 
-export interface MerchantQrCode {
+// NEEDS_SCHOOL is no longer produced, but older rows may still carry it.
+export type CardPurchaseStatus = "PENDING" | "CLEARED" | "NEEDS_SCHOOL" | "CREDITED" | "SKIPPED" | "REFUNDED";
+export type CashbackStatus = "HELD" | "CHARGING" | "SENT";
+export type CashbackHoldReason =
+  | "QUEUED"
+  | "NO_PAYOUT_ACCOUNT"
+  | "PAYOUT_ACCOUNT_NOT_READY"
+  | "FEES_EXCEED_CASHBACK"
+  | "NO_MERCHANT_PAYMENT_METHOD"
+  | "MERCHANT_CHARGE_FAILED";
+
+// One purchase a fan made with a linked card at one of the merchant's stores. No fan or card details.
+export interface CardPurchase {
   id: string;
-  offerId: string;
-  status: "ACTIVE" | "REVOKED";
-  statusLabel: string;
-  qrVersion: number;
-  // null for a revoked code, and while the backend's QR address isn't set.
-  link: string | null;
-  location: {
-    merchantLocationId: string;
+  purchaseAt: string;
+  store: {
     sponsorLocationId: string;
     name: string | null;
     city: string | null;
     state: string | null;
   } | null;
-  revokedAt: string | null;
-  revokedReason: string | null;
-  scanCount: number;
-  claimCount: number;
-  createdAt: string;
-}
-
-// ── Phase 5: receipts (FANHUB_MERCHANT_RECEIPTS_FRONTEND.md) ──
-
-export type ClaimStatus =
-  | "PENDING_MERCHANT"
-  | "RISK_HOLD"
-  | "INFO_REQUESTED"
-  | "APPROVED"
-  | "ADJUSTED_APPROVED"
-  | "REJECTED"
-  | "WITHDRAWN";
-export type ReceiptTab = "TO_REVIEW" | "WAITING_ON_FAN" | "DECIDED" | "ALL";
-export type ReviewAction = "APPROVE" | "REJECT" | "REQUEST_INFO";
-
-export interface MerchantReceiptRow {
-  id: string;
-  status: ClaimStatus;
+  amountCents: number;
+  refundedCents: number;
+  currency: string;
+  status: CardPurchaseStatus;
   statusLabel: string;
-  tab: ReceiptTab;
-  purchaseAt: string;
-  submittedAt: string;
-  reviewDueAt: string;
-  isOverdue: boolean;
-  isDueSoon: boolean;
-  receiptTotalCents: number;
-  subtotalCents: number | null;
-  receiptNumber: string | null;
-  approvedEligibleCents: number | null;
-  needsCloserLook: boolean;
-  riskFlags: { code: string; label: string }[];
-  offer: { id: string; title: string; productName: string | null };
-  store: { name: string | null; city: string | null; state: string | null };
-  school: { id: string; name: string | null };
-  fan: { displayName: string };
-}
-
-// Phase 6: the commission recorded on an approved receipt.
-export interface ReceiptCommission {
-  accruedCents: number;
-  reversedCents: number;
-  netCents: number;
-  remainingEligibleCents: number;
-  canReverse: boolean;
-}
-
-export type ReceiptHistoryType =
-  | "SUBMITTED"
-  | "APPROVED"
-  | "ADJUSTED_APPROVED"
-  | "REJECTED"
-  | "INFO_REQUESTED"
-  | "FAN_RESPONDED"
-  | "WITHDRAWN"
-  | "INFO_EXPIRED"
-  | "REVIEW_OVERDUE"
-  | "REVERSED";
-
-export interface MerchantReceiptDetail extends MerchantReceiptRow {
-  notes: string | null;
-  lockVersion: number;
-  allowedActions: ReviewAction[];
-  receipt: {
-    version: number;
-    url: string;
-    expiresInSeconds: number;
-    uploadedAt: string;
-    versionCount: number;
-  } | null;
-  terms: {
-    offerVersionNo: number;
-    commissionRateBps: number;
-    eligibleBasis: "NET_PRETAX_PRETIP";
-    minimumPurchaseCents: number | null;
-    receiptWindowDays: number;
-  } | null;
-  decision: {
-    decidedAt: string | null;
-    reasonCode: string | null;
-    reasonLabel: string | null;
-    message: string | null;
-    infoRequestedAt: string | null;
-    infoRequestMessage: string | null;
-    infoDueAt: string | null;
+  skipReason: string | null;
+  skipReasonLabel: string | null;
+  // null until the purchase is credited to an offer (pending, cleared and skipped ones have none).
+  offer: { id: string; title: string } | null;
+  organization: { id: string; name: string | null } | null;
+  commission: {
+    rateBps: number | null;
+    accruedCents: number;
+    reversedCents: number;
+    netCents: number;
   };
-  possibleDuplicateOf: {
-    id: string;
-    status: ClaimStatus;
+  // null when the offer gives no cashback.
+  cashback: {
+    amountCents: number;
+    status: CashbackStatus;
     statusLabel: string;
-    receiptNumber: string | null;
-    receiptTotalCents: number;
-    purchaseAt: string;
-    submittedAt: string;
+    holdReason: CashbackHoldReason | null;
+    holdReasonLabel: string | null;
+    chargedAt: string | null;
   } | null;
-  history: {
-    type: ReceiptHistoryType;
-    actor: "FAN" | "MERCHANT" | "SYSTEM";
-    fromStatus: ClaimStatus | null;
-    toStatus: ClaimStatus;
-    eligibleCentsBefore: number | null;
-    eligibleCentsAfter: number | null;
-    reasonCode: string | null;
-    reasonLabel: string | null;
-    message: string | null;
-    receiptVersion: number | null;
-    createdAt: string;
-  }[];
-  commission: ReceiptCommission | null;
 }
 
-export type ReviewDecision =
-  | { action: "APPROVE"; lockVersion: number; eligibleCents?: number; reasonCode?: string; message?: string | null }
-  | { action: "REJECT"; lockVersion: number; reasonCode: string; message?: string | null }
-  | { action: "REQUEST_INFO"; lockVersion: number; message: string };
+export interface CardPurchasePage extends Paged<CardPurchase> {
+  // Over every purchase the filter matches, not only this page.
+  summary: { purchaseCount: number; amountCents: number; refundedCents: number };
+}
 
 // ── Phase 6: statements (FANHUB_MERCHANT_STATEMENTS_FRONTEND.md) ──
 
@@ -483,21 +448,6 @@ export type StatementStatus =
   | "PARTIALLY_PAID"
   | "PAID"
   | "OVERDUE";
-export type ReversalReason =
-  | "FULL_RETURN"
-  | "PARTIAL_RETURN"
-  | "CHARGEBACK"
-  | "VOIDED"
-  | "APPROVED_IN_ERROR"
-  | "OTHER";
-
-export interface ReverseBody {
-  lockVersion: number;
-  reversedEligibleCents: number;
-  reasonCode: ReversalReason;
-  message?: string | null;
-}
-
 export interface MerchantStatement {
   id: string;
   periodStart: string;
@@ -538,6 +488,8 @@ export interface MerchantLedgerEntry {
   reasonCode: string | null;
   reasonLabel: string | null;
   message: string | null;
+  // The claim the entry belongs to (still called receipt by the API). A card purchase's claim has no receipt
+  // number; its receipt can no longer be opened (the receipt routes answer 410).
   receipt: {
     id: string;
     receiptNumber: string | null;

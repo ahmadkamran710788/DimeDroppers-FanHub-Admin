@@ -17,7 +17,7 @@ const TAB_LABELS = TABS.map((tab) => tab.label);
 // after that the status banner, the billing notice (hold, automatic payment missing) on every tab but Billing,
 // the "agreement updated" dialog when needed, and the tab bar.
 export default function AffiliateShell({ children }: { children: React.ReactNode }) {
-  const { overview, loading, error, reload, toReview, billing } = useAffiliateProgram();
+  const { overview, loading, error, reload, billing } = useAffiliateProgram();
   const pathname = usePathname();
   const router = useRouter();
   const tab = tabOf(pathname);
@@ -35,8 +35,8 @@ export default function AffiliateShell({ children }: { children: React.ReactNode
           AFFILIATE PROGRAM
         </h2>
         <p className="mt-2 max-w-[900px] text-base leading-[26px] text-[#e5e5e5]">
-          Reach the fans of schools and teams near you. They scan your offer&apos;s QR code at the counter and upload
-          their receipt, and you pay a commission only on the receipts you approve.
+          Reach the fans of schools and teams near you. Fans pay with a card linked in the Fan Hub app, each purchase
+          at your stores is tracked automatically, and you pay a commission only on the purchases your offers cover.
         </p>
       </div>
 
@@ -58,7 +58,6 @@ export default function AffiliateShell({ children }: { children: React.ReactNode
               tabs={TAB_LABELS}
               active={tab}
               onChange={open}
-              counts={toReview ? { Receipts: toReview } : undefined}
               className="min-w-max"
             />
           </div>

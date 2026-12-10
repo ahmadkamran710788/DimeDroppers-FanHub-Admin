@@ -15,7 +15,7 @@ import { sponsorRequest } from "@/components/sponsor/sponsor-api";
 import { useAffiliateProgram } from "@/context/affiliate-program";
 import HowItWorks from "@/components/sponsor/affiliate-program/how-it-works";
 import { joinSchema } from "@/components/sponsor/affiliate-program/schema";
-import { DISCLOSURE, fieldErrorsOf } from "@/components/sponsor/affiliate-program/data";
+import { fieldErrorsOf } from "@/components/sponsor/affiliate-program/data";
 import {
   ACTION_PRIMARY,
   INPUT,
@@ -93,7 +93,8 @@ export default function JoinProgram() {
           <h3 className={PANEL_TITLE}>Join the Affiliate Program</h3>
           <p className="mt-1 text-[15px] text-[#bdbdbd]">
             {overview?.brand.name ? `${overview.brand.name} joins as a merchant. ` : ""}
-            There is no subscription: you pay a commission only on receipts you approve. {DISCLOSURE}
+            There is no subscription: you pay a commission only on card purchases your offers cover, plus any cashback
+            you choose to give fans.
           </p>
         </div>
 

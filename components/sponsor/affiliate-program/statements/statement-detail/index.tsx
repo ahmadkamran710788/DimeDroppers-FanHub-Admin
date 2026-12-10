@@ -71,7 +71,7 @@ export default function StatementDetail({ statementId }: StatementDetailProps) {
       {note && <p className="text-[15px] text-[#bdbdbd] -mt-3">{note}</p>}
 
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Commission" value={formatCents(statement.grossCents, currency)} tint={STAT_TINTS[0]} caption="on approved receipts" />
+        <StatCard label="Commission" value={formatCents(statement.grossCents, currency)} tint={STAT_TINTS[0]} caption="on credited purchases" />
         <StatCard label="Reversals" value={formatCents(statement.reversalsCents, currency)} tint={STAT_TINTS[3]} caption="returns and corrections" />
         <StatCard label="Commission owed" value={formatCents(statement.netCents, currency)} tint={STAT_TINTS[2]} caption="net of reversals" />
         <StatCard label="Entries" value={String(statement.entryCount)} tint={STAT_TINTS[1]} caption="approvals and reversals" />
@@ -110,7 +110,7 @@ export default function StatementDetail({ statementId }: StatementDetailProps) {
             ))}
           </ul>
         )}
-        <StatementEntries statementId={statement.id} onChanged={detail.reload} />
+        <StatementEntries statementId={statement.id} />
       </section>
     </div>
   );

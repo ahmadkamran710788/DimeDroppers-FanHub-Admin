@@ -151,11 +151,3 @@ body {
     animation: none;
   }
 }
-
-/* Printing an Affiliate Program offer counter sign: only the sign, which is on <body> while the print dialog is open.
-   Printing any other page is unchanged. */
-@media print {
-  body:has(> [data-print-sign]) > :not([data-print-sign]) {
-    display: none !important;
-  }
-}

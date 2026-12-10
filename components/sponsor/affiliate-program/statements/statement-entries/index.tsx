@@ -8,29 +8,24 @@ import Loader from "@/components/common/loader";
 import Pagination from "@/components/common/pagination";
 import LoadProblem from "@/components/sponsor/load-problem";
 import { formatCents } from "@/components/sponsor/sponsor-api";
-import { useAffiliateProgram } from "@/context/affiliate-program";
 import { useAffiliateGet } from "@/components/sponsor/affiliate-program/use-affiliate-get";
-import ReceiptModal from "@/components/sponsor/affiliate-program/receipts/receipt-modal";
 import { percentOf } from "@/components/sponsor/affiliate-program/data";
 import { EMPTY, LABEL } from "@/components/sponsor/affiliate-program/styles";
 import type { MerchantLedgerEntry, Paged } from "@/utils/types/affiliate-program";
 
 const PAGE_SIZE = 50;
 const GRID = "grid grid-cols-[0.9fr_1fr_1.4fr_1.2fr_1.2fr_0.9fr_0.9fr] gap-3 items-center";
-const COLUMNS = ["DATE", "RECEIPT", "OFFER", "ORGANIZATION", "TYPE", "PURCHASE", "COMMISSION"];
+const COLUMNS = ["DATE", "PURCHASED", "OFFER", "ORGANIZATION", "TYPE", "PURCHASE", "COMMISSION"];
 
 interface StatementEntriesProps {
   statementId: string;
-  // A change made in a receipt's popup (e.g. a reversal): the statement's totals load again.
-  onChanged?: () => void;
 }
 
-// A statement's entries, oldest first: each commission recorded on approval and each reversal, with the receipt
-// it belongs to (opens in a popup here, so closing it stays on the statement).
-export default function StatementEntries({ statementId, onChanged }: StatementEntriesProps) {
-  const { refreshToReview } = useAffiliateProgram();
+// A statement's entries, oldest first: each commission recorded on a credited purchase and each reversal (a refund
+// the card network reported), with the purchase it belongs to. Receipts can no longer be opened: since 9 Dec 2026
+// purchases come from linked cards and the receipt routes answer 410.
+export default function StatementEntries({ statementId }: StatementEntriesProps) {
   const [page, setPage] = useState(1);
-  const [opened, setOpened] = useState<string | null>(null);
   const list = useAffiliateGet<Paged<MerchantLedgerEntry>>(routes.api.merchantStatementEntries(statementId), {
     page,
     limit: PAGE_SIZE,
@@ -61,13 +56,7 @@ export default function StatementEntries({ statementId, onChanged }: StatementEn
               return (
                 <div key={entry.id} className={cn(GRID, "px-3 py-2.5 rounded-[10px] border border-[#262626] bg-[#0b0b0b] text-sm")}>
                   <span>{formatInstantDate(entry.occurredAt)}</span>
-                  <button
-                    type="button"
-                    onClick={() => setOpened(entry.receipt.id)}
-                    className="text-left text-[#c9b8ff] underline hover:text-white truncate"
-                  >
-                    {entry.receipt.receiptNumber ?? "Open receipt"}
-                  </button>
+                  <span>{formatInstantDate(entry.receipt.purchaseAt)}</span>
                   <span className="truncate">{entry.receipt.offer.title}</span>
                   <span className="truncate">{entry.receipt.school.name ?? "—"}</span>
                   <span className="min-w-0">
@@ -87,17 +76,6 @@ export default function StatementEntries({ statementId, onChanged }: StatementEn
       )}
       {view && view.pagination.totalPages > 1 && (
         <Pagination page={page} pageCount={view.pagination.totalPages} onChange={setPage} />
-      )}
-      {opened && (
-        <ReceiptModal
-          claimId={opened}
-          onClose={() => setOpened(null)}
-          onChanged={() => {
-            list.reload();
-            onChanged?.();
-            refreshToReview();
-          }}
-        />
       )}
     </div>
   );

@@ -2,7 +2,6 @@ import { routes } from "@/utils/routes";
 import type { FieldError } from "@/components/sponsor/sponsor-api";
 import type { Tone } from "@/components/sponsor/affiliate-program/styles";
 import type {
-  ClaimStatus,
   InvoiceStatus,
   MerchantAssociationStatus,
   MerchantProgramStatus,
@@ -10,7 +9,6 @@ import type {
   OfferScope,
   OfferStatus,
   OfferVersion,
-  ReversalReason,
   StatementStatus,
 } from "@/utils/types/affiliate-program";
 
@@ -21,7 +19,7 @@ import type {
 export const TABS = [
   { label: "Overview", href: routes.ui.sponsor.affiliateProgram },
   { label: "Offers", href: routes.ui.sponsor.affiliateOffers },
-  { label: "Receipts", href: routes.ui.sponsor.affiliateReceipts },
+  { label: "Card purchases", href: routes.ui.sponsor.affiliateCardPurchases },
   { label: "Organizations", href: routes.ui.sponsor.affiliateOrganizations },
   { label: "Stores", href: routes.ui.sponsor.affiliateStores },
   { label: "Statements", href: routes.ui.sponsor.affiliateStatements },
@@ -37,17 +35,21 @@ export function tabOf(pathname: string): AffiliateTab {
   return match?.label ?? "Overview";
 }
 
-// The approved line about where commission goes (SDS §6.1, §8). Never "X% goes to the school".
+// The line fans see on every offer (the backend's fan disclosure since 9 Dec 2026). Organizations get no share
+// of the commission, so never "X% goes to the school".
 export const DISCLOSURE =
-  "Eligible purchases generate affiliate commission proceeds shared with participating programs.";
+  "Pay with a linked card at a participating store to earn the cashback shown on the offer. The merchant also pays Dime Droppers a commission on eligible purchases.";
 
 export const HOW_IT_WORKS = [
-  { title: "Choose your stores", text: "Switch on the stores that take part. Joining is free, with no subscription." },
-  { title: "Add organizations", text: "Pick the schools and teams near you whose fans can use your offers." },
-  { title: "Publish an offer", text: "Set the fan benefit and your commission, then put its QR code at the counter." },
   {
-    title: "Review receipts",
-    text: "Fans upload receipts. You approve them, and commission owed is charged automatically once it reaches $100, or at month end.",
+    title: "Set up your stores",
+    text: "Switch on the stores that take part, add their merchant IDs and make one test purchase. Joining is free.",
+  },
+  { title: "Add organizations", text: "Pick the schools and teams near you whose fans can use your offers." },
+  { title: "Publish an offer", text: "Set your commission and any cashback fans get back after paying." },
+  {
+    title: "Fans pay with a linked card",
+    text: "Each purchase is tracked automatically. Commission is charged once it reaches $100, or at month end; cashback purchase by purchase.",
   },
 ];
 
@@ -59,6 +61,8 @@ export const BILLING_ISSUES: ReadonlySet<string> = new Set(["AUTOPAY_REQUIRED", 
 export const STAT_TINTS = ["#3d6f3e", "#3d5194", "#5e4277", "#7a4a2e", "#2e6a6a"];
 
 // What an offer applies to, in our words: these replace the API's scope labels ("Whole store" / "One product").
+// Since 9 Dec 2026 an offer is for the whole store only (card purchases don't show what was bought); Product
+// level is kept for older versions.
 export const SCOPE_LABELS: Record<OfferScope, string> = {
   STORE: "Entire transaction",
   PRODUCT: "Product level",
@@ -71,16 +75,26 @@ export const percentOf = (bps: number) => `${Number((bps / 100).toFixed(2))}%`;
 export const centsLabel = (cents: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
 
-// What a fan gets at the till, in words ("10% off", "$5.00 off", the store's own text, or nothing).
+// The fan benefit as cashback, in our words: the API still labels the types "Percent off" / "Amount off", but
+// since 9 Dec 2026 the merchant pays the fan that amount back after each card purchase. Other benefit and none
+// pay no cashback (FANHUB_MERCHANT_CARD_LINKED_FRONTEND.md §5).
+export const BENEFIT_LABELS: Record<OfferBenefitType, string> = {
+  NONE: "No cashback",
+  PERCENT_OFF: "Percent back",
+  AMOUNT_OFF: "Amount back",
+  OTHER: "Other benefit (no cashback)",
+};
+
+// What a fan gets, in words ("10% back", "$5.00 back", the store's own text, or nothing).
 export function benefitText(version: Pick<
   OfferVersion,
   "benefitType" | "benefitPercentBps" | "benefitAmountCents" | "fanBenefit"
 >): string {
   const type: OfferBenefitType = version.benefitType;
-  if (type === "PERCENT_OFF" && version.benefitPercentBps !== null) return `${percentOf(version.benefitPercentBps)} off`;
-  if (type === "AMOUNT_OFF" && version.benefitAmountCents !== null) return `${centsLabel(version.benefitAmountCents)} off`;
+  if (type === "PERCENT_OFF" && version.benefitPercentBps !== null) return `${percentOf(version.benefitPercentBps)} back`;
+  if (type === "AMOUNT_OFF" && version.benefitAmountCents !== null) return `${centsLabel(version.benefitAmountCents)} back`;
   if (type === "OTHER" && version.fanBenefit) return version.fanBenefit;
-  return "No fan discount";
+  return "No cashback";
 }
 
 // "Downtown · Austin, TX"; the parts there are.
@@ -132,16 +146,6 @@ export const ASSOCIATION_TONE: Record<MerchantAssociationStatus, Tone> = {
   REMOVED: "grey",
 };
 
-export const CLAIM_TONE: Record<ClaimStatus, Tone> = {
-  PENDING_MERCHANT: "amber",
-  RISK_HOLD: "amber",
-  INFO_REQUESTED: "blue",
-  APPROVED: "green",
-  ADJUSTED_APPROVED: "green",
-  REJECTED: "red",
-  WITHDRAWN: "grey",
-};
-
 export const STATEMENT_TONE: Record<StatementStatus, Tone> = {
   OPEN: "violet",
   IN_REVIEW: "amber",
@@ -161,33 +165,3 @@ export const INVOICE_TONE: Record<InvoiceStatus, Tone> = {
   UNCOLLECTIBLE: "red",
   SETTLED_BY_CREDIT: "green",
 };
-
-// ── Reasons (FANHUB_MERCHANT_RECEIPTS_FRONTEND.md §2.4, FANHUB_MERCHANT_STATEMENTS_FRONTEND.md §3.2) ──
-
-export const REJECT_REASONS = [
-  { value: "NOT_OUR_STORE", label: "This receipt is not from our store" },
-  { value: "NO_MATCHING_SALE", label: "We could not find this sale" },
-  { value: "AMOUNT_MISMATCH", label: "The amounts do not match our records" },
-  { value: "DUPLICATE", label: "This purchase was already claimed" },
-  { value: "OUTSIDE_OFFER_TERMS", label: "This purchase does not meet the offer terms" },
-  { value: "RETURNED_OR_VOIDED", label: "This purchase was returned or voided" },
-  { value: "UNREADABLE_RECEIPT", label: "The receipt cannot be read" },
-  { value: "OTHER", label: "Other reason" },
-];
-
-export const ADJUST_REASONS = [
-  { value: "TAX_OR_TIP_REMOVED", label: "Tax or tip removed" },
-  { value: "EXCLUDED_ITEMS_REMOVED", label: "Items outside the offer removed" },
-  { value: "PARTIAL_RETURN", label: "Part of the purchase was returned" },
-  { value: "AMOUNT_CORRECTED", label: "Amount corrected from our records" },
-  { value: "OTHER", label: "Other reason" },
-];
-
-export const REVERSAL_REASONS: { value: ReversalReason; label: string }[] = [
-  { value: "FULL_RETURN", label: "The whole purchase was returned" },
-  { value: "PARTIAL_RETURN", label: "Part of the purchase was returned" },
-  { value: "CHARGEBACK", label: "Chargeback" },
-  { value: "VOIDED", label: "The sale was voided" },
-  { value: "APPROVED_IN_ERROR", label: "Approved by mistake" },
-  { value: "OTHER", label: "Other reason" },
-];

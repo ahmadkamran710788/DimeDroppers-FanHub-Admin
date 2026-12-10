@@ -3,13 +3,14 @@ import type { OfferOptions } from "@/utils/types/affiliate-program";
 
 // The offer form's rules, as the server checks them (FANHUB_MERCHANT_OFFERS_FRONTEND.md §3.2), with the limits
 // and rate band the server sends. Stores and organizations may be empty in a draft; publishing checks them.
+// The percent and amount are the fan's cashback (FANHUB_MERCHANT_CARD_LINKED_FRONTEND.md §5).
 
 const MONEY = /^\d+(\.\d{1,2})?$/;
 const WHOLE = /^\d+$/;
 const PERCENT = /^\d+(\.\d{1,2})?$/;
 
 export function offerSchema(options: OfferOptions) {
-  const { limits, rateBand, receiptWindowDays } = options;
+  const { limits, rateBand } = options;
   const minRate = rateBand.minBps / 100;
   const maxRate = rateBand.maxBps / 100;
   const max = (n: number) => `Use ${n} characters or fewer`;
@@ -17,15 +18,11 @@ export function offerSchema(options: OfferOptions) {
   return yup.object({
     title: yup.string().trim().required("Give the offer a title").max(limits.titleMax, max(limits.titleMax)),
     shortDescription: yup.string().max(limits.shortDescriptionMax, max(limits.shortDescriptionMax)),
-    productName: yup.string().when("scope", {
-      is: "PRODUCT",
-      then: (s) => s.trim().required("Name the product").max(limits.productNameMax, max(limits.productNameMax)),
-    }),
     benefitPercent: yup.string().when("benefitType", {
       is: "PERCENT_OFF",
       then: (s) =>
         s
-          .required("Enter the percent off")
+          .required("Enter the percent back")
           .matches(PERCENT, "Enter a number, e.g. 10")
           .test("range", "Enter a percent between 0.01 and 100", (v) => Number(v) > 0 && Number(v) <= 100),
     }),
@@ -33,7 +30,7 @@ export function offerSchema(options: OfferOptions) {
       is: "AMOUNT_OFF",
       then: (s) =>
         s
-          .required("Enter the amount off")
+          .required("Enter the amount back")
           .matches(MONEY, "Enter an amount, e.g. 5.00")
           .test("positive", "Enter more than $0", (v) => Number(v) > 0),
     }),
@@ -51,15 +48,6 @@ export function offerSchema(options: OfferOptions) {
     minimumPurchase: yup
       .string()
       .test("money", "Enter an amount, e.g. 20.00", (v) => !v || MONEY.test(v.trim())),
-    receiptWindowDays: yup
-      .string()
-      .required("Enter the days")
-      .matches(WHOLE, "Enter whole days")
-      .test(
-        "range",
-        `Between ${receiptWindowDays.min} and ${receiptWindowDays.max} days`,
-        (v) => Number(v) >= receiptWindowDays.min && Number(v) <= receiptWindowDays.max
-      ),
     maxApprovedClaims: yup
       .string()
       .test("count", "Enter a whole number of 1 or more", (v) => !v || (WHOLE.test(v.trim()) && Number(v) >= 1)),

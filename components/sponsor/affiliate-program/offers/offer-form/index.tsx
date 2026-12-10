@@ -11,7 +11,6 @@ import { validateAndSetErrors } from "@/utils/validation";
 import Button from "@/components/common/button";
 import Input from "@/components/common/input";
 import Loader from "@/components/common/loader";
-import RadioCards from "@/components/common/radio-cards";
 import Select from "@/components/common/select";
 import Textarea from "@/components/common/textarea";
 import { HINT, HINT_LINK } from "@/components/sponsor/styles";
@@ -31,7 +30,13 @@ import {
   formOf,
   type OfferFormState,
 } from "@/components/sponsor/affiliate-program/offers/offer-form/form-state";
-import { DISCLOSURE, SCOPE_LABELS, percentOf } from "@/components/sponsor/affiliate-program/data";
+import {
+  BENEFIT_LABELS,
+  DISCLOSURE,
+  SCOPE_LABELS,
+  centsLabel,
+  percentOf,
+} from "@/components/sponsor/affiliate-program/data";
 import {
   ACTION_OUTLINE,
   ACTION_PRIMARY,
@@ -47,7 +52,6 @@ import type {
   MerchantLocationList,
   Offer,
   OfferOptions,
-  OfferScope,
   OfferVersion,
   OrgSearchItem,
 } from "@/utils/types/affiliate-program";
@@ -61,10 +65,31 @@ interface OfferFormProps {
   onCancel: () => void;
 }
 
-const SCOPE_HINTS: Record<OfferScope, string> = {
-  STORE: "The whole receipt counts, whatever was bought.",
-  PRODUCT: "Only one product or product line counts, e.g. hoodies.",
-};
+// The purchase the cashback example is worked out on.
+const EXAMPLE_PURCHASE_CENTS = 2500;
+const MONEY_TEXT = /^\d+(\.\d{1,2})?$/;
+
+// What the cashback costs the merchant, in words, as it is typed (FANHUB_MERCHANT_CARD_LINKED_FRONTEND.md §5).
+function cashbackExample(form: OfferFormState): string {
+  switch (form.benefitType) {
+    case "PERCENT_OFF": {
+      const percent = Number(form.benefitPercent);
+      if (!MONEY_TEXT.test(form.benefitPercent.trim()) || percent <= 0 || percent > 100)
+        return "Fans get this percent of each purchase back.";
+      const cost = Math.round((EXAMPLE_PURCHASE_CENTS * percent) / 100);
+      return `Fans get ${percent}% back. A ${centsLabel(EXAMPLE_PURCHASE_CENTS)} purchase costs you ${centsLabel(cost)} cashback.`;
+    }
+    case "AMOUNT_OFF": {
+      const amount = Number(form.benefitAmount);
+      if (!MONEY_TEXT.test(form.benefitAmount.trim()) || amount <= 0) return "Fans get this amount back on each purchase.";
+      return `Fans get ${centsLabel(Math.round(amount * 100))} back on each purchase (never more than the purchase).`;
+    }
+    case "OTHER":
+      return "Your store gives this itself. No cashback is paid.";
+    default:
+      return "Fans get no cashback. You still pay the commission on each purchase.";
+  }
+}
 
 // The fields typed as free text (not the scope, benefit type or lists).
 type TextKey = { [K in keyof OfferFormState]: string extends OfferFormState[K] ? K : never }[keyof OfferFormState];
@@ -74,12 +99,14 @@ const field = { variant: "dark" as const, labelClassName: LABEL, inputClassName:
 // Native date and time pickers with light icons on the dark field.
 const PICKER = cn(INPUT, "[color-scheme:dark]");
 
-// Creates an offer (a draft) or edits a draft (FANHUB_MERCHANT_OFFERS_FRONTEND.md §3.2–3.3). The fan benefit is
-// only shown to fans; the commission is what the merchant owes on each approved receipt.
+// Creates an offer (a draft) or edits a draft (FANHUB_MERCHANT_OFFERS_FRONTEND.md §3.2–3.3). Since 9 Dec 2026
+// (FANHUB_MERCHANT_CARD_LINKED_FRONTEND.md §5) an offer covers the whole card payment at its stores, the fan
+// benefit is cashback the merchant pays after each purchase, and the commission is owed on each credited purchase.
 export default function OfferForm({ options, offerId, draft, onSaved, onCancel }: OfferFormProps) {
   const [saved] = useState<OfferFormState | null>(() => (draft ? formOf(draft) : null));
-  const [form, setForm] = useState<OfferFormState>(
-    () => saved ?? emptyForm(options.receiptWindowDays.default, defaultZone(), toIsoDate(new Date()))
+  // A draft made for one product (before 9 Dec 2026) becomes a whole-store one: saving sends the new scope.
+  const [form, setForm] = useState<OfferFormState>(() =>
+    saved ? { ...saved, scope: "STORE" } : emptyForm(defaultZone(), toIsoDate(new Date()))
   );
   // Until the merchant picks a zone, a new offer follows its first store's zone (as the server would).
   const [zonePicked, setZonePicked] = useState(Boolean(draft));
@@ -210,7 +237,7 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
           name="offer-title"
           value={form.title}
           onChange={onText("title")}
-          placeholder="e.g. 10% off hoodies"
+          placeholder="e.g. 10% back on every purchase"
           maxLength={limits.titleMax}
           required
           error={errors.title}
@@ -221,64 +248,46 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
           name="offer-description"
           value={form.shortDescription}
           onChange={onText("shortDescription")}
-          placeholder="e.g. Show your Dime QR at the till"
+          placeholder="e.g. Pay with your linked card"
           maxLength={limits.shortDescriptionMax}
           rows={2}
           error={errors.shortDescription}
           fieldVariant="dark"
           labelClassName={LABEL}
         />
-        <div className="flex flex-col gap-2">
-          <p id="offer-scope" className={LABEL}>
-            Applies to
+        <div className="flex flex-col gap-1">
+          <p className={LABEL}>Applies to</p>
+          <p className="text-[15px]">{SCOPE_LABELS.STORE}</p>
+          <p className={HINT}>
+            The whole card payment counts. Card purchases don&apos;t show what was bought, so offers are for the
+            whole store.
+            {saved?.scope === "PRODUCT" && " This draft was for one product: saving it makes it an offer for the entire transaction."}
           </p>
-          <RadioCards
-            options={options.scopes.map((s) => ({
-              value: s.value,
-              label: SCOPE_LABELS[s.value] ?? s.label,
-              description: SCOPE_HINTS[s.value],
-            }))}
-            value={form.scope}
-            onChange={(scope) => set("scope", scope)}
-            labelledBy="offer-scope"
-          />
         </div>
-        {form.scope === "PRODUCT" && (
-          <Input
-            label="Product"
-            name="offer-product"
-            value={form.productName}
-            onChange={onText("productName")}
-            placeholder="e.g. Hoodies"
-            maxLength={limits.productNameMax}
-            required
-            error={errors.productName}
-            {...field}
-          />
-        )}
       </section>
 
-      <section aria-label="Fan benefit" className={PANEL}>
+      <section aria-label="Fan cashback" className={PANEL}>
         <div>
-          <h3 className={PANEL_TITLE}>Fan benefit</h3>
+          <h3 className={PANEL_TITLE}>Fan cashback</h3>
           <p className={cn(HINT, "mt-1")}>
-            Shown to fans and given by your store at the till. It never changes the commission.
+            Paid back to the fan after each purchase with a linked card, charged to your automatic payment method. It
+            never changes the commission.
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Select
-            label="Benefit"
+            label="Cashback"
             name="offer-benefit-type"
             value={form.benefitType}
             onChange={(e) => set("benefitType", e.target.value as OfferFormState["benefitType"])}
-            options={options.benefitTypes}
+            options={options.benefitTypes.map((t) => ({ value: t.value, label: BENEFIT_LABELS[t.value] ?? t.label }))}
             variant="dark"
             labelClassName={LABEL}
             selectClassName={SELECT}
           />
           {form.benefitType === "PERCENT_OFF" && (
             <Input
-              label="Percent off"
+              label="Percent back"
               name="offer-benefit-percent"
               value={form.benefitPercent}
               onChange={onText("benefitPercent")}
@@ -291,7 +300,7 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
           )}
           {form.benefitType === "AMOUNT_OFF" && (
             <Input
-              label="Amount off"
+              label="Amount back"
               name="offer-benefit-amount"
               value={form.benefitAmount}
               onChange={onText("benefitAmount")}
@@ -305,7 +314,7 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
           )}
           {form.benefitType === "OTHER" && (
             <Input
-              label="What fans get"
+              label="What your store gives"
               name="offer-benefit-text"
               value={form.fanBenefit}
               onChange={onText("fanBenefit")}
@@ -317,6 +326,7 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
             />
           )}
         </div>
+        <p className="text-[15px] text-[#d4d4d4]">{cashbackExample(form)}</p>
         <Textarea
           label="Terms fans see · optional"
           name="offer-disclosure"
@@ -342,8 +352,8 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
           labelClassName={LABEL}
         />
         <p className={HINT}>
-          No donation, charity or tax claims, and never a percent &quot;going to the school&quot;. If needed, say:{" "}
-          {DISCLOSURE}
+          No donation, charity or tax claims, and never a percent &quot;going to the school&quot;. Fans see this line
+          on every offer: {DISCLOSURE}
         </p>
       </section>
 
@@ -351,11 +361,11 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
         <div>
           <h3 className={PANEL_TITLE}>Commission and rules</h3>
           <p className={cn(HINT, "mt-1")}>
-            You owe this commission on each approved receipt&apos;s amount before tax and tip. Allowed:{" "}
-            {percentOf(band.minBps)}–{percentOf(band.maxBps)}.
+            You owe this commission on each credited card purchase. Commission and cashback are both calculated on
+            the full card amount, including tax and tip. Allowed: {percentOf(band.minBps)}–{percentOf(band.maxBps)}.
           </p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <Input
             label="Commission"
             name="offer-commission"
@@ -379,19 +389,7 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
             inputClassName={MONEY_INPUT}
           />
           <Input
-            label="Days to upload a receipt"
-            name="offer-receipt-window"
-            value={form.receiptWindowDays}
-            onChange={onText("receiptWindowDays")}
-            type="number"
-            required
-            error={errors.receiptWindowDays}
-            hint={`${options.receiptWindowDays.min}–${options.receiptWindowDays.max} days after the purchase`}
-            hintClassName="text-[#a8a8a8]"
-            {...field}
-          />
-          <Input
-            label="Most approved receipts"
+            label="Most credited purchases"
             name="offer-max-claims"
             value={form.maxApprovedClaims}
             onChange={onText("maxApprovedClaims")}

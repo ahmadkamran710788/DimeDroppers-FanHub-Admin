@@ -3,13 +3,14 @@ import { isoToZoned, US_TIME_ZONES, zonedToIso } from "@/utils/time-zone";
 import type { OfferBenefitType, OfferForm, OfferScope, OfferVersion } from "@/utils/types/affiliate-program";
 
 // The offer form as typed (strings), and its conversion to the API's body (cents, basis points, ISO dates with
-// the offer zone's offset).
+// the offer zone's offset). Since 9 Dec 2026 offers are for the whole store only and purchases come from linked
+// cards: there is no product and no receipt window to set (the server keeps its default window).
 
 export interface OfferFormState {
   title: string;
   shortDescription: string;
+  // Always STORE on the form; a saved draft from before may say PRODUCT, and saving sends STORE in its place.
   scope: OfferScope;
-  productName: string;
   benefitType: OfferBenefitType;
   // Percent ("10"), dollars ("5.00") or words, by benefit type.
   benefitPercent: string;
@@ -21,7 +22,6 @@ export interface OfferFormState {
   commissionPercent: string;
   // Dollars; "" for none.
   minimumPurchase: string;
-  receiptWindowDays: string;
   // "" for no limit.
   maxApprovedClaims: string;
   // In `timezone`: yyyy-mm-dd and HH:mm. No end date = no end.
@@ -45,13 +45,12 @@ export function defaultZone(): string {
 const text = (value: string | null) => value ?? "";
 const bpsToPercent = (bps: number | null) => (bps === null ? "" : String(Number((bps / 100).toFixed(2))));
 
-// A new offer: starts today, with the server's default receipt window.
-export function emptyForm(receiptWindowDays: number, timezone: string, today: string): OfferFormState {
+// A new offer: starts today.
+export function emptyForm(timezone: string, today: string): OfferFormState {
   return {
     title: "",
     shortDescription: "",
     scope: "STORE",
-    productName: "",
     benefitType: "NONE",
     benefitPercent: "",
     benefitAmount: "",
@@ -60,7 +59,6 @@ export function emptyForm(receiptWindowDays: number, timezone: string, today: st
     exclusions: "",
     commissionPercent: "",
     minimumPurchase: "",
-    receiptWindowDays: String(receiptWindowDays),
     maxApprovedClaims: "",
     startDate: today,
     startTime: "00:00",
@@ -80,7 +78,6 @@ export function formOf(version: OfferVersion): OfferFormState {
     title: version.title,
     shortDescription: text(version.shortDescription),
     scope: version.scope,
-    productName: text(version.productName),
     benefitType: version.benefitType,
     benefitPercent: bpsToPercent(version.benefitPercentBps),
     benefitAmount: version.benefitAmountCents === null ? "" : centsToInput(version.benefitAmountCents),
@@ -89,7 +86,6 @@ export function formOf(version: OfferVersion): OfferFormState {
     exclusions: text(version.exclusions),
     commissionPercent: bpsToPercent(version.commissionRateBps),
     minimumPurchase: version.minimumPurchaseCents === null ? "" : centsToInput(version.minimumPurchaseCents),
-    receiptWindowDays: String(version.receiptWindowDays),
     maxApprovedClaims: version.maxApprovedClaims === null ? "" : String(version.maxApprovedClaims),
     startDate: start.date,
     startTime: start.time,
@@ -104,15 +100,13 @@ export function formOf(version: OfferVersion): OfferFormState {
 const orNull = (value: string) => value.trim() || null;
 const percentToBps = (value: string) => Math.round(Number(value) * 100);
 
-// Every field of the body, with null for those that don't apply (a store-wide offer's product, another
-// benefit type's value). Assumes the form passed the schema. Organizations go by schoolIds only, so
-// associationIds is never sent.
+// Every field of the body, with null for those that don't apply (another benefit type's value). Assumes the
+// form passed the schema. Organizations go by schoolIds only, so associationIds is never sent.
 function fullBody(form: OfferFormState): Required<Omit<OfferForm, "associationIds">> {
   return {
     title: form.title.trim(),
     shortDescription: orNull(form.shortDescription),
     scope: form.scope,
-    productName: form.scope === "PRODUCT" ? orNull(form.productName) : null,
     benefitType: form.benefitType,
     benefitPercentBps: form.benefitType === "PERCENT_OFF" ? percentToBps(form.benefitPercent) : null,
     benefitAmountCents: form.benefitType === "AMOUNT_OFF" ? dollarsToCents(form.benefitAmount) : null,
@@ -121,7 +115,6 @@ function fullBody(form: OfferFormState): Required<Omit<OfferForm, "associationId
     exclusions: orNull(form.exclusions),
     commissionRateBps: percentToBps(form.commissionPercent),
     minimumPurchaseCents: form.minimumPurchase.trim() ? dollarsToCents(form.minimumPurchase) : null,
-    receiptWindowDays: Number(form.receiptWindowDays),
     maxApprovedClaims: form.maxApprovedClaims.trim() ? Number(form.maxApprovedClaims) : null,
     startsAt: zonedToIso(form.startDate, form.startTime, form.timezone),
     endsAt: form.endDate ? zonedToIso(form.endDate, form.endTime || "23:59", form.timezone) : null,
@@ -131,11 +124,10 @@ function fullBody(form: OfferFormState): Required<Omit<OfferForm, "associationId
   };
 }
 
-// Fields a scope or benefit type makes irrelevant: the server clears them itself on a change, and refuses them
-// when sent with the wrong type, so they are never sent.
+// Fields a benefit type makes irrelevant: the server clears them itself on a change, and refuses them when sent
+// with the wrong type, so they are never sent.
 function irrelevant(form: OfferFormState): (keyof OfferForm)[] {
   const out: (keyof OfferForm)[] = [];
-  if (form.scope !== "PRODUCT") out.push("productName");
   if (form.benefitType !== "PERCENT_OFF") out.push("benefitPercentBps");
   if (form.benefitType !== "AMOUNT_OFF") out.push("benefitAmountCents");
   if (form.benefitType !== "OTHER") out.push("fanBenefit");
@@ -178,8 +170,6 @@ export function changedBody(form: OfferFormState, saved: OfferFormState): Partia
 export const FIELD_OF: Record<string, keyof OfferFormState> = {
   title: "title",
   shortDescription: "shortDescription",
-  scope: "scope",
-  productName: "productName",
   benefitType: "benefitType",
   benefitPercentBps: "benefitPercent",
   benefitAmountCents: "benefitAmount",
@@ -188,7 +178,6 @@ export const FIELD_OF: Record<string, keyof OfferFormState> = {
   exclusions: "exclusions",
   commissionRateBps: "commissionPercent",
   minimumPurchaseCents: "minimumPurchase",
-  receiptWindowDays: "receiptWindowDays",
   maxApprovedClaims: "maxApprovedClaims",
   startsAt: "startDate",
   endsAt: "endDate",

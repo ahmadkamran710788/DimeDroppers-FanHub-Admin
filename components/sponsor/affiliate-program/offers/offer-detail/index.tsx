@@ -18,8 +18,6 @@ import OfferForm from "@/components/sponsor/affiliate-program/offers/offer-form"
 import PublishPanel from "@/components/sponsor/affiliate-program/offers/offer-detail/publish-panel";
 import VersionCard from "@/components/sponsor/affiliate-program/offers/offer-detail/version-card";
 import BillingIssueLink from "@/components/sponsor/affiliate-program/offers/billing-issue-link";
-import QrCodes from "@/components/sponsor/affiliate-program/offers/qr-codes";
-import QrStorePicker, { storeKey } from "@/components/sponsor/affiliate-program/offers/qr-codes/store-picker";
 import StatusBadge from "@/components/sponsor/affiliate-program/status-badge";
 import { OFFER_TONE } from "@/components/sponsor/affiliate-program/data";
 import { ACTION_DANGER, ACTION_OUTLINE, ACTION_PRIMARY } from "@/components/sponsor/affiliate-program/styles";
@@ -42,8 +40,6 @@ export default function OfferDetail({ offerId }: OfferDetailProps) {
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<"discard" | "archive" | null>(null);
   const [blocked, setBlocked] = useState<OfferIssue[] | null>(null);
-  // The store whose QR code is shown (QrStorePicker's key); the first store until one is picked.
-  const [qrStore, setQrStore] = useState<string | null>(null);
   const replace = (next: Offer) => offer.setView(() => next);
 
   async function act(action: Action) {
@@ -107,8 +103,8 @@ export default function OfferDetail({ offerId }: OfferDetailProps) {
   const title = (draft ?? live)?.title ?? "Offer";
   const archived = status === "ARCHIVED";
   const canWrite = !readOnly && !archived;
-  const storeKeys = live?.locations.map(storeKey) ?? [];
-  const shownStore = qrStore && storeKeys.includes(qrStore) ? qrStore : storeKeys[0];
+  // A product offer from before 9 Dec 2026 stays live but earns nothing: card purchases don't show what was bought.
+  const liveForProduct = live?.scope === "PRODUCT" && !archived;
 
   return (
     <div className="flex flex-col gap-6">
@@ -185,6 +181,16 @@ export default function OfferDetail({ offerId }: OfferDetailProps) {
         </div>
       )}
 
+      {liveForProduct && (
+        <div role="alert" className="rounded-[12px] border border-[#5a3a12] bg-[#2a1d0c] px-4 py-3 flex items-start gap-2">
+          <CircleAlert className="size-4 shrink-0 mt-1 text-[#ffc999]" />
+          <p className="text-[15px] text-[#ffd9b3]">
+            Card purchases don&apos;t show what was bought, so this product offer earns nothing.{" "}
+            {canWrite && "Edit it into an offer for the entire transaction and publish it."}
+          </p>
+        </div>
+      )}
+
       {editing && draft && options.view ? (
         <OfferForm
           options={options.view}
@@ -200,31 +206,9 @@ export default function OfferDetail({ offerId }: OfferDetailProps) {
         <>
           {draft && canWrite && <PublishPanel key={draft.updatedAt} offer={view} onPublished={replace} />}
           <div className="grid gap-5 lg:grid-cols-2">
-            {live && (
-              <VersionCard
-                version={live}
-                picker={
-                  storeKeys.length > 1 &&
-                  shownStore && (
-                    <QrStorePicker
-                      offerId={offerId}
-                      locations={live.locations}
-                      value={shownStore}
-                      onChange={setQrStore}
-                    />
-                  )
-                }
-              />
-            )}
-            {/* The QR codes sit beside the live version; with a draft that column compares the two versions,
-                so the codes move below. */}
-            {draft ? (
-              <VersionCard version={draft} heading={live ? "Unpublished changes" : "Draft"} highlight />
-            ) : (
-              live && <QrCodes offer={view} store={shownStore} fill className="min-w-0" />
-            )}
+            {live && <VersionCard version={live} />}
+            {draft && <VersionCard version={draft} heading={live ? "Unpublished changes" : "Draft"} highlight />}
           </div>
-          {live && draft && <QrCodes offer={view} store={shownStore} />}
         </>
       )}
 
@@ -246,7 +230,7 @@ export default function OfferDetail({ offerId }: OfferDetailProps) {
         isOpen={confirming === "archive"}
         onClose={() => setConfirming(null)}
         title="Archive offer"
-        message="Archive this offer? Fans can no longer use it, its QR codes stop working and any draft is deleted. Its history is kept."
+        message="Archive this offer? Purchases no longer earn it, fans no longer see it and any draft is deleted. Its history is kept."
         confirmLabel="Archive"
         busyLabel="Archiving…"
         destructive
