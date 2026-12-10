@@ -4,6 +4,7 @@ import * as yup from "yup";
 // its messages. Every scheme is optional; one left empty is not sent (or removed when it was saved before).
 
 const DIGITS_6_8 = /^\d{6,8}$/;
+const DIGITS_8_10 = /^\d{8,10}$/;
 const DIGITS_10 = /^\d{10}$/;
 const ALNUM_20 = /^[A-Za-z0-9]{1,20}$/;
 
@@ -17,7 +18,7 @@ export const midsSchema = yup.object({
     .test("needed", "Enter the Visa merchant ID (VMID) for this store ID", function (vmid) {
       return filled(vmid) || !filled(this.parent.visaStoreId);
     }),
-  visaStoreId: yup.string().test("format", "A Visa store ID has letters and digits only, 20 at most", fits(ALNUM_20)),
+  visaStoreId: yup.string().test("format", "A Visa store ID (VSID) has 8 to 10 digits", fits(DIGITS_8_10)),
   mastercardMid: yup
     .string()
     .test("format", "Letters and digits only, 20 at most", fits(ALNUM_20))

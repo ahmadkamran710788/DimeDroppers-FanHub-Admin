@@ -37,6 +37,9 @@ export const BILLING_HOLDS: ReadonlySet<CashbackHoldReason> = new Set([
   "MERCHANT_CHARGE_FAILED",
 ]);
 
+// Skipped because no organization on the offer is active (invited, paused or removed): fixed on the Organizations tab.
+export const ORGANIZATION_SKIPS: ReadonlySet<string> = new Set(["NO_ACTIVE_ORGANIZATION"]);
+
 export const COLUMNS = ["DATE", "STORE", "AMOUNT", "STATUS", "OFFER", "COMMISSION", "CASHBACK"];
 export const GRID = "grid grid-cols-[1.1fr_1.2fr_0.8fr_1.1fr_1.3fr_0.8fr_1.2fr] gap-3 items-start";
 
