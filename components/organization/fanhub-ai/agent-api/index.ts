@@ -5,6 +5,7 @@ import type {
   AgentSettings,
   AgentSettingsUpdate,
   MessageResponse,
+  SendMessageBody,
   Thread,
   ThreadSummary,
 } from "@/utils/types/organiser-agent";
@@ -62,8 +63,9 @@ export const getSession = (id: string) => request<Thread>(routes.api.organiserAg
 export const deleteSession = (id: string) =>
   request<{ id: string }>(routes.api.organiserAgentSession(id), { method: "DELETE" });
 
-// 202: Accepted (the reply comes on the socket). 200: this clientRequestId was already answered.
-export const postMessage = (id: string, body: { text: string; clientRequestId: string; optionId: string | null }) =>
+// 202: Accepted (the reply comes on the socket). 200: this clientRequestId was already answered. A tapped choice
+// goes as `optionId`; choices ticked together as `optionIds` with the button's `actionId`.
+export const postMessage = (id: string, body: SendMessageBody) =>
   request<Accepted | MessageResponse>(routes.api.organiserAgentMessages(id), { method: "POST", body });
 
 // 202: Accepted with clientRequestId "confirm:<invocationId>". 200: already answered (the earlier reply).

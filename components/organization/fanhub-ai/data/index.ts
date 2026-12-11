@@ -72,12 +72,15 @@ const FIELD_LABELS: Record<string, string> = {
   endAt: "End",
   endsAt: "Ends",
   colors: "Colors",
+  timezone: "Time zone",
 };
 
-// "periodDurationSeconds" → "Period duration seconds", "home_team" → "Home team".
+// "periodDurationSeconds" → "Period duration seconds", "home_team" → "Home team". A money field's "Usd" and a
+// percentage's "Percent" are left out ("grossSalesUsd" → "Gross sales"): the value shows them.
 export const fieldLabel = (key: string) => {
   if (FIELD_LABELS[key]) return FIELD_LABELS[key];
   const words = key
+    .replace(/(?<=.)(Usd|Percent)$/, "")
     .replace(/[_-]+/g, " ")
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
     .replace(/([a-z])(\d)/gi, "$1 $2")
@@ -85,6 +88,51 @@ export const fieldLabel = (key: string) => {
     .toLowerCase();
   return words ? words[0].toUpperCase() + words.slice(1) : key;
 };
+
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+// Something to show: not null, blank or an empty list.
+export const present = (value: unknown) =>
+  value !== null && value !== undefined && value !== "" && !(Array.isArray(value) && value.length === 0);
+
+// ---- Time zones ----
+
+// The short labels older replies sent, as the zones they stand for (to show a real instant in them).
+const ZONE_OF_LABEL: Record<string, string> = {
+  ET: "America/New_York",
+  CT: "America/Chicago",
+  MT: "America/Denver",
+  PT: "America/Los_Angeles",
+  AKT: "America/Anchorage",
+  HT: "Pacific/Honolulu",
+};
+
+const ianaZone = (zone: string | null) =>
+  zone ? (zone.includes("/") ? zone : (ZONE_OF_LABEL[zone.trim().toUpperCase()] ?? null)) : null;
+
+// "America/New_York" → "ET" (US zones without the standard / daylight letter); other zones as the browser
+// abbreviates them ("GMT+5"). A label the API already shortened ("ET") stays as it is.
+export function zoneLabel(zone: string): string {
+  if (!zone.includes("/")) return zone;
+  try {
+    const name = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "short" })
+      .formatToParts(new Date())
+      .find((part) => part.type === "timeZoneName")?.value;
+    if (!name) return zone;
+    return /^(E|C|M|P|AK|H)[SD]T$/.test(name) ? `${name.slice(0, -2)}T` : name;
+  } catch {
+    return zone;
+  }
+}
+
+// The zone a record's times belong to: its own `timezone` (a game's venue), else the card's (the organisation's).
+export const zoneOf = (record: Record<string, unknown>, fallback: string | null = null) =>
+  typeof record.timezone === "string" && record.timezone ? record.timezone : fallback;
+
+// ---- Dates ----
 
 const ISO_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/i;
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -98,76 +146,137 @@ export const formatDay = (at: Date) =>
   });
 export const formatTime = (at: Date) => at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
-// A date or date-time the API sent. `wall` when it has no Z or offset: the organization's own clock (a game's
-// start), so its parts are read as written. With an offset it's a real instant, shown in the viewer's time.
+// A date or date-time the API sent, as the clock time where it happens: `at`'s own parts (getDate, getHours…)
+// are that time, so formatDay / formatTime show it as is.
 export interface ParsedDate {
   at: Date;
-  wall: boolean;
-  // A plain date, with no time.
+  // The time is the place's (its zone's), not the viewer's: shown with the zone's label ("7:00 PM ET").
+  zoned: boolean;
+  // A plain date, with no time: a calendar day, never moved by a zone.
   dateOnly: boolean;
 }
 
-export function parseDateText(text: string): ParsedDate | null {
+const valid = (at: Date) => !Number.isNaN(at.getTime());
+
+// An instant's clock time in `zone`, as a Date whose own parts are that time.
+function wallTimeIn(instant: Date, zone: string): Date | null {
+  try {
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat("en-US", {
+        timeZone: zone,
+        year: "numeric",
+        month: "numeric",
+        day: "numeric",
+        hour: "numeric",
+        minute: "numeric",
+        hourCycle: "h23",
+      })
+        .formatToParts(instant)
+        .map((part) => [part.type, part.value])
+    );
+    const at = new Date(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute));
+    return valid(at) ? at : null;
+  } catch {
+    return null;
+  }
+}
+
+// `zone` is where it happens (a game's venue, else the organisation). A time with an offset ("…T19:00:00-05:00")
+// is shown in that zone, never the viewer's; one without (older replies) is that zone's clock time already.
+// Only with no zone at all does an instant fall back to the viewer's time.
+export function parseDateText(text: string, zone: string | null = null): ParsedDate | null {
   const dateTime = ISO_DATE_TIME.exec(text);
   if (dateTime) {
     const [, y, mo, d, h, mi, offset] = dateTime;
-    const at = offset ? new Date(text) : new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi));
-    return Number.isNaN(at.getTime()) ? null : { at, wall: !offset, dateOnly: false };
+    if (!offset) {
+      const at = new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi));
+      return valid(at) ? { at, zoned: !!zone, dateOnly: false } : null;
+    }
+    const instant = new Date(text);
+    if (!valid(instant)) return null;
+    const iana = ianaZone(zone);
+    const local = iana ? wallTimeIn(instant, iana) : null;
+    return local ? { at: local, zoned: true, dateOnly: false } : { at: instant, zoned: false, dateOnly: false };
   }
   const date = ISO_DATE.exec(text);
   if (!date) return null;
   const at = new Date(Number(date[1]), Number(date[2]) - 1, Number(date[3]));
-  return Number.isNaN(at.getTime()) ? null : { at, wall: true, dateOnly: true };
+  return valid(at) ? { at, zoned: false, dateOnly: true } : null;
 }
 
-// A date-time with Z or an offset (endsAt, createdAt…) is a real instant: shown in the viewer's time. One without
-// (a game's start) is the organization's wall time: shown as written, with its timezone label ("ET") when known.
+// "7:00 PM ET": the time, with its zone's label when it's the place's time.
+export const timeLabel = (parsed: ParsedDate, zone: string | null) =>
+  `${formatTime(parsed.at)}${parsed.zoned && zone ? ` ${zoneLabel(zone)}` : ""}`;
+
 function formatDateText(text: string, zone: string | null): string | null {
-  const parsed = parseDateText(text);
+  const parsed = parseDateText(text, zone);
   if (!parsed) return null;
   if (parsed.dateOnly) return formatDay(parsed.at);
-  const shown = `${formatDay(parsed.at)}, ${formatTime(parsed.at)}`;
-  return parsed.wall && zone ? `${shown} ${zone}` : shown;
+  return `${formatDay(parsed.at)}, ${timeLabel(parsed, zone)}`;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+// ---- Values ----
 
-// "America/New_York" → "ET" (US zones without the standard / daylight letter); other zones as the browser
-// abbreviates them ("GMT+5"). A label the API already shortened ("ET") stays as it is.
-function shortZone(zone: string): string {
-  if (!zone.includes("/")) return zone;
-  try {
-    const name = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "short" })
-      .formatToParts(new Date())
-      .find((part) => part.type === "timeZoneName")?.value;
-    if (!name) return zone;
-    return /^(E|C|M|P|AK|H)[SD]T$/.test(name) ? `${name.slice(0, -2)}T` : name;
-  } catch {
-    return zone;
+export const formatMoney = (amount: number) => amount.toLocaleString("en-US", { style: "currency", currency: "USD" });
+
+// Money comes in a field named "…Usd" as plain dollars, a percentage in "percent" / "…Percent".
+const isMoneyKey = (key: string) => /Usd$/.test(key);
+const isPercentKey = (key: string) => /^percent$|Percent$/.test(key);
+
+// One field's value as text: money and percentages by the field's name ("grossUsd": 162 → "$162.00"), the rest
+// by formatValue.
+export function formatField(key: string, value: unknown, zone: string | null = null): string {
+  if (typeof value === "number") {
+    if (isMoneyKey(key)) return formatMoney(value);
+    if (isPercentKey(key)) return `${value.toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;
   }
+  return formatValue(value, zone);
 }
 
-// A record's timezone label ("ET"), sent beside a game's wall-time start; shown with the time, not on its own.
-export const zoneOf = (record: Record<string, unknown>) =>
-  typeof record.timezone === "string" && record.timezone ? shortZone(record.timezone) : null;
+const NAME_KEYS = ["name", "title", "label"];
 
-// One value of a card as text: dates readable, lists joined, a nested record by its name or its fields.
-// `zone` is the record's timezone label, added to its wall-time dates.
+// A nested record as one line. A named one (a game, a contact, a ticket type) leads with its name, then its other
+// values: text as it is, money as money, counts with their label ("single ticket · $20.00 · 1 sold · 0 held").
+// Any other is "Label: value" parts ("For upcoming games: 1 · For played games: 0"). Ids and the timezone are
+// left out, and a ready-made "when" stands for the start it repeats.
+export function recordText(record: Record<string, unknown>, zone: string | null = null): string {
+  const own = zoneOf(record, zone);
+  const nameKey = NAME_KEYS.find((key) => typeof record[key] === "string" && record[key]);
+  const entries = Object.entries(record).filter(
+    ([key, value]) =>
+      present(value) &&
+      !isRecord(value) &&
+      key !== "id" &&
+      key !== "timezone" &&
+      key !== nameKey &&
+      !(typeof value === "string" && UUID.test(value)) &&
+      !(key === "start" && typeof record.when === "string" && record.when)
+  );
+  if (!nameKey) {
+    const parts = entries.map(([key, value]) => `${fieldLabel(key)}: ${formatField(key, value, own)}`);
+    return parts.length ? parts.join(" · ") : "—";
+  }
+  const parts = entries.map(([key, value]) => {
+    if (typeof value === "number" && !isMoneyKey(key) && !isPercentKey(key)) {
+      return `${value.toLocaleString("en-US")} ${fieldLabel(key).toLowerCase()}`;
+    }
+    if (typeof value === "boolean") return `${fieldLabel(key)}: ${value ? "Yes" : "No"}`;
+    return formatField(key, value, own);
+  });
+  return [String(record[nameKey]), ...parts].join(" · ");
+}
+
+// One value of a card as text: dates readable in their zone, lists joined, a nested record as one line.
 export function formatValue(value: unknown, zone: string | null = null): string {
   if (value === null || value === undefined || value === "") return "—";
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "number") return value.toLocaleString("en-US");
   if (typeof value === "string") return formatDateText(value, zone) ?? value;
-  if (Array.isArray(value)) return value.length ? value.map((v) => formatValue(v)).join(", ") : "—";
-  if (isRecord(value)) {
-    const name = value.name ?? value.title ?? value.label;
-    if (typeof name === "string" && name) return name;
-    const parts = Object.entries(value)
-      .filter(([, v]) => v !== null && v !== undefined && v !== "" && !isRecord(v))
-      .map(([k, v]) => `${fieldLabel(k)}: ${formatValue(v)}`);
-    return parts.length ? parts.join(" · ") : "—";
+  if (Array.isArray(value)) {
+    if (!value.length) return "—";
+    return value.map((v) => formatValue(v, zone)).join(value.some(isRecord) ? "; " : ", ");
   }
+  if (isRecord(value)) return recordText(value, zone);
   return String(value);
 }
 

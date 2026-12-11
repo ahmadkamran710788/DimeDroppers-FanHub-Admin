@@ -1,6 +1,7 @@
-import { fieldLabel, formatValue } from "@/components/organization/fanhub-ai/data";
-import { progressOf, type Progress } from "@/components/organization/fanhub-ai/item-summary";
+import { fieldLabel, formatField, formatValue, isRecord } from "@/components/organization/fanhub-ai/data";
+import { goalOf, progressOf, type Progress } from "@/components/organization/fanhub-ai/item-summary";
 import ProgressBar from "@/components/organization/fanhub-ai/progress-bar";
+import { cn } from "@/utils/cn";
 
 type Values = Record<string, unknown>;
 
@@ -17,14 +18,15 @@ interface Section {
   label: string | null;
   tiles: Tile[];
   goals: (Progress & { key: string; label: string })[];
-  // Longer text and nested records, as plain lines.
+  // Longer text, lists and nested records, as plain lines.
   lines: { key: string; label: string; value: string }[];
 }
 
 // A tile holds a short value; anything longer goes on a line of its own.
 const TILE_MAX = 24;
+const PROSE_KEYS = /^(note|notes|summary|message|description)$/i;
 
-// "2 (1 active · 1 ended)" or "$1,028.00 from 11 donations": the number leads, the rest explains it.
+// Older replies: "2 (1 active · 1 ended)" or "$1,028.00 from 11 donations": the number leads, the rest explains it.
 const LEADING_NUMBER = /^(\$?-?\d[\d,]*(?:\.\d+)?%?)\s*(?:\((.+)\)|([a-z].*))$/i;
 
 function splitValue(text: string): { value: string; note: string | null } {
@@ -32,47 +34,48 @@ function splitValue(text: string): { value: string; note: string | null } {
   return match ? { value: match[1], note: (match[2] ?? match[3]).trim() } : { value: text, note: null };
 }
 
-const isRecord = (value: unknown): value is Values => typeof value === "object" && value !== null && !Array.isArray(value);
+// A goal, as numbers ({ currentUsd, goalUsd, percent }) or as older text ("$460.00 of $1,500.00 (31%)").
+const goalIn = (value: unknown): Progress | null => (isRecord(value) ? goalOf(value) : progressOf(value));
 
-// "grossUsd" → "Gross", "changeLast30DaysPercent" → "Change last 30 days" (a key that is only "percent" keeps it).
-const statLabel = (key: string) => fieldLabel(key.replace(/(?<=.)(Usd|Percent)$/, ""));
-
-function statValue(key: string, value: number): string {
-  if (/usd$/i.test(key)) return value.toLocaleString("en-US", { style: "currency", currency: "USD" });
-  if (/percent$/i.test(key)) return `${value.toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;
-  return value.toLocaleString("en-US");
-}
-
-function sectionOf(key: string, label: string | null, values: Values): Section {
+function sectionOf(key: string, label: string | null, values: Values, zone: string | null): Section {
   const section: Section = { key, label, tiles: [], goals: [], lines: [] };
   for (const [k, v] of Object.entries(values)) {
     if (v === null || v === undefined || v === "") continue;
-    const progress = progressOf(v);
-    if (progress) section.goals.push({ ...progress, key: k, label: statLabel(k) });
-    else if (typeof v === "number") section.tiles.push({ key: k, label: statLabel(k), value: statValue(k, v), note: null });
-    else if (typeof v === "boolean") section.tiles.push({ key: k, label: statLabel(k), value: formatValue(v), note: null });
-    else if (typeof v === "string") {
-      const split = splitValue(v);
-      if (split.note !== null || v.length <= TILE_MAX) section.tiles.push({ key: k, label: statLabel(k), ...split });
-      else section.lines.push({ key: k, label: statLabel(k), value: formatValue(v) });
-    } else section.lines.push({ key: k, label: statLabel(k), value: formatValue(v) });
+    const goal = goalIn(v);
+    if (goal) section.goals.push({ ...goal, key: k, label: fieldLabel(k) });
+    else if (typeof v === "number" || typeof v === "boolean") {
+      section.tiles.push({ key: k, label: fieldLabel(k), value: formatField(k, v, zone), note: null });
+    } else if (typeof v === "string" && PROSE_KEYS.test(k)) {
+      // A sentence, not a figure, even when it starts with a number ("1 paid order has no tickets…").
+      section.lines.push({ key: k, label: fieldLabel(k), value: v });
+    } else if (typeof v === "string") {
+      const split = splitValue(formatValue(v, zone));
+      if (split.note !== null || split.value.length <= TILE_MAX) section.tiles.push({ key: k, label: fieldLabel(k), ...split });
+      else section.lines.push({ key: k, label: fieldLabel(k), value: split.value });
+    } else if (!(Array.isArray(v) && v.length === 0)) {
+      section.lines.push({ key: k, label: fieldLabel(k), value: formatValue(v, zone) });
+    }
   }
   return section;
 }
 
 interface StatsCardProps {
   record: Values;
+  // The card's zone (the organisation's), for its dates.
+  zone?: string | null;
 }
 
-// A read-only summary (the overview, donation stats): its numbers as tiles, goals as progress bars, and each
-// nested group ("Games", "Tickets") as a section of its own.
-export default function StatsCard({ record }: StatsCardProps) {
-  const flat = Object.fromEntries(Object.entries(record).filter(([, v]) => !isRecord(v)));
+// A read-only summary (the overview, fundraising figures, analytics): its numbers as tiles, goals as progress
+// bars, and each nested group ("Games", "Tickets") as a section of its own.
+export default function StatsCard({ record, zone = null }: StatsCardProps) {
+  // A nested goal ("activeGoal") is a bar with the main numbers, not a section.
+  const isGroup = (value: unknown): value is Values => isRecord(value) && !goalOf(value);
+  const main = Object.fromEntries(Object.entries(record).filter(([, v]) => !isGroup(v)));
   const sections = [
-    sectionOf("main", null, flat),
+    sectionOf("main", null, main, zone),
     ...Object.entries(record)
-      .filter((entry): entry is [string, Values] => isRecord(entry[1]))
-      .map(([key, values]) => sectionOf(key, statLabel(key), values)),
+      .filter((entry): entry is [string, Values] => isGroup(entry[1]))
+      .map(([key, values]) => sectionOf(key, fieldLabel(key), values, zone)),
   ].filter((s) => s.tiles.length + s.goals.length + s.lines.length > 0);
 
   if (sections.length === 0) return <p className="text-xs text-white/50">No details.</p>;
@@ -87,7 +90,15 @@ export default function StatsCard({ record }: StatsCardProps) {
               {section.tiles.map((tile) => (
                 <div key={tile.key} className="min-w-0 rounded-[12px] border border-white/10 bg-white/[0.04] p-3.5 flex flex-col gap-1.5">
                   <span className="text-xs font-medium text-white/60 break-words">{tile.label}</span>
-                  <span className="text-2xl font-bold leading-none text-white tabular-nums break-words">{tile.value}</span>
+                  {/* A long amount ("$1,060,195.00") steps down a size instead of breaking mid-number. */}
+                  <span
+                    className={cn(
+                      "font-bold leading-none text-white tabular-nums break-words",
+                      tile.value.length > 10 ? "text-lg sm:text-xl" : "text-2xl"
+                    )}
+                  >
+                    {tile.value}
+                  </span>
                   {tile.note && <span className="text-xs text-white/50 break-words">{tile.note}</span>}
                 </div>
               ))}

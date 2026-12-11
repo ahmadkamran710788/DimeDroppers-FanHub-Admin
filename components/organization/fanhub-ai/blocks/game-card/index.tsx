@@ -25,9 +25,10 @@ function Side({ side }: { side: GameSide }) {
 }
 
 // One game of a list: a date badge, the two sides (logos, or their initials), the time and place, who keeps the
-// score and films it, and buttons for the officials it still needs.
+// score and films it, and buttons for the officials it still needs (none once it's been played).
 export default function GameCard({ game, onAsk }: GameCardProps) {
-  const missing = game.staff.filter((s) => !s.name).slice(0, MAX_ACTIONS);
+  // A game that's over (or cancelled) gets no officials.
+  const missing = game.over ? [] : game.staff.filter((s) => !s.name).slice(0, MAX_ACTIONS);
   const when = [game.dayLabel, game.time].filter(Boolean).join(", ");
 
   return (

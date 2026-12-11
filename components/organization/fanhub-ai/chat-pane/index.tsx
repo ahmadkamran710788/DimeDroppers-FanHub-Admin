@@ -15,7 +15,7 @@ import type { TurnNotice } from "@/components/organization/fanhub-ai/use-agent-t
 import MessageBubble from "@/components/organization/sponsor-messages/message-bubble";
 import { cn } from "@/utils/cn";
 import { validateAndSetErrors } from "@/utils/validation";
-import type { AgentOption, Thread } from "@/utils/types/organiser-agent";
+import type { AgentOption, AgentPick, Thread } from "@/utils/types/organiser-agent";
 
 interface ChatPaneProps {
   // null for a new chat (made with its first message).
@@ -31,7 +31,7 @@ interface ChatPaneProps {
   expiredTokens: ReadonlySet<string>;
   // The agent is switched off in the settings.
   agentOff: boolean;
-  onSend: (text: string, optionId?: string | null) => Promise<boolean>;
+  onSend: (text: string, pick?: AgentPick | null) => Promise<boolean>;
   onAnswer: (token: string, decision: "CONFIRM" | "CANCEL") => Promise<boolean>;
   onRefresh: () => void;
   // Sends a message the agent couldn't run again (offered when `canRetry`).
@@ -44,6 +44,16 @@ interface ChatPaneProps {
   onOpenSettings: () => void;
   className?: string;
 }
+
+// The reply already offers what comes next (its own follow-up questions, choices or a confirmation), so the
+// fixed quick questions stay out of the way.
+const offersNext = (message: Thread["messages"][number]) =>
+  (message.blocks ?? []).some(
+    (b) =>
+      b.type === "options" ||
+      b.type === "confirm" ||
+      (b.type === "suggestions" && Array.isArray(b.suggestions) && b.suggestions.length > 0)
+  );
 
 // The open chat with the agent: its messages and cards, what's happening with the reply that's due, and the box
 // to write in.
@@ -87,9 +97,9 @@ export default function ChatPane({
   const lockRef = useRef(false);
 
   // The box empties once the message has gone; on a failure it keeps the text to send again.
-  async function submit(text: string, optionId: string | null = null) {
+  async function submit(text: string, pick: AgentPick | null = null) {
     setSending(true);
-    const sent = await onSend(text, optionId);
+    const sent = await onSend(text, pick);
     setSending(false);
     return sent;
   }
@@ -105,17 +115,20 @@ export default function ChatPane({
     }
   }
 
-  // A picked option sends its label with its id; a card button, suggestion or shortcut sends its text.
-  const send = async (text: string, optionId: string | null = null) => {
+  // A picked option sends its label with its id, ticked ones their ids with the button pressed; a card button,
+  // suggestion or shortcut sends its text.
+  const send = async (text: string, pick: AgentPick | null = null) => {
     if (busy || agentOff || lockRef.current) return;
     lockRef.current = true;
     try {
-      await submit(text, optionId);
+      await submit(text, pick);
     } finally {
       lockRef.current = false;
     }
   };
-  const pick = (option: AgentOption) => void send(option.label, option.id);
+  const pick = (option: AgentOption) => void send(option.label, { optionId: option.id });
+  const pickMany = (optionIds: string[], actionId: string | null, text: string) =>
+    void send(text, { optionIds, actionId });
   const ask = (text: string) => void send(text);
 
   // The question the reply that's due is for, so the indicator can say what the agent is looking at.
@@ -169,6 +182,7 @@ export default function ChatPane({
                 active={index === lastAssistant && !busy && !agentOff}
                 expiredTokens={expiredTokens}
                 onPick={pick}
+                onPickMany={pickMany}
                 onAnswer={onAnswer}
                 onAsk={ask}
               />
@@ -222,8 +236,13 @@ export default function ChatPane({
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            {/* Not while the agent is asking something: then the organiser answers it. */}
-            {messages[lastAssistant]?.state === "COMPLETED" && messages.length - 1 === lastAssistant && !draft && !busy && (
+            {/* Not while the agent is asking something (then the organiser answers it), nor under a reply that
+                offers its own next steps. */}
+            {messages[lastAssistant]?.state === "COMPLETED" &&
+              messages.length - 1 === lastAssistant &&
+              !offersNext(messages[lastAssistant]) &&
+              !draft &&
+              !busy && (
               <SuggestionChips suggestions={QUICK_PROMPTS} onPick={ask} label="Quick questions" />
             )}
             <div className="flex items-end gap-3">

@@ -12,11 +12,13 @@ interface ConfirmBlockProps {
   // The API already called it expired.
   expired: boolean;
   onAnswer: (token: string, decision: "CONFIRM" | "CANCEL") => Promise<boolean>;
+  // The changes are listed just above ("Changes to confirm"): the summary would only repeat them.
+  hideSummary?: boolean;
 }
 
 // Confirm / Cancel for a change the agent previewed. Nothing changes until Confirm; the buttons go after
 // expiresAt (10 minutes).
-export default function ConfirmBlock({ block, active, expired, onAnswer }: ConfirmBlockProps) {
+export default function ConfirmBlock({ block, active, expired, onAnswer, hideSummary = false }: ConfirmBlockProps) {
   const [now, setNow] = useState(() => Date.now());
   const [sending, setSending] = useState<"CONFIRM" | "CANCEL" | null>(null);
 
@@ -51,7 +53,7 @@ export default function ConfirmBlock({ block, active, expired, onAnswer }: Confi
 
   return (
     <div className="w-full rounded-[8px] border border-[#8b6dff]/40 bg-[#2a2148]/60 p-3 flex flex-col gap-3">
-      <p className="text-sm text-white break-words">{block.summary}</p>
+      {!hideSummary && <p className="text-sm text-white break-words">{block.summary}</p>}
       {live ? (
         <div className="flex flex-wrap items-center gap-2">
           <Button

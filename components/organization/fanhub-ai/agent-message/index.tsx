@@ -3,7 +3,7 @@
 import ConfirmBlock from "@/components/organization/fanhub-ai/blocks/confirm-block";
 import FallbackCard from "@/components/organization/fanhub-ai/blocks/fallback-card";
 import LinkBlock from "@/components/organization/fanhub-ai/blocks/link-block";
-import ListCard from "@/components/organization/fanhub-ai/blocks/list-card";
+import ListCard, { type RequestPicks } from "@/components/organization/fanhub-ai/blocks/list-card";
 import OptionsBlock from "@/components/organization/fanhub-ai/blocks/options-block";
 import ReceiptBlock from "@/components/organization/fanhub-ai/blocks/receipt-block";
 import RecordCard from "@/components/organization/fanhub-ai/blocks/record-card";
@@ -17,6 +17,7 @@ import MessageBubble from "@/components/organization/sponsor-messages/message-bu
 import type {
   AgentOption,
   Block,
+  OptionsBlock as OptionsBlockData,
   OrgListData,
   OrgRecordData,
   OrgRecordPreviewData,
@@ -31,6 +32,8 @@ interface BlockActions {
   active: boolean;
   expiredTokens: ReadonlySet<string>;
   onPick: (option: AgentOption) => void;
+  // Several choices sent together with one of their buttons ("Accept" two requests at once).
+  onPickMany: (optionIds: string[], actionId: string | null, text: string) => void;
   onAnswer: (token: string, decision: "CONFIRM" | "CANCEL") => Promise<boolean>;
   // Sends a message for the organiser: a card button ("Assign videographer", "Accept") or a suggestion.
   onAsk: (text: string) => void;
@@ -38,8 +41,31 @@ interface BlockActions {
   answer?: string | null;
 }
 
+interface BlockContext {
+  // The requests list's choices, when this reply offers them: answered from the list, not a block of their own.
+  requestPicks: RequestPicks | null;
+  pairedOptions: OptionsBlockData | null;
+  // The reply has text, which already says when a list is empty.
+  hasText: boolean;
+  // The reply lists the changes its confirmation covers.
+  listsChanges: boolean;
+}
+
 // One block under the reply's text, in the order the agent sent them.
-function BlockView({ block, active, expiredTokens, onPick, onAnswer, onAsk, answer }: BlockActions & { block: Block }) {
+function BlockView({
+  block,
+  active,
+  expiredTokens,
+  onPick,
+  onPickMany,
+  onAnswer,
+  onAsk,
+  answer,
+  requestPicks,
+  pairedOptions,
+  hasText,
+  listsChanges,
+}: BlockActions & BlockContext & { block: Block }) {
   switch (block.type) {
     case "text":
       return (
@@ -48,15 +74,45 @@ function BlockView({ block, active, expiredTokens, onPick, onAnswer, onAsk, answ
         </p>
       );
     case "card":
-      if (block.template === "ORG_LIST") return <ListCard data={block.data as unknown as OrgListData} onAsk={active ? onAsk : undefined} />;
+      if (block.template === "ORG_LIST") {
+        const data = block.data as unknown as OrgListData;
+        return (
+          <ListCard
+            data={data}
+            onAsk={active ? onAsk : undefined}
+            picks={active && data.kind === "requests" ? requestPicks : null}
+            hideEmpty={hasText}
+          />
+        );
+      }
       if (block.template === "ORG_RECORD_PREVIEW" || block.template === "ORG_RECORD") {
         return <RecordCard data={block.data as unknown as OrgRecordPreviewData | OrgRecordData} />;
       }
       return <FallbackCard template={block.template} data={block.data} />;
     case "options":
-      return <OptionsBlock options={block.options} active={active} answer={answer} onPick={onPick} />;
+      // The requests list shows these (with their checkboxes while they can be answered).
+      if (block === pairedOptions) return null;
+      return (
+        <OptionsBlock
+          options={block.options}
+          multiple={block.multiple === true}
+          actions={block.actions}
+          active={active}
+          answer={answer}
+          onPick={onPick}
+          onPickMany={onPickMany}
+        />
+      );
     case "confirm":
-      return <ConfirmBlock block={block} active={active} expired={expiredTokens.has(block.token)} onAnswer={onAnswer} />;
+      return (
+        <ConfirmBlock
+          block={block}
+          active={active}
+          expired={expiredTokens.has(block.token)}
+          onAnswer={onAnswer}
+          hideSummary={listsChanges}
+        />
+      );
     case "receipt":
       return <ReceiptBlock summary={block.summary} />;
     case "suggestions":
@@ -74,6 +130,28 @@ interface AgentMessageProps extends BlockActions {
   message: ThreadMessage;
 }
 
+// "Any requests waiting?" sends the requests twice: as a requests list, and as choices to tick with Accept /
+// Reject ("pick-<request id>"). Paired, the list carries the checkboxes and buttons and the choices aren't repeated.
+function pairRequestChoices(blocks: Block[], onPickMany: BlockActions["onPickMany"]) {
+  const choices = blocks.find(
+    (b): b is OptionsBlockData => b.type === "options" && b.multiple === true && (b.actions?.length ?? 0) > 0
+  );
+  const ids = new Set(
+    blocks.flatMap((b) =>
+      b.type === "card" && b.template === "ORG_LIST" && (b.data as unknown as OrgListData).kind === "requests"
+        ? ((b.data as unknown as OrgListData).items ?? []).map((item) => `pick-${String(item.id)}`)
+        : []
+    )
+  );
+  if (!choices || ids.size === 0 || !choices.options.every((o) => ids.has(o.id))) return { picks: null, paired: null };
+  const picks: RequestPicks = {
+    options: Object.fromEntries(choices.options.map((o) => [o.id, o])),
+    actions: choices.actions ?? [],
+    onPickMany,
+  };
+  return { picks, paired: choices };
+}
+
 // One message of the thread: the organiser's on the right; the agent's on the left, its first text block as
 // the bubble (the message's `text` repeats it) and every other block under it.
 export default function AgentMessage({ message, ...actions }: AgentMessageProps) {
@@ -85,6 +163,10 @@ export default function AgentMessage({ message, ...actions }: AgentMessageProps)
   const first = blocks[textIndex];
   const text = first?.type === "text" ? first.text : (message.text ?? "");
   const rest = blocks.filter((_, i) => i !== textIndex);
+  const { picks, paired } = pairRequestChoices(rest, actions.onPickMany);
+  const listsChanges = rest.some(
+    (b) => b.type === "card" && b.template === "ORG_LIST" && (b.data as unknown as OrgListData).kind === "changes"
+  );
   const status = message.state === "BLOCKED" || message.state === "FAILED" ? STATE_STYLE[message.state].label : null;
   // Developers only: this reply means the API answers with its keyword stand-in, not Claude.
   const keywordFallback = config.isDev && text.trim() === KEYWORD_FALLBACK_TEXT;
@@ -102,7 +184,15 @@ export default function AgentMessage({ message, ...actions }: AgentMessageProps)
             </p>
           )}
           {rest.map((block, i) => (
-            <BlockView key={`${block.type}-${i}`} block={block} {...actions} />
+            <BlockView
+              key={`${block.type}-${i}`}
+              block={block}
+              requestPicks={picks}
+              pairedOptions={paired}
+              hasText={!!text.trim()}
+              listsChanges={listsChanges}
+              {...actions}
+            />
           ))}
           {keywordFallback && (
             <p className="rounded-[6px] bg-[#3d2a12] px-3 py-1.5 text-[11px] text-[#ffc999]">

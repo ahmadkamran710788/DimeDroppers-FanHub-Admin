@@ -1,26 +1,29 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarClock, ChevronDown, ClipboardList, Inbox, Video, type LucideIcon } from "lucide-react";
+import { CalendarClock, ChevronDown, CircleDot, ClipboardList, Inbox, Video, type LucideIcon } from "lucide-react";
 import Button from "@/components/common/button";
 import TeamAvatar from "@/components/common/team-avatar";
 import { useAuth } from "@/context/auth";
 import { useSetup } from "@/context/setup";
 import CardFrame from "@/components/organization/fanhub-ai/card-frame";
 import GameCard from "@/components/organization/fanhub-ai/blocks/game-card";
+import RequestRow from "@/components/organization/fanhub-ai/blocks/request-row";
 import { isGameItem, summarizeGame } from "@/components/organization/fanhub-ai/game-summary";
-import { summarizeItem } from "@/components/organization/fanhub-ai/item-summary";
+import { summarizeItem, summarizeRequest } from "@/components/organization/fanhub-ai/item-summary";
 import KeyValueList from "@/components/organization/fanhub-ai/key-value-list";
+import PickBar from "@/components/organization/fanhub-ai/pick-bar";
 import ProgressBar from "@/components/organization/fanhub-ai/progress-bar";
 import StatusChip from "@/components/organization/fanhub-ai/status-chip";
-import type { OrgListData } from "@/utils/types/organiser-agent";
+import { pickMessage, usePicks } from "@/components/organization/fanhub-ai/use-picks";
+import type { AgentOption, AgentOptionAction, OrgListData } from "@/utils/types/organiser-agent";
 import { cn } from "@/utils/cn";
 
-// Rows (or game cards) shown before "Show all".
+// Rows (or game cards) shown before "Show more".
 const FIRST_ROWS = 6;
 const FIRST_GAMES = 4;
 
-// A request still waiting on the organiser: it gets Accept / Reject.
+// Older replies (no `canAnswer`): a request still waiting on the organiser gets Accept / Reject.
 const WAITING = /pending|request|waiting|new|open/i;
 
 // An icon for the role a tag names.
@@ -30,30 +33,62 @@ const ROLE_ICON: [RegExp, LucideIcon][] = [
 ];
 const roleIcon = (tag: string) => ROLE_ICON.find(([words]) => words.test(tag))?.[1] ?? null;
 
+// The same reply's choices for a requests list (FANHUB_AI_RESPONSES_PANEL_UPDATE.md §7): one option per request
+// ("pick-<request id>") and the buttons to send them with. Accept / Reject then act on the request directly.
+export interface RequestPicks {
+  options: Record<string, AgentOption>;
+  actions: AgentOptionAction[];
+  onPickMany: (optionIds: string[], actionId: string | null, text: string) => void;
+}
+
 interface ListCardProps {
   data: OrgListData;
   // Set on the newest reply: buttons on the cards ask the agent in a message of their own.
   onAsk?: (text: string) => void;
+  // Set when the reply offers the requests as choices to answer together.
+  picks?: RequestPicks | null;
+  // The reply's text already says the list is empty ("You don't have any pending requests"): no empty card.
+  hideEmpty?: boolean;
 }
 
-// ORG_LIST. Games as game cards; anything else as row cards (avatar, title, when, status, its headline number,
-// a goal's progress bar and a few details), a row with more than fits opening to show every field. Requests
-// waiting on the organiser get Accept / Reject.
-export default function ListCard({ data, onAsk }: ListCardProps) {
+// ORG_LIST, its design picked by its `kind`: games as game cards, requests as request rows (Accept / Reject,
+// several at once), the changes a preview will make as a checklist, anything else as row cards (avatar, title,
+// when, status, its headline number, a goal's progress bar and a few details), a row with more than fits opening
+// to show every field.
+export default function ListCard({ data, onAsk, picks, hideEmpty = false }: ListCardProps) {
   const items = Array.isArray(data.items) ? data.items : [];
   const [openRow, setOpenRow] = useState<number | null>(null);
   const [showAll, setShowAll] = useState(false);
   const { org } = useAuth();
   const { savedSchool } = useSetup();
 
-  const more = typeof data.more === "number" && data.more > 0 ? data.more : 0;
+  const kind = data.kind ?? null;
+  const zone = typeof data.timezone === "string" && data.timezone ? data.timezone : null;
   const title = data.title || "Results";
-  const games = items.length > 0 && items.every(isGameItem);
-  const first = games ? FIRST_GAMES : FIRST_ROWS;
+  const more = typeof data.more === "number" && data.more > 0 ? data.more : 0;
+  const total = typeof data.total === "number" ? Math.max(data.total, items.length) : items.length + more;
+  // The kind decides; older replies (no kind) are read from their fields and title.
+  const requests = kind ? kind === "requests" : /request/i.test(title);
+  const changes = kind === "changes";
+  const games = !requests && kind !== "ticket_games" && (kind === "games" || (items.length > 0 && items.every(isGameItem)));
+  const first = games ? FIRST_GAMES : changes ? items.length : FIRST_ROWS;
   const shown = showAll ? items : items.slice(0, first);
-  const requests = /request/i.test(title);
+
+  // The requests that can be answered here, and those of them that can be ticked to answer together.
+  const requestRows = requests ? items.map((item) => summarizeRequest(item, zone)) : [];
+  const answerable = (index: number) => {
+    const row = requestRows[index];
+    return !!row && (row.canAnswer ?? (!!row.status && WAITING.test(row.status)));
+  };
+  const optionOf = (index: number) => {
+    const id = requestRows[index]?.id;
+    return id && picks ? (picks.options[`pick-${id}`] ?? null) : null;
+  };
+  const pickable = onAsk && picks ? requestRows.flatMap((_, i) => (answerable(i) && optionOf(i) ? [optionOf(i)!.id] : [])) : [];
+  const ticks = usePicks(pickable);
 
   if (items.length === 0) {
+    if (hideEmpty) return null;
     return (
       <div className="w-full flex items-center gap-3 rounded-[12px] border border-dashed border-white/20 p-3.5">
         <Inbox className="size-5 shrink-0 text-white/60" aria-hidden="true" />
@@ -67,26 +102,78 @@ export default function ListCard({ data, onAsk }: ListCardProps) {
 
   const orgSide = { name: savedSchool?.name || org?.name || "Us", logo: savedSchool?.logoUrl ?? null };
 
+  // Accept / Reject on one request: straight to its preview when the reply offers it as a choice, else asked
+  // in a sentence.
+  const answer = (index: number, decision: "accept" | "reject") => {
+    const row = requestRows[index];
+    const option = optionOf(index);
+    const action = picks?.actions.find((a) => a.id.toLowerCase() === decision || a.label.toLowerCase() === decision);
+    if (option && action && picks) {
+      picks.onPickMany([option.id], action.id, `${action.label} ${option.label}`);
+      return;
+    }
+    const verb = decision === "accept" ? "Accept" : "Reject";
+    const what = [row.tag?.toLowerCase(), "request"].filter(Boolean).join(" ");
+    onAsk?.(`${verb} ${row.name}’s ${what}${row.game ? ` for ${row.game}` : ""}`);
+  };
+
+  const sendTicked = (actionId: string | null) => {
+    if (!picks) return;
+    const labels = ticks.picked.map((id) => Object.values(picks.options).find((o) => o.id === id)?.label ?? "");
+    const action = picks.actions.find((a) => a.id === actionId)?.label ?? null;
+    picks.onPickMany(ticks.picked, actionId, pickMessage(action, labels.filter(Boolean)));
+  };
+
   return (
     <CardFrame
       title={title}
-      aside={more > 0 && <span className="text-[11px] text-white/50">{`${more.toLocaleString("en-US")} more not shown`}</span>}
+      subtitle={data.summary}
+      aside={
+        total > items.length && (
+          <span className="shrink-0 text-[11px] text-white/50">{`${items.length.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} shown`}</span>
+        )
+      }
     >
-      {games ? (
+      {changes ? (
+        <ul className="flex flex-col gap-2">
+          {items.map((item, index) => (
+            <li key={typeof item.id === "string" ? item.id : index} className="flex items-start gap-2.5 text-sm text-white">
+              <CircleDot className="size-4 shrink-0 mt-0.5 text-[#b9a6ff]" aria-hidden="true" />
+              <span className="break-words">{typeof item.change === "string" ? item.change : summarizeItem(item, zone).title}</span>
+            </li>
+          ))}
+        </ul>
+      ) : games ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {shown.map((item, index) => (
-            <GameCard key={typeof item.id === "string" ? item.id : index} game={summarizeGame(item, orgSide)} onAsk={onAsk} />
+            <GameCard
+              key={typeof item.id === "string" ? item.id : index}
+              game={summarizeGame(item, orgSide, zone)}
+              onAsk={onAsk}
+            />
           ))}
         </div>
+      ) : requests ? (
+        <ul className="flex flex-col gap-2">
+          {shown.map((item, index) => {
+            const option = optionOf(index);
+            const canAnswer = !!onAsk && answerable(index);
+            return (
+              <RequestRow
+                key={typeof item.id === "string" ? item.id : index}
+                request={requestRows[index]}
+                pick={canAnswer && option ? { checked: ticks.isPicked(option.id), onToggle: () => ticks.toggle(option.id) } : null}
+                onAnswer={canAnswer ? (decision) => answer(index, decision) : null}
+              />
+            );
+          })}
+        </ul>
       ) : (
         <ul className="flex flex-col gap-2">
           {shown.map((item, index) => {
-            const row = summarizeItem(item);
+            const row = summarizeItem(item, zone);
             const open = openRow === index;
-            const game = typeof item.game === "string" ? item.game : null;
-            const canAnswer = requests && !!onAsk && !!row.status && WAITING.test(row.status);
             const TagIcon = row.tag ? roleIcon(row.tag) : null;
-            const request = `${row.title}’s ${row.tag ? `${row.tag.toLowerCase()} ` : ""}request${game ? ` for ${game}` : ""}`;
             const content = (
               <>
                 <span className="w-full flex items-start gap-3">
@@ -117,7 +204,7 @@ export default function ListCard({ data, onAsk }: ListCardProps) {
                       </span>
                     )}
                   </span>
-                  <span className={cn("shrink-0 flex flex-col items-end gap-1.5", canAnswer && "sr-only")}>
+                  <span className="shrink-0 flex flex-col items-end gap-1.5">
                     {row.status && <StatusChip status={row.status} />}
                     {row.metric && row.metric.value !== "—" && (
                       <span className="text-right">
@@ -136,47 +223,25 @@ export default function ListCard({ data, onAsk }: ListCardProps) {
                 {row.progress && <ProgressBar progress={row.progress} label={row.progress.label} className="w-full pl-12" />}
               </>
             );
-            const areaClass = "min-w-0 flex-1 flex flex-col gap-2.5 text-left";
+            const areaClass = cn(
+              "w-full flex flex-col gap-2.5 rounded-[12px] border border-white/10 bg-white/[0.04] p-3.5 text-left transition-colors",
+              row.hasHidden && "hover:border-white/25",
+              open && "rounded-b-none border-white/25"
+            );
             return (
               <li key={typeof item.id === "string" ? item.id : index} className="flex flex-col">
-                <div
-                  className={cn(
-                    "w-full flex flex-col sm:flex-row sm:items-center gap-3 rounded-[12px] border border-white/10 bg-white/[0.04] p-3.5 transition-colors",
-                    row.hasHidden && "hover:border-white/25",
-                    open && "rounded-b-none border-white/25"
-                  )}
-                >
-                  {row.hasHidden ? (
-                    // A whole clickable row (opens its details), not an action button.
-                    <button type="button" aria-expanded={open} onClick={() => setOpenRow(open ? null : index)} className={areaClass}>
-                      {content}
-                    </button>
-                  ) : (
-                    <div className={areaClass}>{content}</div>
-                  )}
-                  {/* Beside the row, not in it: the row itself may be a button. */}
-                  {canAnswer && (
-                    <span className="shrink-0 flex gap-2 pl-12 sm:pl-0">
-                      <Button
-                        variant="cta"
-                        size="sm"
-                        label="Accept"
-                        onClick={() => onAsk(`Accept ${request}`)}
-                        className="h-9 px-5 text-sm"
-                      />
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        label="Reject"
-                        onClick={() => onAsk(`Reject ${request}`)}
-                        className="h-9 px-5 text-sm"
-                      />
-                    </span>
-                  )}
-                </div>
+                {row.hasHidden ? (
+                  // A whole clickable row (opens its details), not an action button.
+                  <button type="button" aria-expanded={open} onClick={() => setOpenRow(open ? null : index)} className={areaClass}>
+                    {content}
+                  </button>
+                ) : (
+                  <div className={areaClass}>{content}</div>
+                )}
                 {open && (
                   <KeyValueList
                     values={Object.fromEntries(Object.entries(item).filter(([key]) => key !== "id"))}
+                    zone={zone}
                     className="rounded-b-[12px] border border-t-0 border-white/25 bg-black/30 px-3.5 py-3"
                   />
                 )}
@@ -185,11 +250,21 @@ export default function ListCard({ data, onAsk }: ListCardProps) {
           })}
         </ul>
       )}
+      {requests && pickable.length > 1 && picks && (
+        <PickBar
+          count={ticks.picked.length}
+          total={pickable.length}
+          actions={picks.actions}
+          onAction={sendTicked}
+          onToggleAll={ticks.toggleAll}
+          className="pt-1"
+        />
+      )}
       {items.length > first && (
         <Button
           variant="text"
           size="sm"
-          label={showAll ? "Show fewer" : `Show all ${items.length}`}
+          label={showAll ? "Show fewer" : `Show ${items.length - first} more`}
           onClick={() => setShowAll((all) => !all)}
           className="self-start px-0 text-[#b9a6ff] hover:text-white"
         />

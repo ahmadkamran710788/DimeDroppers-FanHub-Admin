@@ -1,4 +1,4 @@
-import { formatDay, formatTime, formatValue, parseDateText, zoneOf } from "@/components/organization/fanhub-ai/data";
+import { formatDay, formatValue, parseDateText, timeLabel, zoneOf } from "@/components/organization/fanhub-ai/data";
 
 type Item = Record<string, unknown>;
 
@@ -22,6 +22,9 @@ const STAFF = [
 const DETAIL_KEYS = ["division", "sport", "sports", "level", "gender"];
 const PLACE_KEYS = ["location", "venue", "place"];
 const STATUS_KEYS = ["status", "matchStatus", "displayStatus"];
+// A game that is over (or off): no officials to assign. Tournament games say so in "status", school games in
+// "played" (their status stays "confirmed").
+const OVER = /final|complete|ended|played|cancel/i;
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 const url = (value: unknown) => (typeof value === "string" && /^https?:\/\//i.test(value) ? value : null);
@@ -49,6 +52,8 @@ export interface GameSummary {
   // Division, sport, level: chips over the matchup.
   details: string[];
   place: string | null;
+  // Played or cancelled: nothing to assign.
+  over: boolean;
 }
 
 export function isGameItem(item: Item): boolean {
@@ -58,10 +63,11 @@ export function isGameItem(item: Item): boolean {
   return MATCHUP.test(title) || LEADING.test(title) || GAME_KEYS.some((key) => key in item);
 }
 
-// One game in parts, for its card. `org` is the signed-in organization, the side a "vs Opponent" title leaves out.
-export function summarizeGame(item: Item, org: GameSide): GameSummary {
+// One game in parts, for its card. `org` is the signed-in organization, the side a "vs Opponent" title leaves out;
+// `cardZone` the organisation's zone, for a game without its own. Its date and time are the venue's.
+export function summarizeGame(item: Item, org: GameSide, cardZone: string | null = null): GameSummary {
   const title = firstText(item, TITLE_KEYS) || "Game";
-  const zone = zoneOf(item);
+  const zone = zoneOf(item, cardZone);
   const away = text(item.homeAway).toLowerCase() === "away";
 
   // "Austin Lions vs Houston Titans" names both sides; "vs Amador Valley" (a school's own game) only the opponent.
@@ -76,7 +82,7 @@ export function summarizeGame(item: Item, org: GameSide): GameSummary {
   const joiner = (matchup && /^(at|@)$/i.test(matchup[2])) || (leading && /^(at|@)/i.test(leading[1])) || away ? "at" : "vs";
 
   const whenText = WHEN_KEYS.map((key) => text(item[key])).find((v) => v && parseDateText(v)) ?? "";
-  const parsed = whenText ? parseDateText(whenText) : null;
+  const parsed = whenText ? parseDateText(whenText, zone) : null;
   const badge = parsed
     ? {
         weekday: parsed.at.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase(),
@@ -84,7 +90,7 @@ export function summarizeGame(item: Item, org: GameSide): GameSummary {
         month: parsed.at.toLocaleDateString("en-US", { month: "short" }).toUpperCase(),
       }
     : null;
-  const time = parsed && !parsed.dateOnly ? `${formatTime(parsed.at)}${parsed.wall && zone ? ` ${zone}` : ""}` : null;
+  const time = parsed && !parsed.dateOnly ? timeLabel(parsed, zone) : null;
 
   const score = item.score !== null && item.score !== undefined && item.score !== "" ? formatValue(item.score) : null;
   const staff = STAFF.filter(({ key }) => key in item).map(({ key, label, role }) => ({
@@ -93,6 +99,8 @@ export function summarizeGame(item: Item, org: GameSide): GameSummary {
     name: item[key] === null || item[key] === undefined || item[key] === "" ? null : formatValue(item[key]),
   }));
   const details = DETAIL_KEYS.map((key) => text(item[key])).filter(Boolean);
+  const status = firstText(item, STATUS_KEYS);
+  const played = text(item.played);
 
   return {
     title,
@@ -102,10 +110,12 @@ export function summarizeGame(item: Item, org: GameSide): GameSummary {
     badge,
     dayLabel: parsed ? formatDay(parsed.at) : null,
     time,
-    status: firstText(item, STATUS_KEYS) || null,
+    // A school game that was played still says "confirmed": it shows "Final" then.
+    status: OVER.test(played) && !OVER.test(status) ? played : status || null,
     score: score === "—" ? null : score,
     staff,
     details,
     place: firstText(item, PLACE_KEYS) || null,
+    over: OVER.test(status) || OVER.test(played),
   };
 }
