@@ -48,7 +48,8 @@ export default function ProfileCard({ record }: ProfileCardProps) {
         </span>
         {status && <StatusChip status={status.value} />}
       </div>
-      <KeyValueList values={rest} hideEmpty />
+      {/* Every contact field (name, role, email, phone) and the organisation's time zone ("ET") as rows. */}
+      <KeyValueList values={rest} hideEmpty showZone />
     </div>
   );
 }

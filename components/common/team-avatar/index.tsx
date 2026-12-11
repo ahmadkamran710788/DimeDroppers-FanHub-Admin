@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import Image from "next/image";
 import { cn } from "@/utils/cn";
 
@@ -18,9 +21,12 @@ const initials = (name: string) =>
     .map((w) => w[0].toUpperCase())
     .join("") || "?";
 
-// A team's round logo, or its initials in a circle when it has none (e.g. tournament teams).
+// A team's round logo, or its initials in a circle when it has none (e.g. tournament teams) or it doesn't load
+// (a signed link that has expired).
 export default function TeamAvatar({ name, logo, size, className }: TeamAvatarProps) {
-  if (logo) {
+  // The logo that failed to load; a new logo is tried again.
+  const [failed, setFailed] = useState<string | null>(null);
+  if (logo && failed !== logo) {
     return (
       <Image
         src={logo}
@@ -28,6 +34,7 @@ export default function TeamAvatar({ name, logo, size, className }: TeamAvatarPr
         width={size}
         height={size}
         unoptimized={logo.startsWith("http")}
+        onError={() => setFailed(logo)}
         className={cn("shrink-0 rounded-full object-cover", className)}
       />
     );

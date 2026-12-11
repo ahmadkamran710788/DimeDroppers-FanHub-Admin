@@ -26,11 +26,8 @@ const ACTION_ICON: Record<string, { icon: typeof Plus; className: string }> = {
   removed: { icon: Trash2, className: "bg-[#3d1717] text-[#ff9c9c]" },
 };
 
-// Read-only records (the overview, the profile, analytics, stats) come as ORG_RECORD with action "updated",
-// though nothing was saved: shown as plain records, with no "Saved".
-const READ_ONLY_KIND = /overview|profile|organi[sz]ation|analytics|stats|summary|insight/i;
-// Of those, the ones made of numbers: shown as tiles.
-const STATS_KIND = /overview|analytics|stats|summary|insight/i;
+// Of the records that are only shown (action "viewed"), the ones made of numbers: shown as tiles.
+const STATS_KIND = /overview|analytics|stats|sales|figures|summary|insight/i;
 // The organization itself: shown with its logo, name and town at the top.
 const PROFILE_KIND = /profile|organi[sz]ation/i;
 // A record that only counts what a list next to it shows ({ count, records }).
@@ -50,7 +47,9 @@ export default function RecordCard({ data }: RecordCardProps) {
   const values = (preview ? data.fields : data.record) ?? {};
   const removal = data.action === "remove" || data.action === "removed";
   const countOnly = !preview && isCountOnly(values);
-  const readOnly = !preview && (READ_ONLY_KIND.test(data.kind ?? "") || countOnly);
+  // Only shown, nothing saved: no "Saved" / "Added" / "Removed" (those are for a real change).
+  const readOnly = !preview && (data.action === "viewed" || ("readOnly" in data && data.readOnly === true) || countOnly);
+  const zone = typeof data.timezone === "string" ? data.timezone : null;
   const stats = readOnly && (STATS_KIND.test(data.kind ?? "") || countOnly);
   const profile = readOnly && !stats && PROFILE_KIND.test(data.kind ?? "");
   const kindLabel = data.kind ? fieldLabel(data.kind) : "Record";
@@ -77,7 +76,13 @@ export default function RecordCard({ data }: RecordCardProps) {
         )
       }
     >
-      {stats ? <StatsCard record={values} /> : profile ? <ProfileCard record={values} /> : <KeyValueList values={values} />}
+      {stats ? (
+        <StatsCard record={values} zone={zone} />
+      ) : profile ? (
+        <ProfileCard record={values} />
+      ) : (
+        <KeyValueList values={values} zone={zone} />
+      )}
       {preview && data.note && (
         <p className="flex items-start gap-2 rounded-[6px] bg-[#3d2a12] px-3 py-2 text-xs text-[#ffc999]">
           <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />

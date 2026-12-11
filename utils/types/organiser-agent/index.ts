@@ -57,12 +57,22 @@ export interface TextBlock {
   text: string;
 }
 
-// ORG_LIST: a table whose item keys are the columns.
+// ORG_LIST: a table whose item keys are the columns (FANHUB_AI_RESPONSES_PANEL_UPDATE.md §1).
 export interface OrgListData {
+  // What the list is, and so its design: "games", "requests", "donation_campaigns", "ticket_orders", "changes"…
+  // Older replies have none.
+  kind?: string;
+  // Sentence case, with no count ("Games with tickets").
   title: string;
   items: Record<string, unknown>[];
   // Rows left out of `items`.
   more: number;
+  // Every row, shown or not.
+  total?: number;
+  // One line about the rows ("scorekeeper on 1, none on 8 · …").
+  summary?: string | null;
+  // The organisation's IANA zone ("America/New_York"): times of a row without its own `timezone` are shown in it.
+  timezone?: string | null;
 }
 
 // ORG_RECORD_PREVIEW: what a create, change or removal will do, shown with the confirm block.
@@ -71,13 +81,17 @@ export interface OrgRecordPreviewData {
   action: "create" | "update" | "remove";
   fields: Record<string, unknown>;
   note: string | null;
+  timezone?: string | null;
 }
 
-// ORG_RECORD: the record after a change (read-only profile and overview cards also say "updated").
+// ORG_RECORD: the record after a change, or one only shown (`viewed`: the profile, fundraising figures, the
+// overview, analytics…), which never says "Saved".
 export interface OrgRecordData {
   kind: string;
-  action: "created" | "updated" | "removed";
+  action: "created" | "updated" | "removed" | "viewed";
   record: Record<string, unknown>;
+  readOnly?: boolean;
+  timezone?: string | null;
 }
 
 export interface CardBlock {
@@ -95,9 +109,32 @@ export interface AgentOption {
   value: Record<string, unknown>;
 }
 
+// A button under choices that can be picked together ("Accept", "Reject"): sent as `actionId` with the picks.
+export interface AgentOptionAction {
+  id: string;
+  label: string;
+  value: Record<string, string | number | boolean | null>;
+}
+
 export interface OptionsBlock {
   type: "options";
   options: AgentOption[];
+  // Several can be ticked and sent at once (§7), with one of `actions` (or "Done" when there are none).
+  multiple?: true;
+  actions?: AgentOptionAction[];
+}
+
+// What a message answers: one option tapped, or several ticked with the button pressed.
+export type AgentPick = { optionId: string } | { optionIds: string[]; actionId: string | null };
+
+// POST sessions/:id/messages.
+export interface SendMessageBody {
+  text: string;
+  clientRequestId: string;
+  optionId?: string | null;
+  // At most 20.
+  optionIds?: string[];
+  actionId?: string | null;
 }
 
 export interface ConfirmBlock {
@@ -129,8 +166,8 @@ export interface ExternalLinkBlock {
   owner: "DIME" | "OFFICIAL_PROVIDER" | "THIRD_PARTY";
 }
 
-// Proposed to the backend (not sent yet): follow-up questions that fit the answer ("Remind me an hour before"),
-// shown as chips; a tapped one is sent as the organiser's message.
+// Follow-up questions that fit the answer ("Show next week’s games"), shown as chips; a tapped one is sent as the
+// organiser's message. Never on a reply that asks a choice or a confirmation.
 export interface SuggestionsBlock {
   type: "suggestions";
   suggestions: string[];

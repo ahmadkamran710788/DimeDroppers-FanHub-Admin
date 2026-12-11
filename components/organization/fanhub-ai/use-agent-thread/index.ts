@@ -18,6 +18,7 @@ import {
 } from "@/components/organization/fanhub-ai/data";
 import { useAgentSocket } from "@/components/organization/fanhub-ai/use-agent-socket";
 import type {
+  AgentPick,
   AgentSocketMessage,
   MessageResponse,
   MessageState,
@@ -58,8 +59,8 @@ interface Turn {
   baseCount: number;
   // The organiser's bubble until the stored copy arrives (the worker, not the API, stores it).
   text: string;
-  // The option tapped, so a failed message can be sent again as it was.
-  optionId: string | null;
+  // The choice(s) it answers, so a failed message can be sent again as it was.
+  pick: AgentPick | null;
   startedAt: number;
   // "late": no reply in time (see the timer). "failed": the turn couldn't run (the socket said why).
   status: "waiting" | "late" | "failed";
@@ -215,10 +216,10 @@ export function useAgentThread({ threadId, onCreated, onReply }: UseAgentThreadO
     );
   }, [connected, threadId, turn, answered, query.data, onReply]);
 
-  // Sends a typed message, or an option the organiser tapped (`text` is then its label). Returns whether it
-  // went (the box is cleared then); on failure the backend's message is toasted.
+  // Sends a typed message, an option the organiser tapped (`text` is then its label) or choices ticked together
+  // with a button. Returns whether it went (the box is cleared then); on failure the backend's message is toasted.
   const send = useCallback(
-    async (text: string, optionId: string | null = null): Promise<boolean> => {
+    async (text: string, pick: AgentPick | null = null): Promise<boolean> => {
       let id = threadId;
       if (!id) {
         const created = await createSession(browserTimeZone());
@@ -241,13 +242,13 @@ export function useAgentThread({ threadId, onCreated, onReply }: UseAgentThreadO
           clientRequestId,
           baseCount,
           text,
-          optionId,
+          pick,
           startedAt: Date.now(),
           status: "waiting",
         },
       }));
 
-      const res = await postMessage(sessionId, { text, clientRequestId, optionId });
+      const res = await postMessage(sessionId, { text, clientRequestId, ...(pick ?? { optionId: null }) });
       if (res.status === 202) return true;
       if (res.status === 200) {
         // Already answered: the reply is stored.
@@ -278,7 +279,7 @@ export function useAgentThread({ threadId, onCreated, onReply }: UseAgentThreadO
           baseCount,
           // The thread stores the answer as the organiser's message.
           text: decision === "CONFIRM" ? "Confirm" : "Cancel",
-          optionId: null,
+          pick: null,
           startedAt: Date.now(),
           status: "waiting",
         },
@@ -307,7 +308,7 @@ export function useAgentThread({ threadId, onCreated, onReply }: UseAgentThreadO
   // confirmation and decision, so the organiser asks again for a fresh preview instead.
   const canRetry = turn?.kind === "message" && turn.status === "failed" && !answered;
   const retry = useCallback(() => {
-    if (turn?.kind === "message" && turn.status === "failed") void send(turn.text, turn.optionId);
+    if (turn?.kind === "message" && turn.status === "failed") void send(turn.text, turn.pick);
   }, [turn, send]);
 
   const waiting = turn?.status === "waiting" && !answered;
