@@ -15,6 +15,9 @@ interface CheckFieldProps {
   ariaLabel?: string;
   error?: string;
   disabled?: boolean;
+  // "start" (default): the box sits by the sentence's first line. "center": by the middle of a taller label, such
+  // as a row with a logo and two lines.
+  align?: "start" | "center";
   className?: string;
   labelClassName?: string;
 }
@@ -29,12 +32,13 @@ export default function CheckField({
   ariaLabel,
   error,
   disabled = false,
+  align = "start",
   className,
   labelClassName,
 }: CheckFieldProps) {
   return (
     <div className={cn("flex flex-col gap-1", className)}>
-      <div className="flex items-start gap-1.5">
+      <div className={cn("flex gap-1.5", align === "center" ? "items-center" : "items-start")}>
         <Button
           id={id}
           size="icon"

@@ -16,6 +16,9 @@ import type { CardPurchase } from "@/utils/types/affiliate-program";
 
 const SUB = "block text-xs text-[#a8a8a8] mt-1";
 const GO_LINK = "mt-1 inline-block text-xs font-bold text-white underline hover:text-[#c9b8ff]";
+// The API writes the status labels, and a long one ("Waiting for the payment to clear") would overflow its column
+// into the next: let it wrap onto a second line inside the cell. rounded-xl is the same pill on one line (24px tall).
+const WRAPPING_BADGE = "inline-block whitespace-normal rounded-xl";
 
 // One card purchase: when and where, the card amount (and any refund), its status (with why it earned nothing),
 // the offer and organization it was credited to, the net commission and the fan's cashback. No fan or card
@@ -38,7 +41,11 @@ export default function PurchaseRow({ purchase }: { purchase: CardPurchase }) {
       </span>
 
       <span className="min-w-0">
-        <StatusBadge label={purchase.statusLabel} tone={PURCHASE_TONE[purchase.status] ?? "grey"} />
+        <StatusBadge
+          label={purchase.statusLabel}
+          tone={PURCHASE_TONE[purchase.status] ?? "grey"}
+          className={WRAPPING_BADGE}
+        />
         {purchase.skipReasonLabel && <span className={SUB}>{purchase.skipReasonLabel}</span>}
         {purchase.skipReason && ORGANIZATION_SKIPS.has(purchase.skipReason) && (
           <Link href={routes.ui.sponsor.affiliateOrganizations} className={GO_LINK}>
@@ -71,7 +78,11 @@ export default function PurchaseRow({ purchase }: { purchase: CardPurchase }) {
           <>
             <span className="flex flex-wrap items-center gap-2">
               <span className="font-semibold">{formatCents(cashback.amountCents, currency)}</span>
-              <StatusBadge label={cashback.statusLabel} tone={CASHBACK_TONE[cashback.status] ?? "grey"} />
+              <StatusBadge
+                label={cashback.statusLabel}
+                tone={CASHBACK_TONE[cashback.status] ?? "grey"}
+                className={WRAPPING_BADGE}
+              />
             </span>
             {cashback.status === "HELD" && cashback.holdReasonLabel && (
               <span className={SUB}>{cashback.holdReasonLabel}</span>

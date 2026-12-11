@@ -34,6 +34,7 @@ export default function OrgRow({ idPrefix, org, checked, full, onChange }: OrgRo
       onChange={onChange}
       disabled={!checked && full}
       ariaLabel={name}
+      align="center"
       label={
         <span className="flex items-center gap-3 py-1">
           <LogoMark logoUrl={org.logoUrl} name={org.name} size={32} />

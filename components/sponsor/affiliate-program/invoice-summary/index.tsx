@@ -96,7 +96,7 @@ export default function InvoiceSummary({
         </div>
         <div className="text-xs text-[#a8a8a8]">{invoice.status === "PAID" ? "paid" : "to pay"}</div>
       </div>
-      <div className="flex flex-wrap gap-3 text-sm">
+      <div className="flex flex-wrap items-center gap-3 text-sm">
         {payable && (
           <a
             href={invoice.hostedInvoiceUrl ?? undefined}
