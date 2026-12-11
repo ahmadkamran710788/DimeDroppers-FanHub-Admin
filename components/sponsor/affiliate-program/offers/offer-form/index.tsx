@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import toast from "react-hot-toast";
 import { cn } from "@/utils/cn";
 import { routes } from "@/utils/routes";
@@ -10,16 +9,18 @@ import { zoneOptions } from "@/utils/time-zone";
 import { validateAndSetErrors } from "@/utils/validation";
 import Button from "@/components/common/button";
 import Input from "@/components/common/input";
-import Loader from "@/components/common/loader";
 import Select from "@/components/common/select";
 import Textarea from "@/components/common/textarea";
-import { HINT, HINT_LINK } from "@/components/sponsor/styles";
+import { HINT } from "@/components/sponsor/styles";
 import { sponsorRequest } from "@/components/sponsor/sponsor-api";
 import { useAffiliateGet } from "@/components/sponsor/affiliate-program/use-affiliate-get";
 import { offerSchema } from "@/components/sponsor/affiliate-program/offers/schema";
-import CheckList, { type CheckListItem } from "@/components/sponsor/affiliate-program/offers/offer-form/check-list";
-import OrgSearch from "@/components/sponsor/affiliate-program/offers/offer-form/org-search";
-import StoreOrgList from "@/components/sponsor/affiliate-program/offers/offer-form/store-orgs";
+import OrgPane, { type OrgPaneSource } from "@/components/sponsor/affiliate-program/offers/offer-form/org-pane";
+import PickedOrgs from "@/components/sponsor/affiliate-program/offers/offer-form/picked-orgs";
+import StoreCards, {
+  ANY_ORG,
+  type StoreCardItem,
+} from "@/components/sponsor/affiliate-program/offers/offer-form/store-cards";
 import { useStoreOrgs } from "@/components/sponsor/affiliate-program/offers/offer-form/use-store-orgs";
 import {
   changedBody,
@@ -118,8 +119,10 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
     page: 1,
     limit: 100,
   });
-  // Organizations ticked under a store or in the name search, so they keep a name once the list moves on.
+  // Organizations ticked near a store or in the name search, so they keep a name once the list moves on.
   const [found, setFound] = useState<Record<string, OrgSearchItem>>({});
+  // The store card last opened (its organizations show on the right), or ANY_ORG for the search of all of them.
+  const [source, setSource] = useState<string | null>(null);
 
   const set = <K extends keyof OfferFormState>(key: K, value: OfferFormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -128,11 +131,40 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
   const onText = (key: TextKey) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     set(key, e.target.value);
 
+  // A store switched on (its card opens), and one organizations can be searched around: switched on, with a map pin.
+  const openable = (id: string) => Boolean(stores.view?.items.some((s) => s.id === id && s.isActive));
+  const searchable = (id: string) =>
+    Boolean(stores.view?.items.some((s) => s.id === id && s.isActive && s.latitude !== null && s.longitude !== null));
+  // Each ticked store's nearby organizations, shown on the right when its card is open.
+  const searchStoreIds = form.sponsorLocationIds.filter(searchable);
+  const storeOrgs = useStoreOrgs(searchStoreIds);
+  // The organizations near these stores: in their loaded lists, or ticked from a search around one of them.
+  const nearOf = (ids: string[]) =>
+    new Set([
+      ...ids.flatMap((id) => storeOrgs.byStore[id]?.items?.map((org) => org.schoolId) ?? []),
+      ...Object.values(found)
+        .filter((org) => org.nearStores.some((s) => ids.includes(s.sponsorLocationId)))
+        .map((org) => org.schoolId),
+    ]);
+
+  // A ticked store's line on its card: how many organizations are near it and how many of them are picked.
+  function storeStatus(id: string): string | undefined {
+    if (!openable(id)) return undefined;
+    if (!searchable(id)) return "No map pin yet";
+    const orgs = storeOrgs.byStore[id];
+    if (!orgs) return "Loading nearby organizations…";
+    if (!orgs.items) return "Couldn't load the nearby organizations";
+    const near = nearOf([id]);
+    const picked = form.schoolIds.filter((schoolId) => near.has(schoolId)).length;
+    return `${orgs.total.toLocaleString("en-US")} within 25 mi${picked > 0 ? ` · ${picked} picked` : ""}`;
+  }
+
   // The stores to pick: the active ones, plus any the draft has that were switched off or deleted since.
-  const storeItems: CheckListItem[] = (stores.view?.items ?? []).map((s) => ({
+  const storeItems: StoreCardItem[] = (stores.view?.items ?? []).map((s) => ({
     id: s.id,
     label: s.name || "Unnamed store",
     hint: [s.city, s.state].filter(Boolean).join(", ") || undefined,
+    status: storeStatus(s.id),
   }));
   for (const l of draft?.locations ?? [])
     if (l.sponsorLocationId && !storeItems.some((i) => i.id === l.sponsorLocationId))
@@ -143,7 +175,7 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
         disabled: true,
         warn: true,
       });
-  // The ticked organizations as chips, by schoolId: named by the lists they were ticked in or the draft; one
+  // Every ticked organization as a chip, by schoolId: named by the lists it was ticked in or the draft; one
   // removed from the merchant's organizations since is flagged.
   const inactive = new Set(
     (draft?.organizations ?? []).filter((o) => o.associationStatus !== "ACTIVE").map((o) => o.schoolId)
@@ -156,20 +188,28 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
   // Ticked but not in the merchant's organizations yet: the server adds them on save.
   const hasNewOrg = form.schoolIds.some((id) => found[id] && !found[id].added && !inactive.has(id));
 
-  // A store organizations can be searched around: switched on, with a map pin.
-  const searchable = (id: string) =>
-    Boolean(stores.view?.items.some((s) => s.id === id && s.isActive && s.latitude !== null && s.longitude !== null));
-  // Each ticked store's nearby organizations, listed under it.
-  const searchStoreIds = form.sponsorLocationIds.filter(searchable);
-  const storeOrgs = useStoreOrgs(searchStoreIds);
-  const nearOf = (ids: string[]) =>
-    new Set(ids.flatMap((id) => storeOrgs.byStore[id]?.items?.map((org) => org.schoolId) ?? []));
-  // The ticked organizations not shown under a ticked store (picked by name, or a draft's far ones): chips under the
-  // name search, once the stores and every ticked store's list have loaded (or failed).
-  const nearTicked = nearOf(searchStoreIds);
-  const otherChips = !stores.loading && searchStoreIds.every((id) => storeOrgs.byStore[id])
-    ? orgChips.filter((chip) => !nearTicked.has(chip.value))
-    : null;
+  // The card open on the left: the last one clicked while it's still ticked and switched on, else the first ticked
+  // store that is; "Any organization" stays open until a store is clicked.
+  const active =
+    source === ANY_ORG
+      ? ANY_ORG
+      : source && form.sponsorLocationIds.includes(source) && openable(source)
+        ? source
+        : (form.sponsorLocationIds.find(openable) ?? null);
+  const activeStore = active && active !== ANY_ORG ? stores.view?.items.find((s) => s.id === active) : undefined;
+  const paneSource: OrgPaneSource | null =
+    active === ANY_ORG
+      ? { kind: "any" }
+      : activeStore
+        ? {
+            kind: "store",
+            storeId: activeStore.id,
+            name: activeStore.name || "Unnamed store",
+            place: [activeStore.city, activeStore.state].filter(Boolean).join(", ") || undefined,
+            pinned: searchable(activeStore.id),
+            orgs: storeOrgs.byStore[activeStore.id],
+          }
+        : null;
 
   function pickOrg(org: OrgSearchItem, checked: boolean) {
     if (checked) setFound((prev) => ({ ...prev, [org.schoolId]: org }));
@@ -472,54 +512,41 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
       </section>
 
       <section aria-label="Stores and organizations" className={PANEL}>
-        <h3 className={PANEL_TITLE}>Where and for whom</h3>
-        <div className="flex flex-col gap-2">
-          <p className={LABEL}>Stores</p>
-          {stores.loading ? (
-            <Loader />
-          ) : storeItems.length === 0 ? (
-            <p className={HINT}>
-              No store takes part yet. Switch one on in{" "}
-              <Link href={routes.ui.sponsor.affiliateStores} className={HINT_LINK}>
-                Stores
-              </Link>
-              .
-            </p>
-          ) : (
-            <CheckList
-              idPrefix="offer-store"
-              items={storeItems}
-              value={form.sponsorLocationIds}
-              onChange={pickStores}
-              max={limits.locationsPerOfferMax}
-              error={errors.sponsorLocationIds}
-              below={(id) => {
-                const store = stores.view?.items.find((s) => s.id === id);
-                // A store switched off or deleted since says so on its own row.
-                if (!store?.isActive) return null;
-                return (
-                  <StoreOrgList
-                    storeId={id}
-                    pinned={searchable(id)}
-                    orgs={storeOrgs.byStore[id]}
-                    value={form.schoolIds}
-                    full={form.schoolIds.length >= limits.organizationsPerOfferMax}
-                    onPick={pickOrg}
-                    onRetry={() => storeOrgs.retry(id)}
-                    onMore={() => storeOrgs.loadMore(id)}
-                  />
-                );
-              }}
-            />
-          )}
+        <div>
+          <h3 className={PANEL_TITLE}>Where and for whom</h3>
+          <p className={cn(HINT, "mt-1")}>
+            Tick the stores the offer runs at. Click a store to see the organizations near it, and tick the ones whose
+            fans can use the offer.
+          </p>
         </div>
-        <OrgSearch
-          value={form.schoolIds}
+        <div className="grid gap-6 xl:grid-cols-[minmax(300px,2fr)_3fr]">
+          <StoreCards
+            items={storeItems}
+            loading={stores.loading}
+            value={form.sponsorLocationIds}
+            onChange={pickStores}
+            max={limits.locationsPerOfferMax}
+            error={errors.sponsorLocationIds}
+            active={active}
+            onActivate={setSource}
+            paneId="offer-org-pane"
+          />
+          <OrgPane
+            id="offer-org-pane"
+            source={paneSource}
+            value={form.schoolIds}
+            full={form.schoolIds.length >= limits.organizationsPerOfferMax}
+            onPick={pickOrg}
+            onRetry={storeOrgs.retry}
+            onMore={storeOrgs.loadMore}
+            onSearchAll={() => setSource(ANY_ORG)}
+          />
+        </div>
+        <PickedOrgs
+          chips={orgChips}
           max={limits.organizationsPerOfferMax}
-          chips={otherChips}
           hasNew={hasNewOrg}
           error={errors.schoolIds}
-          onPick={pickOrg}
           onRemove={(id) => set("schoolIds", form.schoolIds.filter((v) => v !== id))}
         />
         <p className={HINT}>Only fans who follow one of these organizations can use the offer. You can save a draft without them.</p>
