@@ -3,12 +3,7 @@ import { formatInstantDate } from "@/utils/helper";
 import Button from "@/components/common/button";
 import StatusBadge from "@/components/sponsor/affiliate-program/status-badge";
 import { SMALL_OUTLINE, SMALL_PRIMARY } from "@/components/sponsor/affiliate-program/styles";
-import {
-  MID_TONE,
-  SCHEME_ORDER,
-  TEST_PURCHASE_STEPS,
-  VERIFICATION_TONE,
-} from "@/components/sponsor/affiliate-program/stores/data";
+import { MID_TONE, SCHEME_ORDER, VERIFICATION_TONE } from "@/components/sponsor/affiliate-program/stores/data";
 import type { CardTracking, CardVerification } from "@/utils/types/affiliate-program";
 
 interface CardSetupProps {
@@ -20,7 +15,8 @@ interface CardSetupProps {
 
 // A switched-on store's card-linked setup, under its row (FANHUB_MERCHANT_CARD_LINKED_FRONTEND.md §4): where it is
 // (the badge the merchant acts on), its merchant IDs with the card networks' answer, its registration by address
-// (secondary), the button to add or edit the IDs, and the test purchase steps while it waits for one.
+// (secondary) and the button to add or edit the IDs. The test purchase steps (§4.4) are left out on purpose: the
+// badge already says to make one purchase, and the Stores intro says where the card is linked.
 export default function CardSetup({ verification, tracking, readOnly, onEdit }: CardSetupProps) {
   const { status, mids } = verification;
   const sorted = [...mids].sort((a, b) => SCHEME_ORDER.indexOf(a.scheme) - SCHEME_ORDER.indexOf(b.scheme));
@@ -66,14 +62,6 @@ export default function CardSetup({ verification, tracking, readOnly, onEdit }: 
             </li>
           ))}
         </ul>
-      )}
-
-      {status === "AWAITING_TEST_PURCHASE" && (
-        <ol className="flex flex-col gap-1 rounded-[10px] border border-[#5a3a12] bg-[#2a1d0c] px-4 py-3 text-sm text-[#ffd9b3] list-decimal list-inside">
-          {TEST_PURCHASE_STEPS.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
       )}
     </div>
   );
