@@ -48,8 +48,8 @@ export default function PurchaseRow({ purchase }: { purchase: CardPurchase }) {
         />
         {purchase.skipReasonLabel && <span className={SUB}>{purchase.skipReasonLabel}</span>}
         {purchase.skipReason && ORGANIZATION_SKIPS.has(purchase.skipReason) && (
-          <Link href={routes.ui.sponsor.affiliateOrganizations} className={GO_LINK}>
-            Go to Organizations
+          <Link href={routes.ui.sponsor.affiliateOffers} className={GO_LINK}>
+            Go to Offers
           </Link>
         )}
       </span>

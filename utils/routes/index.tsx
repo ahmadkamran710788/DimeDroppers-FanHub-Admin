@@ -118,7 +118,6 @@ export const routes = {
       affiliateOffer: (offerId: string) => `/sponsor/affiliate-program/offers/${offerId}`,
       // Card purchases replaced Receipts on 9 Dec 2026; /receipts redirects here (next.config.ts).
       affiliateCardPurchases: "/sponsor/affiliate-program/card-purchases",
-      affiliateOrganizations: "/sponsor/affiliate-program/organizations",
       affiliateStores: "/sponsor/affiliate-program/stores",
       affiliateStatements: "/sponsor/affiliate-program/statements",
       affiliateStatement: (statementId: string) => `/sponsor/affiliate-program/statements/${statementId}`,
@@ -495,14 +494,11 @@ export const routes = {
     // PUT { visa?, mastercard?, amex? } a store's merchant IDs from its card processor; null removes one
     // (FANHUB_MERCHANT_CARD_LINKED_FRONTEND.md §4.3). Answers the store.
     merchantLocationMids: (sponsorLocationId: string) => `fanhub/merchant-program/locations/${sponsorLocationId}/mids`,
-    // Organizations (FANHUB_MERCHANT_SCHOOLS_FRONTEND.md §2): GET the filter choices; search every organization
-    // (?search&organizationType&brandLocationIds|location|lat&lng&radiusMiles&sports&genders&sort&page&limit);
-    // GET my links (?status&search) or POST { schoolId } to add one at once, POST { reason? } to end one.
-    merchantOrganizationFilters: "fanhub/merchant-program/organizations/filters",
+    // Organizations (FANHUB_MERCHANT_SCHOOLS_FRONTEND.md §2): search every organization for the offer form
+    // (?search&brandLocationIds&sort&page&limit); GET my links (?status) for the Overview's count. Organizations are
+    // picked on offers only, so the filter choices and removing a link aren't used.
     merchantOrganizations: "fanhub/merchant-program/organizations",
     merchantAssociations: "fanhub/merchant-program/associations",
-    merchantAssociationRemove: (associationId: string) =>
-      `fanhub/merchant-program/associations/${associationId}/remove`,
     // Offers (FANHUB_MERCHANT_OFFERS_FRONTEND.md): GET the form's choices; GET the list (?status&search) or POST one.
     merchantOfferOptions: "fanhub/merchant-program/offers/options",
     merchantOffers: "fanhub/merchant-program/offers",
