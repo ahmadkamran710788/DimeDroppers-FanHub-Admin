@@ -21,6 +21,12 @@ const nextConfig: NextConfig = {
         destination: "/sponsor/affiliate-program/card-purchases",
         permanent: false,
       },
+      // The Organizations tab was removed: organizations are picked on each offer.
+      {
+        source: "/sponsor/affiliate-program/organizations",
+        destination: "/sponsor/affiliate-program/offers",
+        permanent: false,
+      },
     ];
   },
   async headers() {

@@ -20,7 +20,6 @@ export const TABS = [
   { label: "Overview", href: routes.ui.sponsor.affiliateProgram },
   { label: "Offers", href: routes.ui.sponsor.affiliateOffers },
   { label: "Card purchases", href: routes.ui.sponsor.affiliateCardPurchases },
-  { label: "Organizations", href: routes.ui.sponsor.affiliateOrganizations },
   { label: "Stores", href: routes.ui.sponsor.affiliateStores },
   { label: "Statements", href: routes.ui.sponsor.affiliateStatements },
   { label: "Billing", href: routes.ui.sponsor.affiliateBilling },

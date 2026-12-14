@@ -2,7 +2,6 @@
 // docs/endpoints/FANHUB_MERCHANT_*_FRONTEND.md, named as in those docs. Money is integer cents, percentages are
 // basis points (1% = 100), dates are ISO strings.
 import type { LegalSection } from "@/utils/types/sponsor-profile";
-import type { FilterOption } from "@/utils/types/sponsor-packages";
 
 export interface Pagination {
   page: number;
@@ -208,17 +207,6 @@ export interface OrgSummary {
 
 export interface MerchantOrganizationRow extends AssociationBase {
   organization: OrgSummary;
-}
-
-// GET /organizations/filters: the choices for Find Organizations.
-export interface MerchantOrgFilters {
-  sorts: FilterOption[];
-  radiusOptions: number[];
-  radiusDefaultMiles: number;
-  radiusMaxMiles: number;
-  sports: FilterOption[];
-  genders: FilterOption[];
-  organizationTypes: FilterOption[];
 }
 
 // One of the merchant's stores within the radius of an organization.
