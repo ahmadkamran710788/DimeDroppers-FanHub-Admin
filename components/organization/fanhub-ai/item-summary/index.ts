@@ -202,6 +202,17 @@ export interface RequestSummary {
   status: string | null;
   // The backend's say on whether Accept / Reject apply; null on older replies (then the status decides).
   canAnswer: boolean | null;
+  // What it can still be turned into: both while waiting; an answered request (FANHUB_AI_PANEL_FIXES_12_DEC.md §1)
+  // only the other one, as accepting an accepted request is refused.
+  decisions: RequestDecision[];
+}
+
+export type RequestDecision = "accept" | "reject";
+
+function decisionsOf(status: string): RequestDecision[] {
+  if (/accept|approv/i.test(status)) return ["reject"];
+  if (/reject|declin/i.test(status)) return ["accept"];
+  return ["accept", "reject"];
 }
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
@@ -237,6 +248,7 @@ export function summarizeRequest(item: Item, cardZone: string | null = null): Re
     extra: [side ? `${fieldLabel(side.toLowerCase())} side` : "", text(item.team)].filter(Boolean),
     status: text(item.status) || null,
     canAnswer: typeof item.canAnswer === "boolean" ? item.canAnswer : null,
+    decisions: decisionsOf(text(item.status)),
   };
 }
 

@@ -18,10 +18,16 @@ const TONE_STYLE: Record<Tone, string> = {
   neutral: "bg-white/10 text-white/70 border-white/15",
 };
 
-export const statusTone = (status: string): Tone => TONE_WORDS.find(([, words]) => words.test(status))?.[0] ?? "neutral";
+// A change ("Rejected → Accepted") reads as the status it becomes.
+export const statusTone = (status: string): Tone => {
+  const now = status.split("→").pop() ?? status;
+  return TONE_WORDS.find(([, words]) => words.test(now))?.[0] ?? "neutral";
+};
 
-// "IN_PROGRESS" → "In progress".
+// A code ("IN_PROGRESS", "final") → "In progress", "Final". Text the backend wrote for people, in mixed case
+// ("Rejected → Accepted", "Active · end date passed"), shows as sent.
 const readable = (status: string) => {
+  if (/[a-z]/.test(status) && /[A-Z]/.test(status)) return status;
   const words = status.replace(/[_-]+/g, " ").trim().toLowerCase();
   return words ? words[0].toUpperCase() + words.slice(1) : status;
 };

@@ -84,7 +84,9 @@ export default function ListCard({ data, onAsk, picks, hideEmpty = false }: List
     const id = requestRows[index]?.id;
     return id && picks ? (picks.options[`pick-${id}`] ?? null) : null;
   };
-  const pickable = onAsk && picks ? requestRows.flatMap((_, i) => (answerable(i) && optionOf(i) ? [optionOf(i)!.id] : [])) : [];
+  // Only waiting requests are ticked: "Accept (2)" / "Reject (2)" never turn an answered one over.
+  const tickable = (index: number) => answerable(index) && requestRows[index].decisions.length > 1;
+  const pickable = onAsk && picks ? requestRows.flatMap((_, i) => (tickable(i) && optionOf(i) ? [optionOf(i)!.id] : [])) : [];
   const ticks = usePicks(pickable);
 
   if (items.length === 0) {
@@ -162,7 +164,7 @@ export default function ListCard({ data, onAsk, picks, hideEmpty = false }: List
               <RequestRow
                 key={typeof item.id === "string" ? item.id : index}
                 request={requestRows[index]}
-                pick={canAnswer && option ? { checked: ticks.isPicked(option.id), onToggle: () => ticks.toggle(option.id) } : null}
+                pick={canAnswer && tickable(index) && option ? { checked: ticks.isPicked(option.id), onToggle: () => ticks.toggle(option.id) } : null}
                 onAnswer={canAnswer ? (decision) => answer(index, decision) : null}
               />
             );

@@ -4,7 +4,7 @@ import { CalendarClock, ClipboardList, Image as ImageIcon, Users, Video } from "
 import Button from "@/components/common/button";
 import Checkbox from "@/components/common/checkbox";
 import TeamAvatar from "@/components/common/team-avatar";
-import type { RequestSummary } from "@/components/organization/fanhub-ai/item-summary";
+import type { RequestDecision, RequestSummary } from "@/components/organization/fanhub-ai/item-summary";
 import StatusChip from "@/components/organization/fanhub-ai/status-chip";
 import { cn } from "@/utils/cn";
 
@@ -23,13 +23,15 @@ interface RequestRowProps {
   // Set when it can be ticked to answer with others.
   pick?: { checked: boolean; onToggle: () => void } | null;
   // Set when Accept / Reject apply (the newest reply, a request the backend says can be answered).
-  onAnswer?: ((decision: "accept" | "reject") => void) | null;
+  onAnswer?: ((decision: RequestDecision) => void) | null;
 }
 
 // One request, of any requests list: who (photo or initials), what for, the game and when it was asked, then
-// Accept / Reject while it can be answered, or its status once it can't.
+// Accept / Reject while it waits; once answered, its status and the button that turns it over until the game is
+// live; only its status once it can't change.
 export default function RequestRow({ request, pick, onAnswer }: RequestRowProps) {
   const meta = [request.requested, ...request.extra].filter(Boolean).join(" · ");
+  const waiting = request.decisions.length > 1;
 
   return (
     <li className="w-full flex flex-col sm:flex-row sm:items-center gap-3 rounded-[12px] border border-white/10 bg-white/[0.04] p-3.5">
@@ -67,9 +69,14 @@ export default function RequestRow({ request, pick, onAnswer }: RequestRowProps)
         </span>
       </span>
       {onAnswer ? (
-        <span className={cn("shrink-0 flex gap-2", pick ? "pl-[84px] sm:pl-0" : "pl-12 sm:pl-0")}>
-          <Button variant="cta" size="sm" label="Accept" onClick={() => onAnswer("accept")} className="h-9 px-5 text-sm" />
-          <Button size="sm" variant="outline" label="Reject" onClick={() => onAnswer("reject")} className="h-9 px-5 text-sm" />
+        <span className={cn("shrink-0 flex items-center gap-2", pick ? "pl-[84px] sm:pl-0" : "pl-12 sm:pl-0")}>
+          {!waiting && request.status && <StatusChip status={request.status} />}
+          {request.decisions.includes("accept") && (
+            <Button variant="cta" size="sm" label="Accept" onClick={() => onAnswer("accept")} className="h-9 px-5 text-sm" />
+          )}
+          {request.decisions.includes("reject") && (
+            <Button size="sm" variant="outline" label="Reject" onClick={() => onAnswer("reject")} className="h-9 px-5 text-sm" />
+          )}
         </span>
       ) : (
         request.status && (
