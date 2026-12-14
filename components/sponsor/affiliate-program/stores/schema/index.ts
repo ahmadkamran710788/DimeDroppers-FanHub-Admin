@@ -3,7 +3,7 @@ import * as yup from "yup";
 // A store's merchant IDs, checked as the server checks them (FANHUB_MERCHANT_CARD_LINKED_FRONTEND.md §4.3), with
 // its messages. Every scheme is optional; one left empty is not sent (or removed when it was saved before).
 
-const DIGITS_6_8 = /^\d{6,8}$/;
+const DIGITS_6_12 = /^\d{6,12}$/;
 const DIGITS_8_10 = /^\d{8,10}$/;
 const DIGITS_10 = /^\d{10}$/;
 const ALNUM_20 = /^[A-Za-z0-9]{1,20}$/;
@@ -14,7 +14,7 @@ const fits = (pattern: RegExp) => (value: string | undefined) => !filled(value) 
 export const midsSchema = yup.object({
   visaVmid: yup
     .string()
-    .test("format", "A Visa merchant ID (VMID) has 6 to 8 digits", fits(DIGITS_6_8))
+    .test("format", "A Visa merchant ID (VMID) has 6 to 12 digits", fits(DIGITS_6_12))
     .test("needed", "Enter the Visa merchant ID (VMID) for this store ID", function (vmid) {
       return filled(vmid) || !filled(this.parent.visaStoreId);
     }),
