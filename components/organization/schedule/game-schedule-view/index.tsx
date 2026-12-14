@@ -28,7 +28,19 @@ const dash = (v: string | number | null | undefined) =>
 
 function StatusBadge({ status }: { status: string }) {
   const s = status.toLowerCase();
-  const color = s === "cancelled" ? "bg-red-400" : s === "tentative" ? "bg-yellow-400" : "bg-green-400";
+  // The same colours as the school's schedule rows (live pink, final grey).
+  const color =
+    s === "cancelled"
+      ? "bg-red-400"
+      : s === "postponed"
+        ? "bg-orange-300"
+        : s === "live"
+          ? "bg-pink-400"
+          : s === "final"
+            ? "bg-slate-300"
+            : s === "tentative"
+              ? "bg-yellow-400"
+              : "bg-green-400";
   return <StatusPill label={status} color={color} className="h-5 px-2" textClassName="text-[11px] capitalize" />;
 }
 

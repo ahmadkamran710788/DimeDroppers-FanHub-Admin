@@ -113,7 +113,21 @@ const toTournamentGame = (g: TournamentScheduleGame, orgLogo: string): MediaGame
 // `teamNames`: a school game also carries its two teams' names (`teamNames`, from GET /schedules/games).
 // `pageSize`: read the games that many at a time; `loadMore` asks for the next page while `hasMore`. Without
 // it, one page of up to 100 games is read.
-export function useOrgGames({ teamNames = false, pageSize = GAMES_LIMIT }: { teamNames?: boolean; pageSize?: number } = {}) {
+// `view` (school): every game newest first; "upcoming" from today on, soonest first (so today's live game is on
+// the first page, not after every later game); "past" up to today, newest first.
+export type GamesView = "all" | "upcoming" | "past";
+
+const VIEW_PARAMS: Record<GamesView, (today: string) => Record<string, string>> = {
+  all: () => ({ sortOrder: "desc" }),
+  upcoming: (today) => ({ from: today, sortOrder: "asc" }),
+  past: (today) => ({ to: today, sortOrder: "desc" }),
+};
+
+export function useOrgGames({
+  teamNames = false,
+  pageSize = GAMES_LIMIT,
+  view = "all",
+}: { teamNames?: boolean; pageSize?: number; view?: GamesView } = {}) {
   const { org, isLoading: authLoading } = useAuth();
   const orgKind = orgKindOf(org);
   const isSchool = orgKind === "school";
@@ -128,7 +142,7 @@ export function useOrgGames({ teamNames = false, pageSize = GAMES_LIMIT }: { tea
   const schoolLogo = savedSchool?.logoUrl;
 
   // The pages read so far for one list (the school's, or one event's), and how many pages are wanted.
-  const schoolKey = `school:${schoolName}:${schoolLogo ?? ""}`;
+  const schoolKey = `school:${view}:${schoolName}:${schoolLogo ?? ""}`;
   const eventKey = `event:${eventId}:${schoolLogo ?? ""}`;
   const listKey = isSchool ? schoolKey : eventKey;
   const [schoolPages, setSchoolPages] = useState<Paged | null>(null);
@@ -144,7 +158,8 @@ export function useOrgGames({ teamNames = false, pageSize = GAMES_LIMIT }: { tea
     apiCall<ScheduleListResponse>({
       endpoint: routes.api.listSchedules,
       method: "GET",
-      data: { page: schoolHave + 1, limit: pageSize, sortOrder: "desc" },
+      // The same "today" as the Schedule page's Upcoming / Past.
+      data: { page: schoolHave + 1, limit: pageSize, ...VIEW_PARAMS[view](new Date().toISOString().slice(0, 10)) },
     }).then((result) => {
       if (cancelled) return;
       const now = Date.now();
@@ -159,7 +174,7 @@ export function useOrgGames({ teamNames = false, pageSize = GAMES_LIMIT }: { tea
     return () => {
       cancelled = true;
     };
-  }, [isSchool, schoolLoading, schoolKey, schoolName, schoolLogo, schoolHave, wantedPages, pageSize]);
+  }, [isSchool, schoolLoading, schoolKey, schoolName, schoolLogo, schoolHave, wantedPages, pageSize, view]);
 
   // Team names of the school's games by schedule id, read from GET /schedules/games (GET /schedules has none).
   // A side without a teamName (often the opponent) keeps its school name.

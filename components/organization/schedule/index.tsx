@@ -170,6 +170,18 @@ function StatCard({ label, subtitle, value, color }: { label: string; subtitle: 
   );
 }
 
+// The row's status chip. Once scorekeeping starts a game it is live, then final: `matchStatus` says so, and
+// `status` too since the backend's 12 Dec change (FANHUB_AI_PANEL_FIXES_12_DEC.md §2). A cancelled or
+// postponed game stays so.
+function gameStatus(game: ScheduleItem): { statusColor: string; statusText: string } {
+  if (game.status === "cancelled") return { statusColor: "bg-red-400", statusText: "Cancelled" };
+  if (game.status === "postponed") return { statusColor: "bg-orange-300", statusText: "Postponed" };
+  if (game.status === "live" || game.matchStatus === "live") return { statusColor: "bg-pink-400", statusText: "Live" };
+  if (game.status === "final" || game.matchStatus === "final") return { statusColor: "bg-slate-300", statusText: "Final" };
+  if (game.status === "tentative") return { statusColor: "bg-yellow-400", statusText: "Tentative" };
+  return { statusColor: "bg-green-400", statusText: "Scheduled" };
+}
+
 interface GameRowProps {
   game: ScheduleItem;
   onEdit: (g: ScheduleItem) => void;
@@ -183,8 +195,7 @@ function GameRow({ game, onEdit, onDelete }: GameRowProps) {
   const { savedSchool } = useSetup();
   const opponentLogo = game.opponentLogoUrl || savedSchool?.logoUrl;
 
-  const statusColor = game.status === "cancelled" ? "bg-red-400" : game.status === "tentative" ? "bg-yellow-400" : "bg-green-400";
-  const statusText = game.status === "cancelled" ? "Cancelled" : game.status === "tentative" ? "Tentative" : "Scheduled";
+  const { statusColor, statusText } = gameStatus(game);
   const [expanded, setExpanded] = useState(false);
 
   return (
