@@ -119,7 +119,8 @@ export default function AffiliateStores() {
           <p className="mt-1 text-[15px] text-[#bdbdbd]">
             {counts ? `${counts.active} of ${counts.total} stores take part. ` : ""}
             Only stores that take part can be on an offer. Add each one&apos;s merchant IDs from your card processor,
-            then make one test purchase with a linked card to verify it.
+            then verify it with one purchase there, any amount, on a card linked in the Fan Hub app (Profile → Linked
+            cards). It shows Verified a few minutes later.
           </p>
           <p className={cn(HINT, "mt-1")}>
             Add or edit stores on your{" "}

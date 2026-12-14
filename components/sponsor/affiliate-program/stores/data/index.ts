@@ -19,13 +19,6 @@ export const SCHEME_ORDER: CardScheme[] = ["VISA", "MASTERCARD", "AMEX"];
 export const MID_HELP =
   "Your merchant IDs (MIDs) come from your card processor, not from Dime. Find them on your monthly processing statement or in your processor's dashboard (Square, Clover, Toast, Stripe, your bank…). Each store usually has its own. If you are not sure, ask your processor for the Visa Merchant ID (VMID), the Mastercard Merchant ID and Location ID, and the American Express SE number for each location. You only need the schemes you accept.";
 
-// The test purchase that verifies a store (§4.4), shown while it waits for one.
-export const TEST_PURCHASE_STEPS = [
-  "In the Fan Hub app, link a Visa, Mastercard or American Express card (Profile → Linked cards).",
-  "Buy anything at this store with that card, any amount.",
-  "This store shows Verified within a few minutes of the payment. If it does not after a day, check the merchant IDs with your processor.",
-];
-
 // The merchant ID form as typed. "" = not set.
 export interface MidsFormState {
   visaVmid: string;
