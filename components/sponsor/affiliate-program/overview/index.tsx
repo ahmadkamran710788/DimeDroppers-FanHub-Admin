@@ -5,7 +5,6 @@ import { routes } from "@/utils/routes";
 import StatCard, { type Stat } from "@/components/common/stat-card";
 import { formatCents, sponsorRequest } from "@/components/sponsor/sponsor-api";
 import { useAffiliateProgram } from "@/context/affiliate-program";
-import HowItWorks from "@/components/sponsor/affiliate-program/how-it-works";
 import BusinessDetails from "@/components/sponsor/affiliate-program/overview/business-details";
 import SetupChecklist from "@/components/sponsor/affiliate-program/overview/setup-checklist";
 import { useAffiliateGet } from "@/components/sponsor/affiliate-program/use-affiliate-get";
@@ -26,12 +25,13 @@ interface Numbers {
   cardPurchases?: number;
 }
 
-// Overview tab: the setup checklist until it's done, how it works, the program's numbers, and the business details
-// with the agreement. The balance and automatic payment come from the program context's billing (shared with the
-// notice above the tabs).
+// Overview tab: the setup checklist (for every merchant, done or not), the program's numbers, and the business
+// details with the agreement. The balance and automatic payment come from the program context's billing (shared
+// with the notice above the tabs).
 export default function AffiliateOverview() {
-  const { overview, billing } = useAffiliateProgram();
-  const [numbers, setNumbers] = useState<Numbers>({});
+  const { overview, billing, billingLoading } = useAffiliateProgram();
+  // null until the counts have loaded (each one stays undefined when its request failed).
+  const [numbers, setNumbers] = useState<Numbers | null>(null);
   // The stores that take part, for the checklist's merchant ID and test purchase steps.
   const activeStores = useAffiliateGet<MerchantLocationList>(routes.api.merchantLocations, {
     status: "active",
@@ -78,19 +78,19 @@ export default function AffiliateOverview() {
     },
     {
       label: "Organizations",
-      value: known(numbers.activeOrganizations),
+      value: known(numbers?.activeOrganizations),
       tint: STAT_TINTS[1],
       caption: "active links",
     },
     {
       label: "Live offers",
-      value: known(numbers.liveOffers),
+      value: known(numbers?.liveOffers),
       tint: STAT_TINTS[2],
       caption: "fans can use them now",
     },
     {
       label: "Card purchases",
-      value: known(numbers.cardPurchases),
+      value: known(numbers?.cardPurchases),
       tint: STAT_TINTS[3],
       caption: "made with linked cards at your stores",
     },
@@ -108,9 +108,9 @@ export default function AffiliateOverview() {
         overview={overview}
         billing={billing}
         activeStores={activeStores.view?.items}
-        liveOffers={numbers.liveOffers}
+        liveOffers={numbers?.liveOffers}
+        loading={billingLoading || activeStores.loading || numbers === null}
       />
-      <HowItWorks />
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-5">
         {stats.map((stat) => (
           <StatCard key={stat.label} {...stat} />

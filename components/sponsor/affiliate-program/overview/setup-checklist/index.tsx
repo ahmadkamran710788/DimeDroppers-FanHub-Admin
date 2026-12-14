@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Circle, CircleCheck, CircleDashed } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { routes } from "@/utils/routes";
+import Loader from "@/components/common/loader";
 import { HINT_LINK } from "@/components/sponsor/styles";
 import { PANEL, PANEL_TITLE } from "@/components/sponsor/affiliate-program/styles";
 import type { MerchantBilling, MerchantLocation, MerchantOverview } from "@/utils/types/affiliate-program";
@@ -13,6 +14,8 @@ interface SetupChecklistProps {
   // The stores that take part (first 100), or undefined until loaded.
   activeStores: MerchantLocation[] | undefined;
   liveOffers: number | undefined;
+  // The billing, the stores or the offer counts are still loading: no step is shown until they're all in.
+  loading: boolean;
 }
 
 // done: true / false, or null while it isn't known (not loaded, or a backend without the card-linked fields).
@@ -25,8 +28,9 @@ interface Step {
 
 // The merchant's setup in order (FANHUB_MERCHANT_CARD_LINKED_FRONTEND.md §3): the agreement and automatic payment
 // from the overview and billing, the stores, their merchant IDs and test purchase from the stores that take part,
-// and a live offer. Shown on the Overview until every step is done.
-export default function SetupChecklist({ overview, billing, activeStores, liveOffers }: SetupChecklistProps) {
+// and a live offer. Shown on the Overview for every merchant, done or not; it waits for everything to load, so a
+// step never shows as unknown and then flips.
+export default function SetupChecklist({ overview, billing, activeStores, liveOffers, loading }: SetupChecklistProps) {
   const { agreement, locationCounts } = overview;
   const autopay = billing?.autopay;
   const verifications = activeStores?.map((s) => s.merchant?.cardVerification);
@@ -83,44 +87,50 @@ export default function SetupChecklist({ overview, billing, activeStores, liveOf
   ];
 
   const doneCount = steps.filter((s) => s.done).length;
-  if (doneCount === steps.length) return null;
+  const allDone = doneCount === steps.length;
 
   return (
-    <section aria-label="Get set up" className={PANEL}>
+    <section aria-label="Get set up" aria-busy={loading} className={PANEL}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className={PANEL_TITLE}>Get set up</h3>
-        <span className="text-[15px] text-[#bdbdbd]">
-          {doneCount} of {steps.length} done
-        </span>
+        {!loading && (
+          <span className={cn("text-[15px]", allDone ? "font-semibold text-[#a3e3a5]" : "text-[#bdbdbd]")}>
+            {allDone ? `All ${steps.length} done` : `${doneCount} of ${steps.length} done`}
+          </span>
+        )}
       </div>
-      <ol className="flex flex-col gap-2">
-        {steps.map((step) => {
-          const Icon = step.done ? CircleCheck : step.done === null ? CircleDashed : Circle;
-          return (
-            <li
-              key={step.title}
-              className="flex items-start gap-3 rounded-[12px] border border-[#262626] bg-[#0b0b0b] px-4 py-3"
-            >
-              <Icon
-                aria-hidden
-                className={cn("size-5 shrink-0 mt-0.5", step.done ? "text-[#a3e3a5]" : "text-[#6b6b6b]")}
-              />
-              <div className="flex-1 min-w-0">
-                <p className={cn("text-[15px] font-semibold", step.done && "text-[#bdbdbd]")}>
-                  <span className="sr-only">{step.done ? "Done: " : "To do: "}</span>
-                  {step.title}
-                </p>
-                <p className="text-sm text-[#a8a8a8]">{step.detail}</p>
-              </div>
-              {!step.done && step.link && (
-                <Link href={step.link.href} className={cn(HINT_LINK, "text-sm shrink-0 mt-0.5")}>
-                  {step.link.label}
-                </Link>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+      {loading ? (
+        <Loader size="sm" className="justify-start py-2" />
+      ) : (
+        <ol className="flex flex-col gap-2">
+          {steps.map((step) => {
+            const Icon = step.done ? CircleCheck : step.done === null ? CircleDashed : Circle;
+            return (
+              <li
+                key={step.title}
+                className="flex items-start gap-3 rounded-[12px] border border-[#262626] bg-[#0b0b0b] px-4 py-3"
+              >
+                <Icon
+                  aria-hidden
+                  className={cn("size-5 shrink-0 mt-0.5", step.done ? "text-[#a3e3a5]" : "text-[#6b6b6b]")}
+                />
+                <div className="flex-1 min-w-0">
+                  <p className={cn("text-[15px] font-semibold", step.done && "text-[#bdbdbd]")}>
+                    <span className="sr-only">{step.done ? "Done: " : "To do: "}</span>
+                    {step.title}
+                  </p>
+                  <p className="text-sm text-[#a8a8a8]">{step.detail}</p>
+                </div>
+                {!step.done && step.link && (
+                  <Link href={step.link.href} className={cn(HINT_LINK, "text-sm shrink-0 mt-0.5")}>
+                    {step.link.label}
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
     </section>
   );
 }
