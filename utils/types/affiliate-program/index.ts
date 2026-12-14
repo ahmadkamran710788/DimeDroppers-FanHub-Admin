@@ -385,7 +385,9 @@ export interface OfferForm {
 
 // ── Card purchases (FANHUB_MERCHANT_CARD_LINKED_FRONTEND.md §6), in place of QR codes and receipts ──
 
-// NEEDS_SCHOOL is no longer produced, but older rows may still carry it.
+// NEEDS_SCHOOL (since 11 Dec 2026): the fan follows two or more organizations on the offer and is choosing one in the
+// app. Nothing is charged yet; it becomes CREDITED (or SKIPPED) within 7 days, and offer and organization are null
+// until then. Shown like PENDING; the status filter doesn't take it, so it only shows under All.
 export type CardPurchaseStatus = "PENDING" | "CLEARED" | "NEEDS_SCHOOL" | "CREDITED" | "SKIPPED" | "REFUNDED";
 export type CashbackStatus = "HELD" | "CHARGING" | "SENT";
 export type CashbackHoldReason =

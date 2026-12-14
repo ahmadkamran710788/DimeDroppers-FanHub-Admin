@@ -101,7 +101,7 @@ export default function MidsDialog({ store, onClose, onSaved }: MidsDialogProps)
               name="mid-visa-vmid"
               value={form.visaVmid}
               onChange={onText("visaVmid")}
-              placeholder="6 to 8 digits"
+              placeholder="6 to 12 digits"
               inputMode="numeric"
               error={errors.visaVmid}
               {...field}
