@@ -48,8 +48,17 @@ const CONFIRM: Record<
   },
 };
 
+// A picked end date is saved as the end of that day in UTC ("2026-11-10T23:59:59Z"): it shows as picked, as the
+// form reads it (in the viewer's zone it would turn into the next day east of UTC: Nov 11 in Karachi). A game-day
+// drive ends at a real time, which shows in the viewer's zone as before.
+const PICKED_DAY = /T23:59:59(\.0+)?Z$/;
 const formatEndDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  new Date(iso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    ...(PICKED_DAY.test(iso) && { timeZone: "UTC" }),
+  });
 
 const isPastEndDate = (c: Campaign) => new Date(c.endDate).getTime() <= Date.now();
 
