@@ -27,8 +27,8 @@ interface Step {
 }
 
 // The merchant's setup in order (FANHUB_MERCHANT_CARD_LINKED_FRONTEND.md §3): the agreement and automatic payment
-// from the overview and billing, the stores, their merchant IDs and test purchase from the stores that take part,
-// and a live offer. Shown on the Overview for every merchant, done or not; it waits for everything to load, so a
+// from the overview and billing, the stores and their merchant IDs from the stores that take part, and a live
+// offer. No test purchase step: since 15 Dec 2026 a store is verified once its merchant IDs are accepted. Shown on the Overview for every merchant, done or not; it waits for everything to load, so a
 // step never shows as unknown and then flips.
 export default function SetupChecklist({ overview, billing, activeStores, liveOffers, loading }: SetupChecklistProps) {
   const { agreement, locationCounts } = overview;
@@ -36,9 +36,14 @@ export default function SetupChecklist({ overview, billing, activeStores, liveOf
   const verifications = activeStores?.map((s) => s.merchant?.cardVerification);
   const known = verifications && verifications.every(Boolean) ? verifications.map((v) => v!.status) : null;
   const active = locationCounts.active;
-  const withMids = known?.filter((s) => s !== "NO_MIDS" && s !== "MID_REJECTED").length ?? 0;
-  const rejected = known?.filter((s) => s === "MID_REJECTED").length ?? 0;
-  const verified = known?.filter((s) => s === "VERIFIED").length ?? 0;
+  const count = (status: string) => known?.filter((s) => s === status).length ?? 0;
+  const verified = count("VERIFIED");
+  // What still stands between the stores and "verified", e.g. "1 being checked · 1 needs merchant IDs".
+  const waiting = [
+    count("MIDS_PENDING") && `${count("MIDS_PENDING")} being checked`,
+    count("NO_MIDS") && `${count("NO_MIDS")} ${count("NO_MIDS") === 1 ? "needs" : "need"} merchant IDs`,
+    count("MID_REJECTED") && `${count("MID_REJECTED")} not accepted, check and save again`,
+  ].filter(Boolean);
   const storesLink = { href: routes.ui.sponsor.affiliateStores, label: "Go to Stores" };
 
   const steps: Step[] = [
@@ -61,21 +66,17 @@ export default function SetupChecklist({ overview, billing, activeStores, liveOf
       detail: `${active} of ${locationCounts.total} ${locationCounts.total === 1 ? "store takes" : "stores take"} part`,
       link: active > 0 ? undefined : storesLink,
     },
+    // Done only once every store taking part is verified: a store is verified by itself when the card network
+    // accepts its merchant IDs, so saved IDs that are still being checked don't count yet.
     {
       title: "Add each store's merchant IDs",
-      done: active === 0 ? false : known ? withMids === known.length : null,
+      done: active === 0 ? false : known ? verified === known.length : null,
       detail:
         active === 0
           ? "Switch a store on first"
           : known
-            ? `${withMids} of ${known.length} stores${rejected ? ` · ${rejected} not accepted, check and save again` : ""}`
+            ? [`${verified} of ${known.length} verified`, ...waiting].join(" · ")
             : "—",
-      link: storesLink,
-    },
-    {
-      title: "Make one test purchase at each store",
-      done: active === 0 ? false : known ? verified === known.length : null,
-      detail: active === 0 ? "Switch a store on first" : known ? `${verified} of ${known.length} verified` : "—",
       link: storesLink,
     },
     {

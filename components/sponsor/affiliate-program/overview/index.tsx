@@ -32,7 +32,7 @@ export default function AffiliateOverview() {
   const { overview, billing, billingLoading } = useAffiliateProgram();
   // null until the counts have loaded (each one stays undefined when its request failed).
   const [numbers, setNumbers] = useState<Numbers | null>(null);
-  // The stores that take part, for the checklist's merchant ID and test purchase steps.
+  // The stores that take part, for the checklist's merchant ID step.
   const activeStores = useAffiliateGet<MerchantLocationList>(routes.api.merchantLocations, {
     status: "active",
     page: 1,
