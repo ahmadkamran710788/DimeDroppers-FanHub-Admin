@@ -35,8 +35,10 @@ async function getView<T>(endpoint: string): Promise<{ view?: T; message?: strin
   }
 }
 
+// An event's dates are days, not times: shown as written (UTC), as on the Schedule, so they don't move a day
+// with the viewer's zone.
 const fmtDate = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : null;
+  iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : null;
 
 // The event's totals (paid donations, every campaign status).
 const statCards = (s: OrgEventDonations["summary"] | null): Stat[] => [

@@ -13,6 +13,7 @@ import RowActionsMenu from "@/components/common/row-actions-menu";
 import SearchInput from "@/components/common/search-input";
 import StatusPill from "@/components/common/status-pill";
 import CampaignsTable from "@/components/organization/fundraising/campaigns-table";
+import { campaignStatusLabel } from "@/components/organization/fundraising/campaign-status";
 import type { Campaign } from "@/utils/types/campaign";
 import { cn } from "@/utils/cn";
 import { routes } from "@/utils/routes";
@@ -98,9 +99,16 @@ export default function TeamsTable({
     {
       header: "Status",
       cls: "w-24 shrink-0 py-5",
-      cell: (t) => (
-        <StatusPill label={t.status} color={t.status === "Active" ? "bg-success" : "bg-white/30"} />
-      ),
+      // On Fundraising a team is Active while one of its campaigns is (as on the tournament's teams);
+      // the Teams page shows the team's own status.
+      cell: (t) => {
+        const status = campaignsByTeam
+          ? (campaignsByTeam[t.id] ?? []).some((c) => campaignStatusLabel(c) === "Active")
+            ? "Active"
+            : "Inactive"
+          : t.status;
+        return <StatusPill label={status} color={status === "Active" ? "bg-success" : "bg-white/30"} />;
+      },
     },
     ...(campaignsByTeam
       ? [
