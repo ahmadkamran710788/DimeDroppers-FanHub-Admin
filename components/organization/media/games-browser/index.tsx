@@ -10,7 +10,7 @@ import GameCard from "@/components/organization/media/game-card";
 import GameHero from "@/components/organization/media/game-hero";
 
 const LIST_TABS = ["All Games", "Live & Upcoming", "Past Games"] as const;
-type ListTab = (typeof LIST_TABS)[number];
+export type ListTab = (typeof LIST_TABS)[number];
 
 interface GamesBrowserProps<T extends string> {
   title: string;
@@ -28,6 +28,9 @@ interface GamesBrowserProps<T extends string> {
   // A "Load more" button under the list while there are more games to read.
   // `pageSize`: a tab with fewer games than this reads on by itself.
   loadMore?: { hasMore: boolean; loading: boolean; onLoad: () => void; pageSize?: number };
+  // The list tab, when the page reads each tab's games itself (Media: upcoming games from today on).
+  listTab?: ListTab;
+  onListTabChange?: (tab: ListTab) => void;
 }
 
 // Games list on the left; the selected game's score hero and tabbed content on the right.
@@ -42,18 +45,27 @@ export default function GamesBrowser<T extends string>({
   headerAction,
   emptyText = "No games here yet.",
   loadMore,
+  listTab: controlledTab,
+  onListTabChange,
 }: GamesBrowserProps<T>) {
-  const [listTab, setListTab] = useState<ListTab>("All Games");
+  const [ownTab, setOwnTab] = useState<ListTab>("All Games");
+  const listTab = controlledTab ?? ownTab;
+  const setListTab = (tab: ListTab) => {
+    setOwnTab(tab);
+    onListTabChange?.(tab);
+  };
   const [selectedId, setSelectedId] = useState("");
   const [contentTab, setContentTab] = useState<T>(tabs[0]);
 
-  const games = useMemo(
-    () =>
-      allGames.filter((g) =>
-        listTab === "Past Games" ? g.status === "final" : listTab === "Live & Upcoming" ? g.status !== "final" : true
-      ),
-    [allGames, listTab]
-  );
+  // Live & Upcoming puts the games on now first.
+  const games = useMemo(() => {
+    const shown = allGames.filter((g) =>
+      listTab === "Past Games" ? g.status === "final" : listTab === "Live & Upcoming" ? g.status !== "final" : true
+    );
+    return listTab === "Live & Upcoming"
+      ? [...shown.filter((g) => g.status === "live"), ...shown.filter((g) => g.status !== "live")]
+      : shown;
+  }, [allGames, listTab]);
   const selected = allGames.find((g) => g.id === selectedId) ?? games[0] ?? allGames[0];
 
   // The tabs sort the games read so far, and a page holds every kind. A tab with fewer than a page of games

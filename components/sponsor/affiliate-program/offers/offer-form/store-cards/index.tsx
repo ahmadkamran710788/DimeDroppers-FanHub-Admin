@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, Search } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { routes } from "@/utils/routes";
 import Button from "@/components/common/button";
@@ -9,9 +9,6 @@ import Checkbox from "@/components/common/checkbox";
 import Loader from "@/components/common/loader";
 import { HINT, HINT_LINK } from "@/components/sponsor/styles";
 import { LABEL } from "@/components/sponsor/affiliate-program/styles";
-
-// The "Any organization" card: the pane searches every organization by name instead of one store's nearby ones.
-export const ANY_ORG = "ANY";
 
 export interface StoreCardItem {
   id: string;
@@ -33,7 +30,7 @@ interface StoreCardsProps {
   onChange: (value: string[]) => void;
   max: number;
   error?: string;
-  // The card whose organizations the pane shows: a store id, ANY_ORG, or null.
+  // The store whose organizations the pane shows, or null.
   active: string | null;
   onActivate: (id: string) => void;
   // The pane the cards drive, for aria-controls.
@@ -46,8 +43,7 @@ const IDLE = "border-[#2a2a2a] bg-[#0b0b0b] hover:border-[#3a3a3a]";
 const ACTIVE = "border-[#6a4be6] ring-1 ring-[#6a4be6] bg-[#6a4be6]/10";
 
 // The offer form's stores as cards, left of the organizations pane. The box ticks a store for the offer; clicking
-// the card ticks it too and opens its nearby organizations on the right, with a violet border on the open one. The
-// last card opens a search of every organization, for one not near a store.
+// the card ticks it too and opens its nearby organizations on the right, with a violet border on the open one.
 export default function StoreCards({
   items,
   loading,
@@ -131,21 +127,6 @@ export default function StoreCards({
           })}
         </div>
       )}
-      {/* A clickable card, not an action button: it turns the pane into a search of every organization. */}
-      <button
-        type="button"
-        onClick={() => onActivate(ANY_ORG)}
-        aria-pressed={active === ANY_ORG}
-        aria-controls={paneId}
-        className={cn(CARD, "flex items-center gap-3 px-4 py-3 text-left", active === ANY_ORG ? ACTIVE : IDLE)}
-      >
-        <Search className="size-5 shrink-0 text-[#c9b8ff]" />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-[15px] leading-snug text-[#e5e5e5]">Any organization</span>
-          <span className="text-[13px] text-[#a8a8a8]">Not near a store? Search them all by name or city.</span>
-        </span>
-        {active === ANY_ORG && <ChevronRight className="hidden size-5 shrink-0 text-[#c9b8ff] xl:block" />}
-      </button>
       {error && <p className="text-xs text-red-500">{error}</p>}
     </div>
   );

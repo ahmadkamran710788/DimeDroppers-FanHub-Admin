@@ -13,7 +13,8 @@ export interface ScheduleItem {
   end: string | null;
   isAllDay: boolean;
   homeAway: "home" | "away" | "neutral" | null;
-  status: "confirmed" | "tentative" | "cancelled" | null;
+  // The calendar's status; since the 12 Dec backend change it also says when the game is live, final or postponed.
+  status: "confirmed" | "tentative" | "cancelled" | "postponed" | "live" | "final" | null;
   result: string | null;
   // The game's live state from scorekeeping.
   matchStatus?: "pending" | "live" | "final" | null;

@@ -26,7 +26,7 @@ export default function PickedOrgs({ chips, max, hasNew, error, onRemove }: Pick
         </p>
       </div>
       {chips.length === 0 ? (
-        <p className={HINT}>None yet. Tick the organizations near a store, or search for any organization.</p>
+        <p className={HINT}>None yet. Open a store and tick the organizations near it.</p>
       ) : (
         <RemovableChips items={chips} onRemove={onRemove} ariaLabel="Organizations on the offer" />
       )}

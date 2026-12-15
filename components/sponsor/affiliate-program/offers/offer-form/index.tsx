@@ -15,12 +15,9 @@ import { HINT } from "@/components/sponsor/styles";
 import { sponsorRequest } from "@/components/sponsor/sponsor-api";
 import { useAffiliateGet } from "@/components/sponsor/affiliate-program/use-affiliate-get";
 import { offerSchema } from "@/components/sponsor/affiliate-program/offers/schema";
-import OrgPane, { type OrgPaneSource } from "@/components/sponsor/affiliate-program/offers/offer-form/org-pane";
+import OrgPane, { type OrgPaneStore } from "@/components/sponsor/affiliate-program/offers/offer-form/org-pane";
 import PickedOrgs from "@/components/sponsor/affiliate-program/offers/offer-form/picked-orgs";
-import StoreCards, {
-  ANY_ORG,
-  type StoreCardItem,
-} from "@/components/sponsor/affiliate-program/offers/offer-form/store-cards";
+import StoreCards, { type StoreCardItem } from "@/components/sponsor/affiliate-program/offers/offer-form/store-cards";
 import { useStoreOrgs } from "@/components/sponsor/affiliate-program/offers/offer-form/use-store-orgs";
 import {
   changedBody,
@@ -119,9 +116,12 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
     page: 1,
     limit: 100,
   });
-  // Organizations ticked near a store or in the name search, so they keep a name once the list moves on.
+  // Organizations ticked near a store (in its list or its filter), so they keep a name once the list moves on.
   const [found, setFound] = useState<Record<string, OrgSearchItem>>({});
-  // The store card last opened (its organizations show on the right), or ANY_ORG for the search of all of them.
+  // The store each organization was ticked at (schoolId → sponsorLocationId), so one near two stores is picked at
+  // one of them. Only how the form groups them, never sent: an offer's organizations count at all its stores.
+  const [pickedAt, setPickedAt] = useState<Record<string, string>>({});
+  // The store card last opened: its organizations show on the right.
   const [source, setSource] = useState<string | null>(null);
 
   const set = <K extends keyof OfferFormState>(key: K, value: OfferFormState[K]) => {
@@ -138,14 +138,26 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
   // Each ticked store's nearby organizations, shown on the right when its card is open.
   const searchStoreIds = form.sponsorLocationIds.filter(searchable);
   const storeOrgs = useStoreOrgs(searchStoreIds);
-  // The organizations near these stores: in their loaded lists, or ticked from a search around one of them.
-  const nearOf = (ids: string[]) =>
-    new Set([
-      ...ids.flatMap((id) => storeOrgs.byStore[id]?.items?.map((org) => org.schoolId) ?? []),
-      ...Object.values(found)
-        .filter((org) => org.nearStores.some((s) => ids.includes(s.sponsorLocationId)))
-        .map((org) => org.schoolId),
-    ]);
+  // The given stores an organization is near, nearest first: in their loaded lists, or ticked from a filter there.
+  function storesNear(schoolId: string, among: string[]): string[] {
+    const miles = new Map<string, number>();
+    for (const id of among) {
+      const org = storeOrgs.byStore[id]?.items?.find((o) => o.schoolId === schoolId);
+      if (org) miles.set(id, org.distanceMiles ?? Infinity);
+    }
+    for (const near of found[schoolId]?.nearStores ?? [])
+      if (among.includes(near.sponsorLocationId) && !miles.has(near.sponsorLocationId))
+        miles.set(near.sponsorLocationId, near.distanceMiles);
+    return [...miles.entries()].sort((a, b) => a[1] - b[1]).map(([id]) => id);
+  }
+  // The ticked store an organization is picked at: where it was ticked, else (a saved draft's) the nearest one it's
+  // known to be near; undefined when it isn't in any ticked store's list.
+  function ownerOf(schoolId: string): string | undefined {
+    const at = pickedAt[schoolId];
+    if (at && form.sponsorLocationIds.includes(at)) return at;
+    return storesNear(schoolId, form.sponsorLocationIds)[0];
+  }
+  const storeName = (id: string) => stores.view?.items.find((s) => s.id === id)?.name || "another store";
 
   // A ticked store's line on its card: how many organizations are near it and how many of them are picked.
   function storeStatus(id: string): string | undefined {
@@ -154,8 +166,7 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
     const orgs = storeOrgs.byStore[id];
     if (!orgs) return "Loading nearby organizations…";
     if (!orgs.items) return "Couldn't load the nearby organizations";
-    const near = nearOf([id]);
-    const picked = form.schoolIds.filter((schoolId) => near.has(schoolId)).length;
+    const picked = form.schoolIds.filter((schoolId) => ownerOf(schoolId) === id).length;
     return `${orgs.total.toLocaleString("en-US")} within 25 mi${picked > 0 ? ` · ${picked} picked` : ""}`;
   }
 
@@ -189,40 +200,64 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
   const hasNewOrg = form.schoolIds.some((id) => found[id] && !found[id].added && !inactive.has(id));
 
   // The card open on the left: the last one clicked while it's still ticked and switched on, else the first ticked
-  // store that is; "Any organization" stays open until a store is clicked.
+  // store that is.
   const active =
-    source === ANY_ORG
-      ? ANY_ORG
-      : source && form.sponsorLocationIds.includes(source) && openable(source)
-        ? source
-        : (form.sponsorLocationIds.find(openable) ?? null);
-  const activeStore = active && active !== ANY_ORG ? stores.view?.items.find((s) => s.id === active) : undefined;
-  const paneSource: OrgPaneSource | null =
-    active === ANY_ORG
-      ? { kind: "any" }
-      : activeStore
-        ? {
-            kind: "store",
-            storeId: activeStore.id,
-            name: activeStore.name || "Unnamed store",
-            place: [activeStore.city, activeStore.state].filter(Boolean).join(", ") || undefined,
-            pinned: searchable(activeStore.id),
-            orgs: storeOrgs.byStore[activeStore.id],
-          }
-        : null;
+    source && form.sponsorLocationIds.includes(source) && openable(source)
+      ? source
+      : (form.sponsorLocationIds.find(openable) ?? null);
+  const activeStore = active ? stores.view?.items.find((s) => s.id === active) : undefined;
+  const paneStore: OrgPaneStore | null = activeStore
+    ? {
+        storeId: activeStore.id,
+        name: activeStore.name || "Unnamed store",
+        place: [activeStore.city, activeStore.state].filter(Boolean).join(", ") || undefined,
+        pinned: searchable(activeStore.id),
+        orgs: storeOrgs.byStore[activeStore.id],
+      }
+    : null;
+  // A ticked organization picked at another store than the open one: that store's name.
+  const pickedElsewhere = (schoolId: string) => {
+    const owner = ownerOf(schoolId);
+    return owner && owner !== active ? storeName(owner) : undefined;
+  };
 
-  function pickOrg(org: OrgSearchItem, checked: boolean) {
-    if (checked) setFound((prev) => ({ ...prev, [org.schoolId]: org }));
+  function forget(schoolId: string) {
+    setPickedAt((prev) => {
+      const next = { ...prev };
+      delete next[schoolId];
+      return next;
+    });
+  }
+
+  function pickOrg(org: OrgSearchItem, checked: boolean, storeId: string) {
+    if (checked) {
+      setFound((prev) => ({ ...prev, [org.schoolId]: org }));
+      setPickedAt((prev) => ({ ...prev, [org.schoolId]: storeId }));
+    } else {
+      forget(org.schoolId);
+    }
     set("schoolIds", checked ? [...form.schoolIds, org.schoolId] : form.schoolIds.filter((id) => id !== org.schoolId));
   }
 
+  function unpickOrg(schoolId: string) {
+    forget(schoolId);
+    set("schoolIds", form.schoolIds.filter((id) => id !== schoolId));
+  }
+
   function pickStores(ids: string[]) {
-    // Unticking a store takes its organizations off the offer too, unless one is near another ticked store.
+    // Unticking a store moves the organizations picked at it to the nearest ticked store they're near, or takes them
+    // off the offer.
     const dropped = form.sponsorLocationIds.filter((id) => !ids.includes(id));
     if (dropped.length > 0) {
-      const nearDropped = nearOf(dropped);
-      const nearKept = nearOf(ids);
-      const schoolIds = form.schoolIds.filter((id) => !nearDropped.has(id) || nearKept.has(id));
+      const moved: Record<string, string> = {};
+      const schoolIds = form.schoolIds.filter((schoolId) => {
+        const owner = ownerOf(schoolId);
+        if (!owner || !dropped.includes(owner)) return true;
+        const next = storesNear(schoolId, ids)[0];
+        if (next) moved[schoolId] = next;
+        return Boolean(next);
+      });
+      if (Object.keys(moved).length > 0) setPickedAt((prev) => ({ ...prev, ...moved }));
       if (schoolIds.length !== form.schoolIds.length) set("schoolIds", schoolIds);
     }
     set("sponsorLocationIds", ids);
@@ -516,7 +551,7 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
           <h3 className={PANEL_TITLE}>Where and for whom</h3>
           <p className={cn(HINT, "mt-1")}>
             Tick the stores the offer runs at. Click a store to see the organizations near it, and tick the ones whose
-            fans can use the offer.
+            fans can use the offer. An organization near more than one store is picked at one of them.
           </p>
         </div>
         <div className="grid gap-6 xl:grid-cols-[minmax(300px,2fr)_3fr]">
@@ -533,13 +568,13 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
           />
           <OrgPane
             id="offer-org-pane"
-            source={paneSource}
+            store={paneStore}
             value={form.schoolIds}
             full={form.schoolIds.length >= limits.organizationsPerOfferMax}
+            pickedAt={pickedElsewhere}
             onPick={pickOrg}
             onRetry={storeOrgs.retry}
             onMore={storeOrgs.loadMore}
-            onSearchAll={() => setSource(ANY_ORG)}
           />
         </div>
         <PickedOrgs
@@ -547,7 +582,7 @@ export default function OfferForm({ options, offerId, draft, onSaved, onCancel }
           max={limits.organizationsPerOfferMax}
           hasNew={hasNewOrg}
           error={errors.schoolIds}
-          onRemove={(id) => set("schoolIds", form.schoolIds.filter((v) => v !== id))}
+          onRemove={unpickOrg}
         />
         <p className={HINT}>Only fans who follow one of these organizations can use the offer. You can save a draft without them.</p>
       </section>
