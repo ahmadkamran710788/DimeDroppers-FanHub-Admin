@@ -1,5 +1,6 @@
-import { CircleCheck, Pencil, Plus, Trash2, TriangleAlert } from "lucide-react";
+import { CircleCheck, Pencil, Plus, Trash2 } from "lucide-react";
 import CardFrame from "@/components/organization/fanhub-ai/card-frame";
+import CardNote from "@/components/organization/fanhub-ai/card-note";
 import KeyValueList from "@/components/organization/fanhub-ai/key-value-list";
 import ProfileCard from "@/components/organization/fanhub-ai/blocks/profile-card";
 import StatsCard from "@/components/organization/fanhub-ai/blocks/stats-card";
@@ -36,6 +37,20 @@ const isCountOnly = (values: Record<string, unknown>) => {
   return keys.length > 0 && keys.every((key) => key === "count" || key === "records");
 };
 
+// A game recap: said under it when the AI couldn't write it (the text is the basic one)
+// and when the game is still being played (the recap follows the score so far).
+const RECAP_KIND = /recap/i;
+const recapNotes = (values: Record<string, unknown>) => {
+  const notes: string[] = [];
+  if (String(values.recapStatus ?? "").toLowerCase() === "failed") {
+    notes.push("The AI recap couldn't be written right now, so this is the basic recap.");
+  }
+  if (String(values.status ?? "").toLowerCase() === "live") {
+    notes.push("This game is still live: the recap is based on the current score and may change.");
+  }
+  return notes;
+};
+
 interface RecordCardProps {
   // ORG_RECORD_PREVIEW (what will change, above Confirm / Cancel) or ORG_RECORD (the result).
   data: OrgRecordPreviewData | OrgRecordData;
@@ -56,6 +71,10 @@ export default function RecordCard({ data }: RecordCardProps) {
   const title = readOnly ? kindLabel : [kindLabel, ACTION_LABEL[data.action] ?? fieldLabel(data.action)].join(" · ");
   const action = readOnly ? undefined : ACTION_ICON[data.action];
   const Icon = action?.icon;
+  const recap = readOnly && RECAP_KIND.test(data.kind ?? "");
+  // A recap's AI state is a note, not a detail row.
+  const shown = recap ? Object.fromEntries(Object.entries(values).filter(([key]) => key !== "recapStatus")) : values;
+  const notes = recap ? recapNotes(values) : [];
 
   return (
     <CardFrame
@@ -81,14 +100,12 @@ export default function RecordCard({ data }: RecordCardProps) {
       ) : profile ? (
         <ProfileCard record={values} />
       ) : (
-        <KeyValueList values={values} zone={zone} />
+        <KeyValueList values={shown} zone={zone} />
       )}
-      {preview && data.note && (
-        <p className="flex items-start gap-2 rounded-[6px] bg-[#3d2a12] px-3 py-2 text-xs text-[#ffc999]">
-          <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
-          <span>{data.note}</span>
-        </p>
-      )}
+      {preview && data.note && <CardNote>{data.note}</CardNote>}
+      {notes.map((note) => (
+        <CardNote key={note}>{note}</CardNote>
+      ))}
     </CardFrame>
   );
 }
