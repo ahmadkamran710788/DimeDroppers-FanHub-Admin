@@ -3,6 +3,7 @@
 import RowActionsMenu from "@/components/common/row-actions-menu";
 import StatusPill from "@/components/common/status-pill";
 import { STATE_STYLE } from "@/components/organization/fanhub-ai/data";
+import { plainText } from "@/components/organization/fanhub-ai/rich-text";
 import { formatListTime } from "@/components/organization/messages/helpers";
 import { cn } from "@/utils/cn";
 import type { ThreadSummary } from "@/utils/types/organiser-agent";
@@ -19,8 +20,8 @@ interface ThreadRowProps {
 // with a ⋮ menu to delete it.
 export default function ThreadRow({ thread, selected, onSelect, onDelete }: ThreadRowProps) {
   const style = thread.lastState ? STATE_STYLE[thread.lastState] : null;
-  // A one-line preview of the last message; the organiser's own gets a "You:" prefix.
-  const lastText = thread.lastMessage?.text?.trim();
+  // A one-line preview of the last message, without the agent's Markdown; the organiser's own gets a "You:" prefix.
+  const lastText = thread.lastMessage?.text ? plainText(thread.lastMessage.text) : "";
   const preview = lastText ? (thread.lastMessage?.role === "USER" ? `You: ${lastText}` : lastText) : null;
   return (
     <div

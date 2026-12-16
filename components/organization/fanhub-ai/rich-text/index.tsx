@@ -35,6 +35,16 @@ function Line({ line }: { line: string }) {
   );
 }
 
+// The same text as one plain line, e.g. for the chat list's preview: no "**" marks, list items as "•", line
+// breaks as spaces.
+export function plainText(text: string) {
+  return text
+    .split("\n")
+    .map((line) => line.replace(BULLET, "$1• ").replace(BOLD, "$1").trim())
+    .filter(Boolean)
+    .join(" ");
+}
+
 // The agent's text with the little Markdown it writes: **bold** and "- " list items (shown as "•"). Line
 // breaks stay when the parent has `whitespace-pre-line`.
 export default function RichText({ text }: RichTextProps) {
