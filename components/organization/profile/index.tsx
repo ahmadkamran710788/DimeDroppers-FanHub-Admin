@@ -3,9 +3,10 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
-import { Building2, CircleCheck, Eye, FileText, MapPin, Palette, Phone, Share2, Trophy } from "lucide-react";
+import { CircleCheck } from "lucide-react";
 import Button from "@/components/common/button";
 import Loader from "@/components/common/loader";
+import PageHeading from "@/components/common/page-heading";
 import DetailEmpty from "@/components/organization/media/detail-empty";
 import EditSectionModal from "@/components/organization/profile/edit-section-modal";
 import DetailRows from "@/components/organization/profile/detail-rows";
@@ -36,7 +37,8 @@ type SectionKey = "orgTeam" | "sportLevel" | "location" | "description" | "conta
 
 interface SectionDef {
   title: string;
-  icon: ReactNode;
+  // Shown under the title in the section's edit dialog.
+  description?: string;
   // Fields validated when this section's dialog saves.
   fields: (keyof OrgFormState)[];
 }
@@ -44,27 +46,15 @@ interface SectionDef {
 const SECTIONS: Record<SectionKey, SectionDef> = {
   orgTeam: {
     title: "Organization & Team Information",
-    icon: <Building2 className="size-5" />,
+    description: "These details show on your Fan Hub header and profile.",
     fields: ["organizationName", "organizationType", "eventType", "teamName"],
   },
-  sportLevel: { title: "Sport & Level", icon: <Trophy className="size-5" />, fields: ["sport", "level"] },
-  location: {
-    title: "Location",
-    icon: <MapPin className="size-5" />,
-    fields: ["streetAddress", "city", "state", "zipCode", "conference"],
-  },
-  description: { title: "Description", icon: <FileText className="size-5" />, fields: ["description"] },
-  contact: {
-    title: "Contact Information",
-    icon: <Phone className="size-5" />,
-    fields: ["contactName", "contactPosition", "phone", "email", "website"],
-  },
-  social: {
-    title: "Social Networks (Optional)",
-    icon: <Share2 className="size-5" />,
-    fields: ["facebookUrl", "instagramUrl", "xUrl", "youtubeUrl", "tiktokUrl"],
-  },
-  branding: { title: "Branding (Optional)", icon: <Palette className="size-5" />, fields: [] },
+  sportLevel: { title: "Sport & Level", fields: ["sport", "level"] },
+  location: { title: "Location", fields: ["streetAddress", "city", "state", "zipCode", "conference"] },
+  description: { title: "Description", fields: ["description"] },
+  contact: { title: "Contact Information", fields: ["contactName", "contactPosition", "phone", "email", "website"] },
+  social: { title: "Social Networks (Optional)", fields: ["facebookUrl", "instagramUrl", "xUrl", "youtubeUrl", "tiktokUrl"] },
+  branding: { title: "Branding (Optional)", fields: [] },
 };
 
 const SECTION_ORDER: SectionKey[] = ["orgTeam", "sportLevel", "location", "description", "contact", "social", "branding"];
@@ -201,23 +191,11 @@ export default function ProfilePage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-        <div className="flex flex-col gap-2">
-          <h2 className="font-display font-black text-[32px] sm:text-[40px] lg:text-[48px] text-white leading-none">
-            Organization Profile
-          </h2>
-          <p className="text-base text-white/80">
-            Manage your organization information. This will be shown on your Fan Hub for fans to view.
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          label="View Public Page"
-          icon={<Eye className="size-5" />}
-          onClick={() => toast("Coming soon.")}
-          className="shrink-0"
-        />
-      </div>
+      <PageHeading
+        title="Organization Profile"
+        description="Manage your organization information. This will be shown on your Fan Hub for fans to view."
+        actions={<Button variant="ghost" label="View Public Page" onClick={() => toast("Coming soon.")} className="shrink-0" />}
+      />
 
       {isLoading && !savedSchool ? (
         <Loader className="m-10" />
@@ -230,7 +208,7 @@ export default function ProfilePage() {
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-6 lg:gap-8 items-start">
           <div className="flex flex-col gap-4">
             {SECTION_ORDER.map((key) => (
-              <ProfileSection key={key} icon={SECTIONS[key].icon} title={SECTIONS[key].title} onEdit={() => setEditing(key)}>
+              <ProfileSection key={key} title={SECTIONS[key].title} onEdit={() => setEditing(key)}>
                 {content[key]}
               </ProfileSection>
             ))}
@@ -274,6 +252,7 @@ export default function ProfilePage() {
         <EditSectionModal
           isOpen
           title={SECTIONS[editing].title}
+          description={SECTIONS[editing].description}
           saving={saving}
           onCancel={closeEditor}
           onSave={saveSection}

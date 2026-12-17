@@ -6,7 +6,7 @@ import { cn } from "@/utils/cn";
 
 /**
  * Dropdown panel anchored to a trigger: the row actions menu, filter chip menus and the Select
- * option list all open in it, so they share one look (navy panel, white items).
+ * option list all open in it, so they share one look (dark panel, white items).
  *
  * Triggers often live inside `overflow-x-auto` wrappers, which compute `overflow-y: auto` — an
  * absolutely-positioned panel is clipped by them and makes the wrapper sprout a scrollbar.
@@ -32,7 +32,9 @@ const VIEWPORT_PADDING = 8;
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 // One row in the panel (a menu item or a select option).
-export const MENU_ITEM = "w-full px-4 py-2.5 text-left text-sm text-white whitespace-nowrap transition-colors";
+// Figma "Actions menu" item: 40px tall (Inter Medium 14 + 11.5px each side), 12px side padding, 8px corners.
+export const MENU_ITEM =
+  "w-full min-h-10 px-3 py-[11.5px] rounded-[8px] text-left text-sm font-medium leading-[1.21] text-white whitespace-nowrap transition-colors";
 
 interface FloatingPanelProps extends HTMLAttributes<HTMLDivElement> {
   anchorRef: RefObject<HTMLElement | null>;
@@ -135,12 +137,18 @@ export default function FloatingPanel({
   return createPortal(
     <div
       ref={panelRef}
+      // Lets a popover that holds a Select (e.g. the Filters popover) tell a click in this portalled list from an outside click.
+      data-floating-panel=""
       {...rest}
       // `flex flex-col` blockifies the items. Without it they stay
       // `display: inline-block` (preflight never sets a display on
       // `button`), and a shrink-to-fit fixed box sizes to the SUM of its
       // inline children rather than the widest one.
-      className={cn("fixed flex flex-col bg-[#0B1C2D] border border-white/10 rounded-lg shadow-xl overflow-hidden", className)}
+      // Figma "Actions menu": dark panel, 8px inset around the items.
+      className={cn(
+        "fixed flex flex-col p-2 bg-[#1c1c22] border border-[#ffffff1f] rounded-[12px] shadow-[0px_8px_24px_0px_#00000066] overflow-hidden",
+        className
+      )}
       style={{
         ...style,
         top: coords?.top ?? 0,

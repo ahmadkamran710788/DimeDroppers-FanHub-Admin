@@ -3,17 +3,14 @@
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { LogOut, Menu, MessagesSquare } from "lucide-react";
+import Link from "next/link";
+import { LogOut, Menu } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { routes } from "@/utils/routes";
 import { clearFanhubSession } from "@/utils/auth/session";
 import { useAuth } from "@/context/auth";
-import Button from "@/components/common/button";
 import ProfileAvatar from "@/components/common/profile-avatar";
 import { useSetup } from "@/context/setup";
-import MessagesPopover from "@/components/organization/messages/messages-popover";
-import { useOrgChatContext } from "@/context/org-chat";
 
 interface HeaderProps {
   className?: string;
@@ -26,11 +23,6 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
   // The organisation's logo on the avatar (the user icon until it loads, or when it has none).
   const { savedSchool } = useSetup();
   const [open, setOpen] = useState(false);
-  const router = useRouter();
-  const [messagesOpen, setMessagesOpen] = useState(false);
-  // Shared with the Communications page (context/org-chat), so the badge stays current while the box is closed.
-  const chat = useOrgChatContext();
-  const messagesRef = useRef<HTMLButtonElement>(null);
   const avatarRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const [dropdownStyle, setDropdownStyle] = useState<{ top: number; right: number }>({ top: 0, right: 0 });
@@ -103,91 +95,66 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
     <>
       <header
         className={cn(
+          // Redesign "Topbar": 80px with its 1px bottom border, 40px in, 24px between the parts.
           // z-20 keeps header tooltips above the page content (main is z-10).
-          "relative z-20 h-20 flex items-center justify-between px-4 lg:px-10 shrink-0",
-          "bg-[rgba(11,28,45,0.01)]",
-          "shadow-[inset_0_-1px_0_0_rgba(255,255,255,0.2)]",
+          "relative z-20 h-20 flex items-center gap-6 px-4 lg:px-10 shrink-0",
+          "bg-[#00000099] border-b border-[#ffffff0f]",
           className
         )}
       >
-        <div className="flex items-center gap-3">
-          {onMenuClick && (
-            <button
-              type="button"
-              onClick={onMenuClick}
-              className="lg:hidden w-8 h-8 flex items-center justify-center text-white"
-              aria-label="Open menu"
-            >
-              <Menu className="w-6 h-6" />
-            </button>
-          )}
-          <h1 className="font-display font-black text-xl lg:text-[28px] uppercase text-white tracking-wide">
-            {title}
-          </h1>
-        </div>
-
-        {/* Right side: messages, bell, avatar */}
-        <div className="flex items-center gap-6">
-          <Button
-            ref={messagesRef}
-            size="icon"
-            icon={<MessagesSquare className="size-6" strokeWidth={1.5} />}
-            onClick={() => setMessagesOpen((v) => !v)}
-            aria-label={chat.unreadTotal > 0 ? `Messages, ${chat.unreadTotal} unread` : "Messages"}
-            aria-haspopup="dialog"
-            aria-expanded={messagesOpen}
-            className="cursor-pointer relative bg-transparent hover:bg-white/10"
+        {onMenuClick && (
+          <button
+            type="button"
+            onClick={onMenuClick}
+            className="lg:hidden w-8 h-8 shrink-0 flex items-center justify-center text-white"
+            aria-label="Open menu"
           >
-            {/* Fan messages the org hasn't read yet, across all conversations. */}
-            {chat.unreadTotal > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-error text-white text-[11px] font-bold leading-none flex items-center justify-center">
-                {chat.unreadTotal > 99 ? "99+" : chat.unreadTotal}
-              </span>
-            )}
-          </Button>
-          <button type="button" className="w-6 h-6 flex items-center justify-center relative" aria-label="Notifications">
-            <Image src="/icons/icon-bell.svg" alt="" width={24} height={24} />
+            <Menu className="w-6 h-6" />
           </button>
+        )}
+        <h1 className="flex-1 min-w-0 truncate font-display font-extrabold text-xl lg:text-[28px] lg:leading-9 uppercase text-white">
+          {title}
+        </h1>
 
-          {/* Org info + avatar toggle */}
-          <div className="flex items-center gap-3">
-            {org && (
-              <div className="hidden sm:flex flex-col items-end leading-tight">
-                <span className="text-sm font-semibold text-white truncate max-w-[160px]">{org.name}</span>
-                <span className="text-xs text-white/50 truncate max-w-[160px]">{org.email}</span>
-              </div>
-            )}
-            <button
-              ref={avatarRef}
-              type="button"
-              aria-haspopup="menu"
-              aria-expanded={open}
-              onClick={() => setOpen((v) => !v)}
-              className="rounded-full shrink-0 focus:outline-none"
-            >
-              <ProfileAvatar logoUrl={savedSchool?.logoUrl} />
-            </button>
-          </div>
+        <Link
+          href={routes.ui.fanhubAi}
+          className="hidden sm:inline-flex shrink-0 items-center gap-2 px-4 py-2 rounded-[99px] border border-[#ff34bf] bg-[#ffffff0f] text-base font-semibold leading-6 text-white"
+        >
+          <Image src="/icons/icon-sparkles.svg" alt="" width={20} height={20} className="shrink-0" />
+          Ask FanHub AI
+        </Link>
+
+        {/* Nothing sends notifications yet, so the design's unread dot isn't shown. */}
+        <button
+          type="button"
+          className="relative size-10 shrink-0 rounded-full bg-[#ffffff0f]"
+          aria-label="Notifications"
+        >
+          <Image src="/icons/icon-bell-redesign.svg" alt="" width={24} height={24} className="absolute left-2 top-[8.5px]" />
+        </button>
+
+        {/* Org info + avatar toggle */}
+        <div className="flex shrink-0 items-center gap-4">
+          {org && (
+            <div className="hidden sm:flex w-[200px] flex-col items-end text-right">
+              <span className="w-full truncate text-base font-semibold leading-6 text-white">{org.name}</span>
+              <span className="w-full truncate text-xs leading-[19px] text-[#a8a8b2]">{org.email}</span>
+            </div>
+          )}
+          <button
+            ref={avatarRef}
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            className="rounded-full shrink-0 focus:outline-none"
+          >
+            <ProfileAvatar logoUrl={savedSchool?.logoUrl} />
+          </button>
         </div>
       </header>
 
       {dropdown}
-      {messagesOpen && (
-        <MessagesPopover
-          anchorRef={messagesRef}
-          conversations={chat.conversations}
-          loading={chat.loading}
-          onOpenChat={(id) => {
-            setMessagesOpen(false);
-            router.push(routes.ui.inboxChat(id));
-          }}
-          onOpenAll={() => {
-            setMessagesOpen(false);
-            router.push(routes.ui.communications);
-          }}
-          onClose={() => setMessagesOpen(false)}
-        />
-      )}
     </>
   );
 }

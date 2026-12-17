@@ -93,8 +93,9 @@ export default function Input({
         {icon && (
           <span
             className={cn(
-              "absolute w-6 h-6 flex items-center justify-center pointer-events-none z-10",
-              dark ? "left-4 text-white/80" : "left-3 text-midnight-navy"
+              "absolute flex items-center justify-center pointer-events-none z-10",
+              // Light: Figma's 20px icon 16px from the outer edge (e.g. the venue pin), text 8px after it.
+              dark ? "w-6 h-6 left-4 text-white/80" : "size-5 left-4 text-midnight-navy"
             )}
           >
             {icon}
@@ -123,8 +124,9 @@ export default function Input({
             "focus:border-steel-blue transition-colors disabled:opacity-50",
             dark
               ? "h-[52px] bg-black/30 text-white border-white/25 placeholder:text-white/50"
-              : "bg-[#F5F6F8] text-midnight-navy border-[rgba(11,28,45,0.12)] placeholder:text-[rgba(11,28,45,0.4)]",
-            icon && (dark ? "pl-16" : "pl-10"),
+              : // Redesign "input-base": white, a 2px border inside the 48px height, the text 16px from the edge.
+                "border-2 bg-white px-[14px] py-0 leading-6 text-midnight-navy border-[#0b1c2d1c] shadow-[inset_0px_1px_0px_0px_#ffffff29] placeholder:text-[rgba(11,28,45,0.4)]",
+            icon && (dark ? "pl-16" : "pl-[42px]"),
             isPassword && "pr-11",
             inputClassName,
             // After inputClassName so a caller's px-* can't cover the suffix.

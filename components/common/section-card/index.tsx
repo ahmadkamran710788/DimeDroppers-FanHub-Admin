@@ -4,12 +4,14 @@ interface SectionCardProps {
   /** Optional lettered badge shown before the title (e.g. "A", "B", "C"). */
   badge?: string;
   title?: string;
+  /** Shown at the end of the title row, e.g. the "All-day event" toggle on Edit game → Date & time. */
+  action?: React.ReactNode;
   description?: string;
   children: React.ReactNode;
   className?: string;
 }
 
-export default function SectionCard({ badge, title, description, children, className }: SectionCardProps) {
+export default function SectionCard({ badge, title, action, description, children, className }: SectionCardProps) {
   return (
     <div
       className={cn(
@@ -29,13 +31,14 @@ export default function SectionCard({ badge, title, description, children, class
                   {badge}
                 </span>
               )}
-              <h3 className="font-display font-black text-xl lg:text-[28px] uppercase text-white leading-tight">
+              <h3 className="flex-1 min-w-0 font-display font-extrabold text-xl lg:text-[28px] uppercase text-white leading-[normal] lg:leading-[34px]">
                 {title}
               </h3>
+              {action && <div className="shrink-0">{action}</div>}
             </div>
           )}
           {description && (
-            <p className="text-base text-white/80">{description}</p>
+            <p className="text-base leading-[26px] text-white">{description}</p>
           )}
         </div>
       )}

@@ -3,27 +3,36 @@
 import Image from "next/image";
 import Button from "@/components/common/button";
 import { cn } from "@/utils/cn";
-import { CloudUpload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 interface FileUploadProps {
   label?: string;
+  // Muted line above the dropzone, e.g. "PNG or JPG · up to 25 MB · square works best".
   helperText?: string;
   accept?: string;
   /** Called when a file is selected. `url` is an object URL for image variants (null for csv). */
   onFile: (file: File, url: string | null) => void;
-  /** Called when the uploaded file is removed via the Delete button. */
+  /** Called when the uploaded file is removed with the trash button. */
   onClear?: () => void;
   variant?: "image" | "csv";
   className?: string;
-  /** When set and no new file has been picked, shows this URL as the existing logo with a "Change Logo" button. */
+  /** When set and no new file has been picked, shows this URL as the current logo. */
   existingUrl?: string;
   /** "dark" (default): white text on dark cards. "light": navy text inside a white modal. */
   tone?: "dark" | "light";
-  /** Overrides the dropzone headline (defaults to "Upload Logo" / the CSV prompt). */
+  /** Overrides the dropzone headline (defaults to "Drag & Drop your file here."). */
   prompt?: string;
 }
 
+// 26_214_400 → "25 MB", 320_000 → "313 KB".
+const formatSize = (bytes: number) =>
+  bytes >= 1024 * 1024 ? `${Math.round(bytes / (1024 * 1024))} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+
+/**
+ * Figma "Dropzone" (Edit game → Opponent logo, Import schedule → Upload your file): a dashed 188px box with
+ * the upload icon, a prompt, "or" and Choose File. Once a file is picked (or a current logo is given) it shows
+ * the "Logo upload" row instead: the 72px round preview, file name and size, and a red trash button.
+ */
 export default function FileUpload({
   label,
   helperText,
@@ -38,13 +47,10 @@ export default function FileUpload({
 }: FileUploadProps) {
   const light = tone === "light";
   const text = light ? "text-midnight-navy" : "text-white";
-  const muted = light ? "text-midnight-navy/50" : "text-[rgba(255,255,255,0.4)]";
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
-  const [fileName, setFileName] = useState<string | null>(null);
-  const [fileType, setFileType] = useState<string | null>(null);
+  const [file, setFile] = useState<{ name: string; size: number } | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [dimensions, setDimensions] = useState<string | null>(null);
 
   // Revoke any outstanding object URL on unmount to avoid leaks.
   useEffect(() => {
@@ -53,23 +59,18 @@ export default function FileUpload({
     };
   }, [previewUrl]);
 
-  const handleFile = (file: File) => {
+  const handleFile = (picked: File) => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
-    const isImage = variant === "image";
-    const url = isImage ? URL.createObjectURL(file) : null;
-    setFileName(file.name);
-    setFileType(file.type.split("/")[1]?.toUpperCase() ?? null);
+    const url = variant === "image" ? URL.createObjectURL(picked) : null;
+    setFile({ name: picked.name, size: picked.size });
     setPreviewUrl(url);
-    setDimensions(null);
-    onFile(file, url);
+    onFile(picked, url);
   };
 
   const handleClear = () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setFileName(null);
-    setFileType(null);
+    setFile(null);
     setPreviewUrl(null);
-    setDimensions(null);
     if (inputRef.current) inputRef.current.value = "";
     onClear?.();
   };
@@ -77,107 +78,93 @@ export default function FileUpload({
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setDragging(false);
-    const file = e.dataTransfer.files[0];
-    if (file) handleFile(file);
+    const dropped = e.dataTransfer.files[0];
+    if (dropped) handleFile(dropped);
   };
 
-  const primaryText =
-    prompt ?? (variant === "image" ? "Upload Logo" : "Drag & Drop your CSV file here.");
-  const defaultHelper =
-    variant === "image"
-      ? "Size must be minimum 512x512 px, PNG, JPG, SVG (max 2MB)"
-      : "Supports .csv files exported from scheduling platforms";
-  const resolvedAccept = accept ?? (variant === "image" ? ".png,.jpg,.svg" : ".csv");
-
-  const showImagePreview = variant === "image" && previewUrl;
-  const showExisting = variant === "image" && !previewUrl && !!existingUrl;
-  const meta = [dimensions, fileType].filter(Boolean).join(", ");
+  const helper = helperText ?? (variant === "image" ? "PNG, JPG or SVG · square works best" : undefined);
+  const resolvedAccept = accept ?? (variant === "image" ? ".png,.jpg,.jpeg,.svg" : ".csv");
+  const showExisting = !file && variant === "image" && !!existingUrl;
+  const imageSrc = previewUrl ?? (showExisting ? existingUrl : null);
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      {label && (
-        <span className={cn("text-base font-medium", text)}>{label}</span>
-      )}
+      {label && <span className={cn("text-base font-medium leading-6", text)}>{label}</span>}
 
-      {showImagePreview ? (
-        <div className="flex items-center justify-between gap-4 rounded-[8px] border-2 border-border-dashed px-4 py-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <div
-              className="w-[60px] h-[60px] rounded-full shrink-0 overflow-hidden"
-              style={{ background: "#231F20", outline: "2px solid rgba(255,255,255,0.5)", outlineOffset: "-2px" }}
-            >
-              <Image
-                src={previewUrl}
-                alt={fileName ?? "Uploaded logo"}
-                width={60}
-                height={60}
-                // Local blob: preview, so skip the image optimizer.
-                unoptimized
-                className="w-full h-full object-cover"
-                onLoad={(e) => {
-                  const img = e.currentTarget;
-                  if (img.naturalWidth && img.naturalHeight) {
-                    setDimensions(`${img.naturalWidth}x${img.naturalHeight}`);
-                  }
-                }}
+      {file || showExisting ? (
+        <div className="flex items-center gap-6">
+          {imageSrc && (
+            <Image
+              src={imageSrc}
+              alt={file?.name ?? "Current logo"}
+              width={72}
+              height={72}
+              // A local blob: preview, or a logo on a remote host with no configured image domain.
+              unoptimized
+              className="size-[72px] shrink-0 rounded-full object-cover bg-[#231f20]"
+            />
+          )}
+          <div className="flex-1 min-w-0 flex items-start justify-between gap-4">
+            <div className="min-w-0 flex flex-col gap-1">
+              <span className={cn("text-base font-medium leading-[1.21] truncate", text)}>{file?.name ?? "Current logo"}</span>
+              {file && (
+                <span className={cn("text-xs leading-[19px]", light ? "text-midnight-navy/50" : "text-white/50")}>
+                  {formatSize(file.size)}
+                </span>
+              )}
+            </div>
+            {onClear || file ? (
+              <Button
+                variant="text"
+                size="icon"
+                aria-label={file ? `Remove ${file.name}` : "Remove current logo"}
+                icon={<Image src="/icons/icon-trash-red.svg" alt="" width={20} height={20} className="size-5" />}
+                onClick={handleClear}
+                className="size-5 rounded-none hover:opacity-80"
               />
-            </div>
-            <div className="flex flex-col min-w-0">
-              <span className={cn("text-sm font-medium truncate", text)}>{fileName}</span>
-              {meta && <span className={cn("text-xs", muted)}>{meta}</span>}
-            </div>
+            ) : (
+              <Button variant="glass" size="sm" label="Change" onClick={() => inputRef.current?.click()} />
+            )}
           </div>
-          <Button label="Delete" variant={light ? "secondary" : "ghost"} onClick={handleClear} className="w-24 h-12 shrink-0" />
-        </div>
-      ) : showExisting ? (
-        <div className="flex items-center justify-between gap-4 rounded-[8px] border-2 border-border-dashed px-4 py-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <div
-              className="w-[60px] h-[60px] rounded-full shrink-0 overflow-hidden"
-              style={{ background: "#231F20", outline: "2px solid rgba(255,255,255,0.5)", outlineOffset: "-2px" }}
-            >
-              <Image
-                src={existingUrl}
-                alt="Current logo"
-                width={60}
-                height={60}
-                // Uploaded logos may live on a remote host with no configured image domain.
-                unoptimized
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <span className={cn("text-sm font-medium", text)}>Current logo</span>
-          </div>
-          <Button label="Change Logo" variant={light ? "secondary" : "ghost"} onClick={() => inputRef.current?.click()} className="w-32 h-12 shrink-0 text-xs" />
         </div>
       ) : (
-        <div
-          role="button"
-          tabIndex={0}
-          onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={handleDrop}
-          onClick={() => inputRef.current?.click()}
-          onKeyDown={(e) => e.key === "Enter" && inputRef.current?.click()}
-          className={cn(
-            "flex flex-col items-center justify-center gap-2 rounded-[8px] border-2 border-dashed",
-            "bg-transparent px-4 py-6 cursor-pointer transition-colors",
-            light
-              ? "border-[rgba(11,28,45,0.25)] hover:border-steel-blue"
-              : "border-[rgba(255,255,255,0.31)] hover:border-[rgba(255,255,255,0.5)]",
-            dragging && (light ? "border-steel-blue bg-steel-blue/5" : "border-white bg-[rgba(255,255,255,0.04)]")
-          )}
-        >
-          <CloudUpload className={cn("w-6 h-6", text)} strokeWidth={1.5} />
-          <p className={cn("text-base font-medium text-center", text)}>
-            {fileName ?? primaryText}
-          </p>
-          {!fileName && (
-            <p className={cn("text-sm text-center", muted)}>
-              {helperText ?? defaultHelper}
-            </p>
-          )}
-        </div>
+        <>
+          {helper && <p className={cn("text-sm leading-[1.21]", light ? "text-midnight-navy/60" : "text-[#a8a8b2]")}>{helper}</p>}
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={handleDrop}
+            // A click anywhere in the box opens the picker too; Choose File is the keyboard control.
+            onClick={() => inputRef.current?.click()}
+            className={cn(
+              "h-[188px] px-4 py-3 flex flex-col items-center justify-center gap-2 rounded-[8px] border-2 border-dashed cursor-pointer transition-colors",
+              light
+                ? "border-[rgba(11,28,45,0.25)] hover:border-steel-blue"
+                : "border-[rgba(255,255,255,0.31)] hover:border-[rgba(255,255,255,0.5)]",
+              dragging && (light ? "border-steel-blue bg-steel-blue/5" : "border-white bg-white/[0.04]")
+            )}
+          >
+            <Image
+              src="/icons/icon-cloud-upload.svg"
+              alt=""
+              width={24}
+              height={24}
+              className={cn("size-6", light && "brightness-0 opacity-80")}
+            />
+            <p className={cn("text-base font-medium leading-6 text-center", text)}>{prompt ?? "Drag & Drop your file here."}</p>
+            <p className={cn("text-sm leading-5 text-center opacity-40", text)}>or</p>
+            <Button
+              variant={light ? "secondary" : "glass"}
+              size="sm"
+              label="Choose File"
+              // No handler of its own: the click reaches the box, which opens the picker once.
+              className="w-[120px]"
+            />
+          </div>
+        </>
       )}
 
       <input
@@ -185,9 +172,10 @@ export default function FileUpload({
         type="file"
         accept={resolvedAccept}
         className="sr-only"
+        onClick={(e) => e.stopPropagation()}
         onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) handleFile(file);
+          const picked = e.target.files?.[0];
+          if (picked) handleFile(picked);
         }}
       />
     </div>
