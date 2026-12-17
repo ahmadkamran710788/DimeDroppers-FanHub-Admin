@@ -4,8 +4,9 @@ import { cn } from "@/utils/cn";
 export interface Stat {
   label: string;
   value: string;
-  // Background of the value bar.
-  tint: string;
+  // Tint of the old design's value bar. The redesign's "Stat tile" draws no tint; kept optional so the
+  // dashboards' stat lists still type-check until their data drops it.
+  tint?: string;
   // Change vs the previous period in percent; omitted when the caption is static.
   change?: number;
   // Arrow with no percentage; the whole caption takes the arrow colour (e.g. "▲ Curated by Dime Droppers").
@@ -14,33 +15,32 @@ export interface Stat {
 }
 
 interface StatCardProps extends Stat {
-  // Figma's narrow-card title: wraps at the design's 145px title width and always takes two lines,
-  // so a row of cards lines up even when some titles fit on one.
+  // Keeps the label two lines tall, so a row of cards lines up even when some labels fit on one.
   twoLineTitle?: boolean;
 }
 
-// Stat card with the title on top and the value in a full-width tinted bar.
-export default function StatCard({ label, value, tint, change, trend, caption, twoLineTitle = false }: StatCardProps) {
+// Figma "Stat tile": label, big value, caption on a faint bordered card. A zero value is faded
+// (Figma's "Events 0"), so an empty count reads as "nothing yet" rather than a figure.
+export default function StatCard({ label, value, change, trend, caption, twoLineTitle = false }: StatCardProps) {
   const up = change !== undefined ? change >= 0 : trend === "up";
   const showArrow = change !== undefined || trend !== undefined;
   return (
-    // h-full + mt-auto: in a row of cards the value bars line up even when one title wraps. No backdrop blur:
-    // behind the card is only the already-blurred page background (`isolate` keeps its stacking context).
-    <div className="h-full rounded-[8px] p-6 flex flex-col gap-2 isolate bg-surface-07">
-      <h3 className={cn("font-display font-extrabold text-[28px] uppercase text-white leading-normal", twoLineTitle && "min-h-[2lh] max-w-[145px]")}>
-        {label}
-      </h3>
-      <div
-        className="mt-auto h-16 p-4 rounded-[8px] flex items-center justify-center font-display font-extrabold text-[28px] uppercase text-white leading-normal"
-        style={{ background: tint }}
+    // No backdrop blur: behind the card is only the already-blurred page background (`isolate` keeps its stacking context).
+    <div className="h-full min-w-0 rounded-[16px] p-6 flex flex-col gap-2 isolate bg-white/[0.04] border border-white/[0.08]">
+      <h3 className={cn("text-base font-medium leading-[1.21] text-white", twoLineTitle && "min-h-[2lh]")}>{label}</h3>
+      <p
+        className={cn(
+          "font-display font-extrabold text-[48px] leading-[52px] text-white whitespace-nowrap truncate",
+          value === "0" && "opacity-40"
+        )}
       >
         {value}
-      </div>
-      <div className="flex items-center gap-1 text-xs leading-[19px] text-white">
+      </p>
+      <div className="mt-auto flex items-center gap-1 text-xs leading-[1.21] text-[#9a9aa5]">
         {showArrow && (
           <>
             <Triangle
-              className={cn("size-2 fill-current", up ? "text-success" : "text-error rotate-180")}
+              className={cn("size-2 shrink-0 fill-current", up ? "text-success" : "text-error rotate-180")}
               strokeWidth={0}
             />
             {change !== undefined && <span className={up ? "text-success" : "text-error"}>{`${change}%`}</span>}

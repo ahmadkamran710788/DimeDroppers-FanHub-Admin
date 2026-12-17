@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import type { ReactNode } from "react";
 import Button from "@/components/common/button";
 import { cn } from "@/utils/cn";
@@ -19,7 +20,10 @@ interface WizardFooterProps {
   onSecondary?: () => void;
   primaryIcon?: ReactNode;
   primaryIconPosition?: "start" | "end";
-  // Leave room for the 256px desktop sidebar. False on full-screen pages (Setup Wizard).
+  // Red text action beside the left-hand button, e.g. Edit game's "Delete game" (with Figma's trash icon).
+  destructiveLabel?: string;
+  onDestructive?: () => void;
+  // Leave room for the 240px desktop sidebar. False on full-screen pages (Setup Wizard).
   withSidebar?: boolean;
 }
 
@@ -35,18 +39,32 @@ export default function WizardFooter({
   onSecondary,
   primaryIcon,
   primaryIconPosition,
+  destructiveLabel,
+  onDestructive,
   withSidebar = true,
 }: WizardFooterProps) {
   return (
     <div
       className={cn(
-        "fixed bottom-0 left-0 right-0 z-20 h-20 flex items-center justify-between px-4 lg:px-10 bg-[rgba(11,28,45,0.01)] backdrop-blur-[48px] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2)]",
-        withSidebar && "lg:left-[256px]"
+        // Figma "Bottom action bar": 80px, a 1px top highlight, Cancel (glass) on the left and the CTA on the right.
+        "fixed bottom-0 left-0 right-0 z-20 h-20 flex items-center justify-between px-4 lg:px-10 bg-[rgba(11,28,45,0.01)] backdrop-blur-[24px] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2)]",
+        withSidebar && "lg:left-[240px]"
       )}
     >
-      {onBack ? <Button variant="ghost" label={backLabel} onClick={onBack} /> : <span />}
+      <div className="flex items-center gap-4">
+        {onBack ? <Button variant="glass" label={backLabel} onClick={onBack} /> : <span />}
+        {destructiveLabel && onDestructive && (
+          <Button
+            variant="text"
+            label={destructiveLabel}
+            icon={<Image src="/icons/icon-trash-red.svg" alt="" width={20} height={20} className="size-5" />}
+            onClick={onDestructive}
+            className="h-11 p-3 text-base font-medium leading-[1.21] text-[#ff5c5c] hover:text-[#ff7a7a]"
+          />
+        )}
+      </div>
       <div className="flex gap-4">
-        {onSaveExit && <Button className="cursor-pointer" variant="ghost" label="Save & Exit" onClick={onSaveExit} />}
+        {onSaveExit && <Button className="cursor-pointer" variant="glass" label="Save & Exit" onClick={onSaveExit} />}
         {secondaryLabel && onSecondary && (
           <Button variant="primary" label={secondaryLabel} icon={secondaryIcon} onClick={onSecondary} />
         )}

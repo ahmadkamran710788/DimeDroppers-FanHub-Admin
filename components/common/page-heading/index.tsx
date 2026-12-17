@@ -17,7 +17,7 @@ export default function PageHeading({ title, description, actions, className }: 
         <h2 className="font-display font-extrabold text-[32px] sm:text-[40px] lg:text-[56px] lg:leading-[68px] uppercase leading-none">
           {title}
         </h2>
-        {description && <p className="text-base leading-[26px] max-w-[720px]">{description}</p>}
+        {description && <p className="text-base leading-6 max-w-[720px]">{description}</p>}
       </div>
       {actions}
     </div>

@@ -20,7 +20,8 @@ interface ToggleProps {
 // Track, knob and the knob's off / on position per size. The knob slides with a transform, not `left`, so
 // switching doesn't re-lay out the page on every frame of the slide (Inventory has dozens of switches).
 const SIZES = {
-  md: { track: "w-[52px] h-[30px]", knob: "top-[3px] left-[3px] w-6 h-6", off: "translate-x-0", on: "translate-x-[22px]" },
+  // Figma "Toggle - Switch": 64×28 track, a 39×24 pill knob 2px in from the edge.
+  md: { track: "w-16 h-7", knob: "top-[2px] left-[2px] w-[39px] h-6", off: "translate-x-0", on: "translate-x-[21px]" },
   sm: { track: "w-10 h-6", knob: "top-[3px] left-[3px] w-[18px] h-[18px]", off: "translate-x-0", on: "translate-x-4" },
 };
 
@@ -35,7 +36,7 @@ export default function Toggle({
   className,
 }: ToggleProps) {
   const s = SIZES[size];
-  const labelEl = label && <span className={cn("text-base font-medium text-white", labelClassName)}>{label}</span>;
+  const labelEl = label && <span className={cn("text-base font-medium leading-[1.21] text-white", labelClassName)}>{label}</span>;
   return (
     <label
       className={cn("flex items-center gap-3 cursor-pointer select-none", className)}
@@ -48,14 +49,14 @@ export default function Toggle({
         aria-label={label ? undefined : ariaLabel}
         onClick={() => onChange(!checked)}
         className={cn(
-          "relative block shrink-0 rounded-full transition-colors duration-200",
+          "relative block shrink-0 rounded-full overflow-hidden transition-colors duration-200",
           s.track,
-          checked ? "bg-[#34C759]" : "bg-[rgba(255,255,255,0.2)]"
+          checked ? "bg-[#34C759]" : "bg-[#78787833]"
         )}
       >
         <span
           className={cn(
-            "absolute rounded-full bg-white shadow transition-transform duration-200",
+            "absolute rounded-full bg-white transition-transform duration-200",
             s.knob,
             checked ? s.on : s.off
           )}

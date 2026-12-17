@@ -265,8 +265,8 @@ Never write raw `<button>` tags in feature components (only in `common/` interna
 | Prop | Values | Notes |
 |---|---|---|
 | `label` | string | The text. Required unless the button is icon-only |
-| `variant` | `cta` (gradient), `primary`, `ghost` (default), `secondary`, `danger`, `outline`, `text` | `text` = bare label/icon, no background |
-| `size` | `md` (default, 48px), `sm` (32px pill), `icon` (40px round, icon only) | Resize an icon button with `className` (e.g. `size-9`) |
+| `variant` | `cta` (gradient), `primary`, `ghost` (default), `glass`, `secondary`, `danger`, `outline`, `text`, `link` | `ghost` at `md`/`compact` is the redesign's dark "Button / Secondary" (translucent, 1px border, radius 10); `glass` is Figma's 25% light "Secondary Button" (Filters, a popover's or footer's Cancel, the dropzone's Choose File at `sm`); `secondary` is the white button for light popups; `text` = bare label/icon, no background; `link` = white semibold icon + label with no box (e.g. "Download CSV Template") |
+| `size` | `md` (default, 48px), `compact` (40px, the redesign's "Secondary small", e.g. a card's Edit), `sm` (32px pill), `icon` (40px round, icon only) | Resize an icon button with `className` (e.g. `size-9`) |
 | `icon`, `iconPosition` | ReactNode, `start` (default) / `end` | Always a `lucide-react` icon |
 | `children` | ReactNode | Extra content after the label, e.g. an unread badge |
 | `ref` | `Ref<HTMLButtonElement>` | E.g. to anchor a popover under the button |

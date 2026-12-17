@@ -1,45 +1,58 @@
 "use client";
 
+import Image from "next/image";
 import { useRef } from "react";
-import { ChevronDown } from "lucide-react";
 import { cn } from "@/utils/cn";
 
 interface DateFieldProps {
   label: string;
   name: string;
-  // ISO date (YYYY-MM-DD), or "" when empty.
+  // ISO date (YYYY-MM-DD) for type "date", "HH:MM" for type "time"; "" when empty.
   value: string;
   onChange: (value: string) => void;
+  // "time" makes it the Start / End time field (clock icon, "8:00 PM").
+  type?: "date" | "time";
   placeholder?: string;
   min?: string;
   max?: string;
   // Adds a red asterisk after the label.
   required?: boolean;
+  // Adds a muted "(optional)" after the label, as in Figma's "End time (optional)".
+  optional?: boolean;
   error?: string;
   className?: string;
   labelClassName?: string;
   disabled?: boolean;
 }
 
-// "2026-06-19" → "19 June, 2026" (design format), parsed as a local date.
-const formatDate = (iso: string) => {
-  const d = new Date(`${iso}T00:00:00`);
-  return `${d.getDate()} ${d.toLocaleDateString("en-US", { month: "long" })}, ${d.getFullYear()}`;
+// "2027-01-11" → "Sat, Jan 11, 2027" (design format), parsed as a local date.
+const formatDate = (iso: string) =>
+  new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+
+// "20:00" → "8:00 PM".
+const formatTime = (hhmm: string) => {
+  const [h, m] = hhmm.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 };
 
+const ICONS = { date: "/icons/icon-calendar-days.svg", time: "/icons/icon-clock.svg" };
+
 /**
- * White select-style date field: shows the formatted date with a chevron and opens the
- * browser's native date picker. The native input stays in the DOM for keyboard/a11y.
+ * Figma "input-base" date / time field (Edit game → Date & time): white, a 20px calendar or clock icon,
+ * then the formatted value ("Sat, Jan 11, 2027" / "8:00 PM") or a grey "Not set". Opens the browser's
+ * native picker; the native input stays in the DOM for keyboard/a11y.
  */
 export default function DateField({
   label,
   name,
   value,
   onChange,
-  placeholder = "Select date",
+  type = "date",
+  placeholder = "Not set",
   min,
   max,
   required,
+  optional,
   error,
   className,
   labelClassName,
@@ -58,29 +71,31 @@ export default function DateField({
   };
 
   return (
-    <div className={cn("flex flex-col gap-2", className)}>
-      <label htmlFor={name} className={cn("text-base font-medium text-white", labelClassName)}>
+    <div className={cn("min-w-0 flex flex-col gap-2", className)}>
+      <label htmlFor={name} className={cn("text-base font-medium leading-6 text-white", labelClassName)}>
         {label}
         {required && <span className="text-error"> *</span>}
+        {optional && <span className="text-[#a8a8b2]"> (optional)</span>}
       </label>
       <div
         onClick={disabled ? undefined : open}
         className={cn(
-          "relative h-12 w-full px-4 py-3 rounded-[8px] bg-white border-2 border-[rgba(11,28,45,0.11)] cursor-pointer",
-          "flex items-center justify-between gap-2 focus-within:border-steel-blue transition-colors",
+          // 2px border inside the 48px height; icon 16px from the outer edge, text 8px after it.
+          "relative h-12 w-full px-[14px] rounded-[8px] bg-white border-2 border-[#0b1c2d1c] shadow-[inset_0px_1px_0px_0px_#ffffff29] cursor-pointer",
+          "flex items-center gap-2 focus-within:border-steel-blue transition-colors",
           error && "border-error focus-within:border-error",
           disabled && "opacity-50 cursor-not-allowed"
         )}
       >
-        <span className={cn("text-base font-medium truncate", value ? "text-midnight-navy" : "text-[rgba(11,28,45,0.4)]")}>
-          {value ? formatDate(value) : placeholder}
+        <Image src={ICONS[type]} alt="" width={20} height={20} className="size-5 shrink-0" />
+        <span className={cn("text-base font-medium leading-6 truncate", value ? "text-midnight-navy" : "text-[#8a8f99]")}>
+          {value ? (type === "time" ? formatTime(value) : formatDate(value)) : placeholder}
         </span>
-        <ChevronDown className="size-6 shrink-0 text-midnight-navy" strokeWidth={1.5} />
         <input
           ref={inputRef}
           id={name}
           name={name}
-          type="date"
+          type={type}
           value={value}
           min={min}
           max={max}

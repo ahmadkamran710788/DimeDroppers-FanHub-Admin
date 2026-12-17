@@ -53,7 +53,7 @@ export default function GenericTable<T>({
         {columns.map((col) => (
           <div
             key={col.header}
-            className={cn("h-10 px-2 bg-white/10 flex items-center gap-1", headerCellClassName, col.cls)}
+            className={cn("h-10 px-2 bg-white/[0.08] flex items-center gap-1", headerCellClassName, col.cls)}
           >
             <span className="text-white text-xs font-semibold uppercase leading-4">
               {col.header}
@@ -82,7 +82,7 @@ export default function GenericTable<T>({
                   <div
                     key={col.header}
                     className={cn(
-                      "px-2 py-3 bg-white/5 flex items-center overflow-hidden text-white text-xs font-medium leading-4",
+                      "px-2 py-4 bg-white/[0.04] flex items-center overflow-hidden text-white text-xs leading-[19px]",
                       cellClassName,
                       col.cls
                     )}

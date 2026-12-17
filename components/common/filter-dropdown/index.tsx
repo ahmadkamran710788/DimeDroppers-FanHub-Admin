@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import Image from "next/image";
 import { cn } from "@/utils/cn";
+import { MENU_ITEM } from "@/components/common/floating-panel";
 
 export interface FilterDropdownOption {
   label: string;
@@ -28,7 +29,8 @@ interface FilterDropdownProps {
   loadingMore?: boolean;
 }
 
-// Single-select dropdown filter: a pill trigger with a teal option list beneath it.
+// Single-select dropdown filter (Figma "Filter dropdown"): a 40px trigger with the option list in the
+// shared dark menu panel beneath it. A chosen filter gets the pink border of Figma's active filter button.
 export default function FilterDropdown({
   label,
   options,
@@ -70,17 +72,21 @@ export default function FilterDropdown({
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          "cursor-pointer h-11 px-5 rounded-full flex items-center gap-2 text-base font-medium transition-colors whitespace-nowrap",
+          "cursor-pointer h-10 px-4 rounded-[10px] border flex items-center gap-2 text-[15px] font-medium leading-[1.21] text-white transition-colors whitespace-nowrap",
           variant === "accent"
-            ? "bg-teal text-white hover:opacity-90"
-            : selected
-              ? "bg-teal/30 text-white outline outline-1 outline-teal"
-              : "bg-white/10 text-white/80 hover:bg-white/20"
+            ? "bg-teal border-teal hover:opacity-90"
+            : cn("bg-[#ffffff0f] hover:bg-white/[0.12]", selected ? "border-[#ff34bf]" : "border-[#ffffff1f]")
         )}
       >
         {icon}
         {selected?.label ?? label}
-        <ChevronDown className={cn("w-4 h-4 transition-transform", open && "rotate-180")} strokeWidth={2} />
+        <Image
+          src="/icons/icon-chevron-down-sm.svg"
+          alt=""
+          width={16}
+          height={16}
+          className={cn("size-4 shrink-0 transition-transform", variant === "accent" && "brightness-0 invert", open && "rotate-180")}
+        />
       </button>
 
       {open && (
@@ -88,7 +94,7 @@ export default function FilterDropdown({
           role="listbox"
           aria-label={label}
           className={cn(
-            "absolute top-full mt-2 z-30 min-w-full flex flex-col py-2 bg-teal rounded-xl shadow-xl overflow-hidden",
+            "absolute top-full mt-2 z-30 min-w-full flex flex-col gap-1 p-2 bg-[#1c1c22] border border-[#ffffff1f] rounded-[12px] shadow-[0px_8px_24px_0px_#00000066] overflow-hidden",
             align === "right" ? "right-0" : "left-0",
             onLoadMore && "max-h-80 overflow-y-auto"
           )}
@@ -114,15 +120,16 @@ export default function FilterDropdown({
                   setOpen(false);
                 }}
                 className={cn(
-                  "cursor-pointer px-5 py-2.5 text-left text-base font-semibold text-white whitespace-nowrap transition-colors",
-                  isActive ? "bg-white/15" : "hover:bg-white/10"
+                  MENU_ITEM,
+                  "cursor-pointer",
+                  isActive ? "bg-white/[0.06] font-semibold" : "hover:bg-white/[0.06]"
                 )}
               >
                 {o.label}
               </button>
             );
           })}
-          {loadingMore && <span className="px-5 py-2.5 text-sm text-white/70">Loading…</span>}
+          {loadingMore && <span className={cn(MENU_ITEM, "text-white/70")}>Loading…</span>}
         </div>
       )}
     </div>

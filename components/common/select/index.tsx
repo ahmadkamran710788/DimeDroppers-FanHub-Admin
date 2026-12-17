@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/utils/cn";
+import Image from "next/image";
 import { Check, ChevronDown } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import FloatingPanel, { MENU_ITEM } from "@/components/common/floating-panel";
@@ -187,13 +188,15 @@ export default function Select({
             "w-full h-12 rounded-[8px] text-base font-medium leading-normal px-4 outline-none border flex items-center text-left",
             dark
               ? "bg-white/[0.06] text-white border-white/15"
-              : "bg-[#F5F6F8] text-midnight-navy border-[rgba(11,28,45,0.12)]",
+              : // Redesign "input-base", as in Input: white, a 2px border inside the 48px height, text 16px in.
+                "border-2 bg-white pl-[14px] leading-6 text-midnight-navy border-[#0b1c2d1c] shadow-[inset_0px_1px_0px_0px_#ffffff29]",
             "focus:border-steel-blue transition-colors cursor-pointer",
             "disabled:opacity-50 disabled:cursor-not-allowed",
             icon && "pl-10",
             selectClassName,
             // Room for the chevron; after selectClassName so a caller's px-* can't take it away.
-            "pr-10",
+            // Light: the 24px chevron 16px from the edge, the text stopping at it (2px border + 38px).
+            dark ? "pr-10" : "pr-[38px]",
             error && "border-error focus:border-error"
           )}
         >
@@ -203,14 +206,21 @@ export default function Select({
             {selected?.label ?? placeholder}
           </span>
         </button>
-        <ChevronDown
-          className={cn(
-            "absolute right-3 w-5 h-5 pointer-events-none transition-transform",
-            open && "rotate-180",
-            dark ? "text-white" : "text-midnight-navy"
-          )}
-          strokeWidth={2}
-        />
+        {dark ? (
+          <ChevronDown
+            className={cn("absolute right-3 w-5 h-5 pointer-events-none transition-transform text-white", open && "rotate-180")}
+            strokeWidth={2}
+          />
+        ) : (
+          // The redesign's "Arrow / Chevron_Down" (navy), 16px from the field's edge.
+          <Image
+            src="/icons/icon-chevron-down.svg"
+            alt=""
+            width={24}
+            height={24}
+            className={cn("absolute right-4 size-6 pointer-events-none transition-transform", open && "rotate-180")}
+          />
+        )}
         {/* Value holder for the change event (see pick); hidden from view and assistive tech. */}
         <select ref={nativeRef} name={name} value={value} onChange={onChange} disabled={disabled} hidden>
           {placeholder && (
@@ -245,7 +255,7 @@ export default function Select({
                   className={cn(
                     MENU_ITEM,
                     "flex items-center justify-between gap-3 cursor-pointer",
-                    i === active && "bg-white/10",
+                    i === active && "bg-white/[0.06]",
                     isSelected && "font-semibold"
                   )}
                 >

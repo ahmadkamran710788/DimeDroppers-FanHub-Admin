@@ -238,7 +238,7 @@ export default function MultiSelect({
       onMouseDown={(e) => e.preventDefault()}
       onMouseEnter={() => setActive(index)}
       onClick={onPick}
-      className={cn(MENU_ITEM, "flex items-center gap-3 cursor-pointer whitespace-normal", index === active && "bg-white/10")}
+      className={cn(MENU_ITEM, "flex items-center gap-3 cursor-pointer whitespace-normal", index === active && "bg-white/[0.06]")}
     >
       <Checkbox variant="violet" checked={checked} />
       <span className="min-w-0 flex flex-col">
@@ -340,7 +340,7 @@ export default function MultiSelect({
                 className={cn(
                   MENU_ITEM,
                   "flex items-center gap-3 cursor-pointer whitespace-normal text-[#c9b8ff]",
-                  createRow === active && "bg-white/10"
+                  createRow === active && "bg-white/[0.06]"
                 )}
               >
                 <Plus className="size-4 shrink-0" strokeWidth={2.4} aria-hidden />

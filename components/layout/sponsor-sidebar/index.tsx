@@ -3,26 +3,25 @@
 import Image from "next/image";
 import { routes } from "@/utils/routes";
 import SidebarFrame, { type NavSection } from "@/components/layout/sidebar-frame";
-import { useSponsorAccount } from "@/components/sponsor/use-sponsor-account";
-import { BadgePercent, CreditCard, Heart, Image as ImageIcon, MonitorCheck, Search } from "lucide-react";
+import { BadgePercent, CreditCard, Heart, Image as ImageIcon, MonitorCheck, Search, User } from "lucide-react";
 
 // Pages without a route yet link to "#".
 const NAV_SECTIONS: NavSection[] = [
   {
     title: "Brand",
     items: [
-      { icon: <ImageIcon className="size-6" strokeWidth={1.5} />, label: "Brand Assets", href: routes.ui.sponsor.brandAssets },
-      { icon: "/icons/icon-user.svg", label: "Sponsor Profile", href: routes.ui.sponsor.profile },
+      { icon: <ImageIcon size={22} strokeWidth={2} absoluteStrokeWidth />, label: "Brand Assets", href: routes.ui.sponsor.brandAssets },
+      { icon: <User size={22} strokeWidth={2} absoluteStrokeWidth />, label: "Sponsor Profile", href: routes.ui.sponsor.profile },
     ],
   },
   {
     title: "Sponsorship",
     items: [
-      { icon: <Search className="size-6" strokeWidth={1.5} />, label: "Sponsorships", href: routes.ui.sponsor.sponsorships },
-      { icon: <Heart className="size-6" strokeWidth={1.5} />, label: "Fundable Needs", href: routes.ui.sponsor.fundableNeeds },
-      { icon: "/icons/icon-calendar.svg", label: "My Sponsorships", href: routes.ui.sponsor.mySponsorships },
+      { icon: <Search size={22} strokeWidth={2} absoluteStrokeWidth />, label: "Sponsorships", href: routes.ui.sponsor.sponsorships },
+      { icon: <Heart size={22} strokeWidth={2} absoluteStrokeWidth />, label: "Fundable Needs", href: routes.ui.sponsor.fundableNeeds },
+      { icon: "/icons/nav/calendar.svg", label: "My Sponsorships", href: routes.ui.sponsor.mySponsorships },
       {
-        icon: <MonitorCheck className="size-6" strokeWidth={1.5} />,
+        icon: <MonitorCheck size={22} strokeWidth={2} absoluteStrokeWidth />,
         label: "Action Required",
         href: routes.ui.sponsor.brandPlacements,
         badge: "NEW",
@@ -33,7 +32,7 @@ const NAV_SECTIONS: NavSection[] = [
     title: "Affiliate",
     items: [
       {
-        icon: <BadgePercent className="size-6" strokeWidth={1.5} />,
+        icon: <BadgePercent size={22} strokeWidth={2} absoluteStrokeWidth />,
         label: "Affiliate Program",
         href: routes.ui.sponsor.affiliateProgram,
       },
@@ -41,8 +40,9 @@ const NAV_SECTIONS: NavSection[] = [
   },
   {
     title: "Account",
+    collapsible: false,
     items: [
-      { icon: <CreditCard className="size-6" strokeWidth={1.5} />, label: "Billing Info", href: routes.ui.sponsor.billingInfo },
+      { icon: <CreditCard size={22} strokeWidth={2} absoluteStrokeWidth />, label: "Billing Info", href: routes.ui.sponsor.billingInfo },
     ],
   },
 ];
@@ -53,7 +53,6 @@ interface SponsorSidebarProps {
 }
 
 export default function SponsorSidebar({ open, onClose }: SponsorSidebarProps) {
-  const account = useSponsorAccount();
   return (
     <SidebarFrame
       logo={
@@ -64,9 +63,6 @@ export default function SponsorSidebar({ open, onClose }: SponsorSidebarProps) {
         </div>
       }
       sections={NAV_SECTIONS}
-      profileName={account?.displayName ?? "Sponsor"}
-      profileRole="Sponsor"
-      profileImage={account?.logoUrl}
       open={open}
       onClose={onClose}
     />

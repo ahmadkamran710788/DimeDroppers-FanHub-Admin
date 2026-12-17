@@ -2,7 +2,7 @@ import { cn } from "@/utils/cn";
 
 interface StatusPillProps {
   label: string;
-  /** Fill background utility, e.g. "bg-green-400" / "bg-white/30". */
+  /** Fill background utility, e.g. "bg-success" / "bg-white/30". */
   color: string;
   /** Override height/padding on the pill (e.g. "h-5 px-2"). */
   className?: string;
@@ -11,14 +11,14 @@ interface StatusPillProps {
 }
 
 /**
- * Filled status pill: colored background + dark text. Used in dark data tables.
- * Defaults match the schedule table's pill; pass className/textClassName to
+ * Filled status pill: colored background + navy text, as in the Schedule table ("Scheduled").
+ * Figma: 24px tall, 8px side padding, Inter Medium 12/16. Pass className/textClassName to
  * reproduce other sizings (e.g. the exposure modal's smaller badge).
  */
 export default function StatusPill({ label, color, className, textClassName }: StatusPillProps) {
   return (
-    <span className={cn("inline-flex h-6 px-3 rounded-full items-center", color, className)}>
-      <span className={cn("text-slate-900 text-xs font-medium", textClassName)}>{label}</span>
+    <span className={cn("inline-flex h-6 px-2 rounded-full items-center shrink-0", color, className)}>
+      <span className={cn("text-midnight-navy text-xs font-medium leading-4 whitespace-nowrap", textClassName)}>{label}</span>
     </span>
   );
 }

@@ -9,16 +9,27 @@ interface TabsProps<T extends string> {
   onChange: (tab: T) => void;
   // Optional text shown for a tab instead of the tab itself, so two tabs can share a label (told apart by a badge).
   labels?: Partial<Record<T, string>>;
-  // Optional count shown beside each tab label.
+  // Optional count shown after a tab label, as "Upcoming (22)".
   counts?: Partial<Record<T, number>>;
   // Optional pill beside a tab label (e.g. "NATIONAL").
   badges?: Partial<Record<T, string>>;
   // Optional icon before a tab label.
   icons?: Partial<Record<T, ReactNode>>;
+  // Tabs that can't be opened yet (shown faded, e.g. a recap before the game is played).
+  disabled?: Partial<Record<T, boolean>>;
+  // "md": the page tab bar (Schedule's Upcoming / Past / All games). "sm": the tighter bar inside a panel
+  // (an expanded game's Insights / Shop items / Recap / Highlights).
+  size?: "md" | "sm";
   className?: string;
 }
 
-// Underlined tab bar with the gradient active indicator (same look as the Schedule tabs).
+// Figma's gradient underline under the open tab.
+const UNDERLINE = {
+  md: "linear-gradient(181.35769819940924deg, rgb(255, 52, 191) 12.48%, rgb(99, 139, 254) 100.02%)",
+  sm: "linear-gradient(to right, #ff34bf, #638bfe)",
+};
+
+// Underlined tab bar with the gradient active indicator.
 export default function Tabs<T extends string>({
   tabs,
   active,
@@ -27,12 +38,26 @@ export default function Tabs<T extends string>({
   counts,
   badges,
   icons,
+  disabled,
+  size = "md",
   className,
 }: TabsProps<T>) {
+  const md = size === "md";
   return (
-    <div role="tablist" className={cn("flex items-end gap-2 border-b border-white/20", className)}>
+    <div
+      role="tablist"
+      className={cn(
+        "relative flex items-end",
+        // md: 44px bar, a 2px rule along its bottom that the open tab's underline covers.
+        // sm: tabs 24px apart over a 1px rule.
+        md ? "h-11 gap-2" : "gap-6 border-b border-[#ffffff14]",
+        className
+      )}
+    >
+      {md && <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-[#d9d9d92e]" />}
       {tabs.map((tab) => {
         const isActive = tab === active;
+        const isDisabled = disabled?.[tab] ?? false;
         const count = counts?.[tab];
         const badge = badges?.[tab];
         return (
@@ -41,30 +66,30 @@ export default function Tabs<T extends string>({
             type="button"
             role="tab"
             aria-selected={isActive}
+            disabled={isDisabled}
             onClick={() => onChange(tab)}
             className={cn(
-              "relative px-4 pb-3 flex items-center gap-2 text-base font-medium transition-colors",
-              isActive ? "text-white" : "text-white/60 hover:text-white"
+              "relative shrink-0 flex flex-col transition-colors disabled:opacity-40 disabled:cursor-not-allowed",
+              md ? "h-[34px] justify-between px-2 text-base" : "gap-2 pt-2 text-sm",
+              "font-medium leading-[1.21] whitespace-nowrap",
+              isActive ? cn("text-white", !md && "font-semibold") : cn(md ? "text-[#a8a8b2]" : "text-[#a8a8b3]", "enabled:hover:text-white")
             )}
           >
-            {icons?.[tab]}
-            {labels?.[tab] ?? tab}
-            {count !== undefined && (
-              <span className="min-w-6 h-6 px-1.5 rounded-full bg-white/15 text-xs font-semibold flex items-center justify-center">
-                {count}
-              </span>
-            )}
-            {badge && (
-              <span className="text-[11px] font-bold tracking-[1px] leading-normal px-[7px] py-[3px] rounded-full bg-[#2a2148] text-[#d9ccff] border border-[#4a3f7a]">
-                {badge}
-              </span>
-            )}
-            {isActive && (
-              <span
-                className="absolute left-2 right-2 -bottom-px h-0.5 rounded-full"
-                style={{ background: "var(--gradient-cta)" }}
-              />
-            )}
+            <span className="flex items-center gap-2">
+              {icons?.[tab]}
+              {/* One text node, so the flex gap doesn't split "Upcoming" from "(22)". */}
+              <span>{`${labels?.[tab] ?? tab}${count !== undefined ? ` (${count})` : ""}`}</span>
+              {badge && (
+                <span className="text-[11px] font-bold tracking-[1px] leading-normal px-[7px] py-[3px] rounded-full bg-[#2a2148] text-[#d9ccff] border border-[#4a3f7a]">
+                  {badge}
+                </span>
+              )}
+            </span>
+            <span
+              aria-hidden
+              className={cn("h-0.5 w-full", !isActive && "invisible")}
+              style={isActive ? { background: UNDERLINE[size] } : undefined}
+            />
           </button>
         );
       })}

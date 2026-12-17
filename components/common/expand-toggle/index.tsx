@@ -1,0 +1,36 @@
+"use client";
+
+import Image from "next/image";
+import { cn } from "@/utils/cn";
+
+interface ExpandToggleProps {
+  expanded: boolean;
+  onToggle: () => void;
+  // Read by screen readers, e.g. "game details".
+  label: string;
+  className?: string;
+}
+
+// Figma "Row expand": the 24px chevron box at the start of a table row that opens its details under it.
+export default function ExpandToggle({ expanded, onToggle, label, className }: ExpandToggleProps) {
+  return (
+    <button
+      type="button"
+      aria-expanded={expanded}
+      aria-label={expanded ? `Hide ${label}` : `Show ${label}`}
+      onClick={onToggle}
+      className={cn(
+        "size-6 shrink-0 rounded-[6px] bg-[#ffffff0f] border border-[#ffffff1f] flex items-center justify-center hover:bg-white/[0.12] transition-colors",
+        className
+      )}
+    >
+      <Image
+        src="/icons/icon-row-expand.svg"
+        alt=""
+        width={16}
+        height={16}
+        className={cn("size-4 transition-transform", expanded && "rotate-180")}
+      />
+    </button>
+  );
+}

@@ -316,7 +316,7 @@ function PickerBody({
                   onMouseDown={(e) => e.preventDefault()}
                   onMouseEnter={() => setActive(i)}
                   onClick={() => void pick(s)}
-                  className={cn(MENU_ITEM, "flex flex-col cursor-pointer whitespace-normal", i === active && "bg-white/10")}
+                  className={cn(MENU_ITEM, "flex flex-col cursor-pointer whitespace-normal", i === active && "bg-white/[0.06]")}
                 >
                   <span className="font-semibold">{prediction.mainText?.text ?? prediction.text.text}</span>
                   {prediction.secondaryText && (

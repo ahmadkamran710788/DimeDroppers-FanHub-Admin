@@ -7,6 +7,8 @@ import Modal from "@/components/common/modal";
 interface EditSectionModalProps {
   isOpen: boolean;
   title: string;
+  // Muted line under the title, e.g. where these details show.
+  description?: string;
   saving: boolean;
   onCancel: () => void;
   onSave: () => void;
@@ -14,19 +16,27 @@ interface EditSectionModalProps {
   children: ReactNode;
 }
 
-// Dark dialog that edits one Profile section with the same fields as the Setup Wizard.
-export default function EditSectionModal({ isOpen, title, saving, onCancel, onSave, children }: EditSectionModalProps) {
+// Dark dialog that edits one Profile section with the same fields as the Setup Wizard
+// (redesign "Modal · Edit organization & team": header, fields, then Cancel / Save changes on the right).
+export default function EditSectionModal({
+  isOpen,
+  title,
+  description,
+  saving,
+  onCancel,
+  onSave,
+  children,
+}: EditSectionModalProps) {
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={() => !saving && onCancel()}
-      className="max-w-[min(720px,calc(100vw-2rem))] items-stretch max-h-[calc(100vh-2rem)] overflow-y-auto bg-midnight-navy border border-white/10"
-    >
-      <h2 className="font-display font-black text-[28px] uppercase text-white leading-tight">Edit {title}</h2>
+    <Modal isOpen={isOpen} onClose={() => !saving && onCancel()} variant="dark">
+      <div className="flex flex-col gap-2">
+        <h2 className="font-display font-extrabold text-[28px] leading-9 uppercase text-white">Edit {title}</h2>
+        {description && <p className="text-sm leading-5 text-[#ffffffb3]">{description}</p>}
+      </div>
       {children}
-      <div className="flex gap-3 pt-2">
-        <Button label="Cancel" variant="ghost" onClick={onCancel} disabled={saving} fullWidth />
-        <Button label={saving ? "Saving…" : "Save Changes"} variant="cta" onClick={onSave} disabled={saving} fullWidth />
+      <div className="flex items-center justify-end gap-4 pt-6">
+        <Button label="Cancel" variant="ghost" onClick={onCancel} disabled={saving} />
+        <Button label={saving ? "Saving…" : "Save changes"} variant="cta" onClick={onSave} disabled={saving} />
       </div>
     </Modal>
   );
