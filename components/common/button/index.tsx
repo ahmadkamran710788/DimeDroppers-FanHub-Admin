@@ -66,7 +66,8 @@ export default function Button({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      style={variant === "cta" ? { background: "var(--gradient-cta)" } : undefined}
+      // Stretched to the button (--gradient-cta-button in globals.css), as Figma draws it at every width.
+      style={variant === "cta" ? { backgroundImage: "var(--gradient-cta-button)", backgroundSize: "100% 100%" } : undefined}
       className={cn(
         SIZE_CLASSES[size],
         // `isolate`, not a backdrop blur: the button only ever sits over a flat card or the already-blurred page

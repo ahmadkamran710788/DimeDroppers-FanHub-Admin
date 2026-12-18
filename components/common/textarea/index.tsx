@@ -20,7 +20,7 @@ interface TextareaProps {
   counterInLabel?: boolean;
   // "light" (default): white field. "dark": translucent field with white text on dark cards.
   fieldVariant?: "light" | "dark";
-  // Adds a red asterisk after the label.
+  // Adds an asterisk after the label.
   required?: boolean;
   labelClassName?: string;
   // Extra utilities for the <textarea> itself.
@@ -66,7 +66,8 @@ export default function Textarea({
           className={cn("text-base font-medium", onLight ? "text-midnight-navy" : "text-white", labelClassName)}
         >
           {label}
-          {required && <span className="text-error"> *</span>}
+          {/* In the label's own colour, as in the redesign (e.g. "Organization name *"). */}
+          {required && <span> *</span>}
         </label>
         {showCounter && counterInLabel && counter}
       </div>

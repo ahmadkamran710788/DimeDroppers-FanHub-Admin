@@ -20,7 +20,7 @@ interface PhoneInputProps {
   inputClassName?: string;
   // "light" (default): white glass field. "dark": translucent field with white text on dark cards.
   variant?: "light" | "dark";
-  // Adds a red asterisk after the label.
+  // Adds an asterisk after the label.
   required?: boolean;
 }
 
@@ -43,7 +43,8 @@ export default function PhoneInput({
     <div className={cn("flex flex-col gap-2", className)}>
       <label htmlFor={name} className={cn("text-base font-medium text-white", labelClassName)}>
         {label}
-        {required && <span className="text-error"> *</span>}
+        {/* In the label's own colour, as in the redesign (e.g. "Organization name *"). */}
+        {required && <span> *</span>}
       </label>
       <IMaskInput
         id={name}

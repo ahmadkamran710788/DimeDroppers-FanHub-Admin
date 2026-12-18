@@ -27,7 +27,7 @@ interface SelectProps {
   // Extra utilities for the field (e.g. a white fill).
   selectClassName?: string;
   disabled?: boolean;
-  // Adds a red asterisk after the label.
+  // Adds an asterisk after the label.
   required?: boolean;
   // "light" (default): light-grey field. "dark": translucent field with white text on dark cards.
   variant?: "light" | "dark";
@@ -145,7 +145,8 @@ export default function Select({
   const labelEl = (
     <label htmlFor={name} className={cn("text-base font-medium text-midnight-navy", labelClassName)}>
       {label}
-      {required && <span className="text-error"> *</span>}
+      {/* In the label's own colour, as in the redesign (e.g. "Organization name *"). */}
+      {required && <span> *</span>}
     </label>
   );
 

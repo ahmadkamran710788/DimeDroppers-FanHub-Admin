@@ -11,12 +11,20 @@ interface ProfileSectionProps {
 export default function ProfileSection({ title, onEdit, children }: ProfileSectionProps) {
   return (
     // `isolate`, not a backdrop blur: behind the card is only the already-blurred page background (see SectionCard).
-    <section className="rounded-[8px] p-6 flex flex-col gap-4 isolate bg-[#ffffff0f]">
+    <section className="w-full rounded-[8px] p-6 flex flex-col gap-4 isolate bg-[#ffffff0f]">
       <div className="flex items-center justify-between gap-4">
         <h3 className="min-w-0 truncate font-display font-extrabold text-[28px] leading-9 uppercase text-white">
           {title}
         </h3>
-        <Button variant="ghost" size="compact" label="Edit" onClick={onEdit} className="shrink-0" />
+        {/* Figma "Secondary small": the 40px glass button, its label 16px in from each side. */}
+        <Button
+          variant="glass"
+          size="compact"
+          label="Edit"
+          aria-label={`Edit ${title.toLowerCase()}`}
+          onClick={onEdit}
+          className="shrink-0 px-4"
+        />
       </div>
       {children}
     </section>

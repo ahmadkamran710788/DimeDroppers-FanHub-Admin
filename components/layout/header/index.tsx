@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { LogOut, Menu } from "lucide-react";
@@ -9,6 +8,7 @@ import { cn } from "@/utils/cn";
 import { routes } from "@/utils/routes";
 import { clearFanhubSession } from "@/utils/auth/session";
 import { useAuth } from "@/context/auth";
+import FloatingPanel, { MENU_ITEM } from "@/components/common/floating-panel";
 import ProfileAvatar from "@/components/common/profile-avatar";
 import { useSetup } from "@/context/setup";
 
@@ -24,32 +24,7 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
   const { savedSchool } = useSetup();
   const [open, setOpen] = useState(false);
   const avatarRef = useRef<HTMLButtonElement>(null);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const [dropdownStyle, setDropdownStyle] = useState<{ top: number; right: number }>({ top: 0, right: 0 });
-
-  // Recalculate position whenever the dropdown opens
-  useEffect(() => {
-    if (!open || !avatarRef.current) return;
-    const rect = avatarRef.current.getBoundingClientRect();
-    setDropdownStyle({
-      top: rect.bottom + 8,
-      right: window.innerWidth - rect.right,
-    });
-  }, [open]);
-
-  useEffect(() => {
-    function handleOutsideClick(e: MouseEvent) {
-      const target = e.target as Node;
-      if (
-        avatarRef.current && !avatarRef.current.contains(target) &&
-        dropdownRef.current && !dropdownRef.current.contains(target)
-      ) {
-        setOpen(false);
-      }
-    }
-    if (open) document.addEventListener("mousedown", handleOutsideClick);
-    return () => document.removeEventListener("mousedown", handleOutsideClick);
-  }, [open]);
+  const close = useCallback(() => setOpen(false), []);
 
   async function handleSignOut() {
     setOpen(false);
@@ -61,35 +36,6 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
     // (now signed-out) entry from history.
     window.location.replace(routes.ui.signIn);
   }
-
-  const dropdown = open
-    ? createPortal(
-        <div
-          ref={dropdownRef}
-          role="menu"
-          className="fixed min-w-[200px] rounded-[8px] py-1"
-          style={{
-            top: dropdownStyle.top,
-            right: dropdownStyle.right,
-            zIndex: 9999,
-            background: "rgba(11,28,45,0.92)",
-            backdropFilter: "blur(48px)",
-            boxShadow: "0 8px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12)",
-          }}
-        >
-          <button
-            type="button"
-            role="menuitem"
-            onClick={handleSignOut}
-            className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-white/70 hover:text-white hover:bg-white/10 transition-colors duration-150"
-          >
-            <LogOut className="w-4 h-4 shrink-0" />
-            Sign out
-          </button>
-        </div>,
-        document.body
-      )
-    : null;
 
   return (
     <>
@@ -141,20 +87,38 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
               <span className="w-full truncate text-xs leading-[19px] text-[#a8a8b2]">{org.email}</span>
             </div>
           )}
+          {/* Redesign "Avatar + hint": the 40px logo (32x34 inside), then a 16px chevron 4px after it. */}
           <button
             ref={avatarRef}
             type="button"
             aria-haspopup="menu"
             aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
-            className="rounded-full shrink-0 focus:outline-none"
+            aria-label="Account menu"
+            onClick={() => (open ? close() : setOpen(true))}
+            className="flex shrink-0 items-center gap-1 rounded-full focus:outline-none"
           >
             <ProfileAvatar logoUrl={savedSchool?.logoUrl} />
+            <Image
+              src="/icons/icon-chevron-down-white-sm.svg"
+              alt=""
+              width={16}
+              height={16}
+              className={cn("shrink-0 transition-transform", open && "rotate-180")}
+            />
           </button>
         </div>
       </header>
 
-      {dropdown}
+      {open && (
+        <FloatingPanel anchorRef={avatarRef} onClose={close} className="min-w-[200px]">
+          <div role="menu" className="flex flex-col gap-1">
+            <button type="button" role="menuitem" onClick={handleSignOut} className={cn(MENU_ITEM, "flex items-center gap-3 hover:bg-white/[0.06]")}>
+              <LogOut className="size-4 shrink-0" />
+              Sign out
+            </button>
+          </div>
+        </FloatingPanel>
+      )}
     </>
   );
 }

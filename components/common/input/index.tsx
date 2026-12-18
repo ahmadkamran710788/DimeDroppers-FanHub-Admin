@@ -22,7 +22,7 @@ interface InputProps {
   error?: string;
   type?: string;
   disabled?: boolean;
-  // Adds a red asterisk after the label.
+  // Adds an asterisk after the label.
   required?: boolean;
   className?: string;
   labelClassName?: string;
@@ -75,7 +75,8 @@ export default function Input({
   const labelEl = (
     <label htmlFor={name} className={cn("text-base font-medium text-midnight-navy", labelClassName)}>
       {label}
-      {required && <span className="text-error"> *</span>}
+      {/* In the label's own colour, as in the redesign (e.g. "Organization name *"). */}
+      {required && <span> *</span>}
     </label>
   );
 

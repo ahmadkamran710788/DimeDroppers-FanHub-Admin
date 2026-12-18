@@ -11,7 +11,7 @@ import {
 export default function ContactFields({ form, errors, set, setValue }: FieldGroupProps) {
   return (
     <div className={FIELD_GRID}>
-      <Input label="Contact Name" name="contactName" value={form.contactName} onChange={set("contactName")} placeholder="John Doe" error={errors.contactName} labelClassName={FIELD_LABEL} />
+      <Input label="Contact name" name="contactName" value={form.contactName} onChange={set("contactName")} placeholder="John Doe" error={errors.contactName} labelClassName={FIELD_LABEL} />
       <Input label="Position" name="contactPosition" value={form.contactPosition} onChange={set("contactPosition")} placeholder="Athletic Director" error={errors.contactPosition} labelClassName={FIELD_LABEL} />
       <PhoneInput label="Phone" name="phone" value={form.phone} onValueChange={setValue("phone")} placeholder="(555) 123-4567" error={errors.phone} />
       <Input label="Email" name="email" value={form.email} onChange={set("email")} placeholder="johndoe@tlam.com" type="email" error={errors.email} labelClassName={FIELD_LABEL} />
