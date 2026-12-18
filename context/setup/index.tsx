@@ -6,6 +6,7 @@ import {
   useState,
   useEffect,
   useCallback,
+  useRef,
   type ReactNode,
 } from "react";
 import { useAuth } from "@/context/auth";
@@ -38,26 +39,37 @@ export function SetupProvider({ children }: { children: ReactNode }) {
     setIsLoading(false);
   }, []);
 
-  // The school id lives in sessionStorage, which a new tab starts without; the auth session
-  // (/me) knows it, so wait for it and seed the id before reading the school.
+  // The school id lives in sessionStorage. A tab that already has it reads the school straight away,
+  // alongside /me, instead of after it; a new tab starts without it, so it waits for /me (which knows it)
+  // and seeds it first.
   const { org, isLoading: authLoading } = useAuth();
   const orgId = org?.id;
 
-  // Fetch once when the shell mounts (after auth) — all pages share this result.
+  // Which school id was read already, so /me arriving doesn't read it again (nor does React's dev double run).
+  const loadedFor = useRef<string | null | undefined>(undefined);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  // Fetch once when the shell mounts — all pages share this result.
   // isLoading already starts true, so only set state once the request resolves.
   useEffect(() => {
-    if (authLoading) return;
+    if (authLoading && !sessionStorage.getItem(SCHOOL_ID_KEY)) return;
     if (orgId && !sessionStorage.getItem(SCHOOL_ID_KEY)) setFanhubSchoolId(orgId);
-    let cancelled = false;
+    const schoolId = sessionStorage.getItem(SCHOOL_ID_KEY);
+    if (loadedFor.current === schoolId) return;
+    loadedFor.current = schoolId;
+    // Not cancelled when /me arrives (that only re-runs this effect); only an unmounted shell drops it.
     loadSavedSchool().then(({ school, error }) => {
-      if (cancelled) return;
+      if (!mounted.current) return;
       setSavedSchool(school);
       setError(error);
       setIsLoading(false);
     });
-    return () => {
-      cancelled = true;
-    };
   }, [authLoading, orgId]);
 
   return (

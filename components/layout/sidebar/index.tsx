@@ -34,7 +34,7 @@ const LUCIDE: LucideProps = { size: 22, strokeWidth: 2, absoluteStrokeWidth: tru
 // The sidebar, grouped into titled sections. Icons under /icons/nav are the Figma ones.
 const NAV_SECTIONS: NavSection[] = [
   {
-    // Not in the design (it has no Profile link); kept here as a plain group, like Account.
+    // Not in the design (it has no Profile link); kept here as a plain group with no chevron.
     title: "Profile",
     collapsible: false,
     items: [{ icon: <User {...LUCIDE} />, label: "Profile", href: routes.ui.profile }],
@@ -90,8 +90,8 @@ const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
+    // Opens and closes like the other groups, as in the design.
     title: "Account",
-    collapsible: false,
     items: [{ icon: "/icons/nav/dollar-sign.svg", label: "Billing Info", href: routes.ui.billingInfo }],
   },
   {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import Header from "@/components/layout/header";
@@ -54,6 +54,20 @@ const PAGE_TITLES: Record<string, string> = {
   [routes.ui.affiliateProgram]: "Affiliate Program",
 };
 
+// Figma's frame fill, a purple glow rising from below the page's bottom-left corner: centred at x 240, y 2175 of
+// the 1440x2008 frame, 800x1673, 35% -> 17.5% -> 0. Figma scales it with the frame, so it is laid out from the
+// page box (W x H): the frame is that box plus the 80px top bar above and the 240px sidebar + 8px scrollbar
+// beside it, which puts the centre at (W/6 - 198.67px, 1.08332H + 6.67px) and the radii at 5W/9 + 137.78px and
+// 0.83332H + 66.67px. (Chrome won't take % + px sizes inside radial-gradient(), so the ellipse fills its own box.)
+const PAGE_GLOW: CSSProperties = {
+  left: "calc(-38.8889% - 336.444px)",
+  top: "calc(25% - 60px)",
+  width: "calc(111.1111% + 275.556px)",
+  height: "calc(166.6634% + 133.33px)",
+  backgroundImage:
+    "radial-gradient(closest-side, rgba(115, 51, 191, 0.35) 0%, rgba(57, 26, 96, 0.175) 50%, rgba(0, 0, 0, 0) 100%)",
+};
+
 export default function DashboardLayout({
   children,
 }: {
@@ -85,31 +99,32 @@ export default function DashboardLayout({
                 onClose={() => setSidebarOpen(false)}
               />
               <div className="relative flex flex-col flex-1 overflow-hidden">
-                <Image
-                  src="/images/hub-bg-3c75bf.png"
-                  alt=""
-                  width={1440}
-                  height={1757}
-                  aria-hidden="true"
-                  className="absolute pointer-events-none select-none"
-                  style={{
-                    top: 0,
-                    right: 0,
-                    width: "80%",
-                    height: "100%",
-                    objectFit: "cover",
-                    objectPosition: "top right",
-                    filter: "blur(72px)",
-                    opacity: 0.6,
-                    zIndex: 0,
-                  }}
-                />
                 <Header
                   title={title}
                   onMenuClick={() => setSidebarOpen(true)}
                 />
-                <main className="relative z-10 flex-1 overflow-y-auto px-4 py-4 lg:px-10 lg:py-8">
-                  {children}
+                {/* Redesign "Content": the page 36px from the sidebar, 40px from the right (32px + the 8px scrollbar, see
+                    .content-scroll) and top, 48px above the bottom. The inner box fills the scroll area (so a page's
+                    h-full still works) and grows with the page, carrying the background glow with it. */}
+                <main className="content-scroll relative z-10 flex-1 overflow-y-auto flex flex-col">
+                  <div className="relative isolate flex-1 px-4 py-4 lg:pl-9 lg:pr-8 lg:pt-10 lg:pb-12">
+                    {/* Figma "image 18", on every admin page: the glow stretched over 1249x1613 from the top of the
+                        page (behind the 80px top bar, so 80px above this box) and 1px right of the sidebar, with a
+                        72px blur. Its 30% opacity is already in the file (every pixel is 30% alpha), so none is added here. It scrolls with the page. 100% + 57px is 1249px at Figma's 1440px width
+                        (this box is 1192px there, beside the 8px scrollbar). */}
+                    <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden pointer-events-none">
+                      {/* Under it, the frame's own purple glow (PAGE_GLOW). */}
+                      <div className="absolute" style={PAGE_GLOW} />
+                      <Image
+                        src="/images/page-glow.png"
+                        alt=""
+                        width={1024}
+                        height={681}
+                        className="absolute left-px -top-20 w-[calc(100%+57px)] max-w-none h-[1613px] blur-[72px] transform-gpu select-none"
+                      />
+                    </div>
+                    {children}
+                  </div>
                 </main>
               </div>
             </div>

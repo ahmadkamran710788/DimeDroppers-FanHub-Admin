@@ -28,6 +28,9 @@
   /* Gradients */
   --gradient-cta: linear-gradient(225deg, rgba(255, 52, 191, 1) 12%, rgba(99, 139, 254, 1) 100%);
   --gradient-blue: linear-gradient(180deg, #3B84C9 0%, #3B84C9 100%);
+  /* Figma "Button / Primary": the gradient is set in the button's own box, so it stretches with the button
+     (202.7deg on a 155x48 button, 197.3deg on 207x48). A stretched SVG does the same; one CSS angle can't. */
+  --gradient-cta-button: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27 preserveAspectRatio=%27none%27%3E%3ClinearGradient id=%27g%27 gradientUnits=%27userSpaceOnUse%27 x1=%27106.17%27 y1=%278.32%27 x2=%27-6.17%27 y2=%2791.68%27%3E%3Cstop offset=%270.1248%27 stop-color=%27%23ff34bf%27/%3E%3Cstop offset=%271%27 stop-color=%27%23638bfe%27/%3E%3C/linearGradient%3E%3Crect width=%27100%27 height=%27100%27 fill=%27url(%23g)%27/%3E%3C/svg%3E");
 }
 
 @theme inline {
@@ -149,5 +152,33 @@ body {
   ::view-transition-old(.stat-card-exit),
   ::view-transition-new(.stat-card-enter) {
     animation: none;
+  }
+}
+
+/* The page's scroll area (main in the organization layout). Figma's 1124px content column has no room for a
+   system scrollbar (15–23px on Windows), so the bar is a fixed 8px one in a gutter that is always kept:
+   36px + 1124px + 32px padding + 8px bar = Figma's 1200px "Main", whether or not the page scrolls. */
+.content-scroll {
+  scrollbar-gutter: stable;
+}
+.content-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+.content-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.content-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 9999px;
+}
+.content-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
+/* Firefox has no ::-webkit-scrollbar; its thin bar is 8px. (Chrome ignores the rules above once
+   scrollbar-width is set, so it is only set where they aren't supported.) */
+@supports not selector(::-webkit-scrollbar) {
+  .content-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
   }
 }

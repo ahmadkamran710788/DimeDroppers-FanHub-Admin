@@ -13,12 +13,12 @@ export default function BrandingFields({ form, setValue, existingLogoUrl, onLogo
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-        <ColorPicker label="Primary Color" name="primaryColor" value={form.primaryColor} onChange={setValue("primaryColor")} />
-        <ColorPicker label="Secondary Color" name="secondaryColor" value={form.secondaryColor} onChange={setValue("secondaryColor")} />
-        <ColorPicker label="Accent Color" name="accentColor" value={form.accentColor} onChange={setValue("accentColor")} />
+        <ColorPicker label="Primary color" name="primaryColor" value={form.primaryColor} onChange={setValue("primaryColor")} />
+        <ColorPicker label="Secondary color" name="secondaryColor" value={form.secondaryColor} onChange={setValue("secondaryColor")} />
+        <ColorPicker label="Accent color" name="accentColor" value={form.accentColor} onChange={setValue("accentColor")} />
       </div>
       <FileUpload
-        label="Team Logo"
+        label="Team logo"
         variant="image"
         existingUrl={existingLogoUrl}
         onFile={(file, url) => onLogo(file, url ?? null)}

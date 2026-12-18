@@ -34,8 +34,9 @@ export default function EditSectionModal({
         {description && <p className="text-sm leading-5 text-[#ffffffb3]">{description}</p>}
       </div>
       {children}
+      {/* Figma "Footer": 24px above the 48px buttons, 16px between them. */}
       <div className="flex items-center justify-end gap-4 pt-6">
-        <Button label="Cancel" variant="ghost" onClick={onCancel} disabled={saving} />
+        <Button label="Cancel" variant="glass" onClick={onCancel} disabled={saving} className="px-6" />
         <Button label={saving ? "Saving…" : "Save changes"} variant="cta" onClick={onSave} disabled={saving} />
       </div>
     </Modal>

@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-import { CircleCheck } from "lucide-react";
 import Button from "@/components/common/button";
 import Loader from "@/components/common/loader";
 import PageHeading from "@/components/common/page-heading";
+import ProfileAvatar from "@/components/common/profile-avatar";
 import DetailEmpty from "@/components/organization/media/detail-empty";
 import EditSectionModal from "@/components/organization/profile/edit-section-modal";
 import DetailRows from "@/components/organization/profile/detail-rows";
@@ -36,6 +37,7 @@ import { getResumeStep, isSetupComplete } from "@/utils/fanhub/get-resume-step";
 type SectionKey = "orgTeam" | "sportLevel" | "location" | "description" | "contact" | "social" | "branding";
 
 interface SectionDef {
+  // The card's title; its edit dialog is "Edit <title>".
   title: string;
   // Shown under the title in the section's edit dialog.
   description?: string;
@@ -45,16 +47,16 @@ interface SectionDef {
 
 const SECTIONS: Record<SectionKey, SectionDef> = {
   orgTeam: {
-    title: "Organization & Team Information",
+    title: "Organization & team",
     description: "These details show on your Fan Hub header and profile.",
     fields: ["organizationName", "organizationType", "eventType", "teamName"],
   },
-  sportLevel: { title: "Sport & Level", fields: ["sport", "level"] },
+  sportLevel: { title: "Sport & level", fields: ["sport", "level"] },
   location: { title: "Location", fields: ["streetAddress", "city", "state", "zipCode", "conference"] },
   description: { title: "Description", fields: ["description"] },
-  contact: { title: "Contact Information", fields: ["contactName", "contactPosition", "phone", "email", "website"] },
-  social: { title: "Social Networks (Optional)", fields: ["facebookUrl", "instagramUrl", "xUrl", "youtubeUrl", "tiktokUrl"] },
-  branding: { title: "Branding (Optional)", fields: [] },
+  contact: { title: "Contact", fields: ["contactName", "contactPosition", "phone", "email", "website"] },
+  social: { title: "Social networks", fields: ["facebookUrl", "instagramUrl", "xUrl", "youtubeUrl", "tiktokUrl"] },
+  branding: { title: "Branding", fields: [] },
 };
 
 const SECTION_ORDER: SectionKey[] = ["orgTeam", "sportLevel", "location", "description", "contact", "social", "branding"];
@@ -62,9 +64,17 @@ const SECTION_ORDER: SectionKey[] = ["orgTeam", "sportLevel", "location", "descr
 const formatPhone = (digits: string) =>
   /^\d{10}$/.test(digits) ? `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}` : digits;
 
-// Organization Profile: the saved organization details, each section editable in a dialog,
-// beside the Fan Hub preview. Replaces the Setup Wizard once first-time setup is done.
+// A social link as fans read it: "facebook.com/twinlakesacademy", without "https://www.".
+const shortUrl = (url: string) => url.replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "");
+
+// Small muted label over a branding value (redesign "Team logo", "Primary color", …).
+const BRAND_LABEL = "text-sm leading-5 text-[#ffffff99] whitespace-nowrap";
+
+// Organization Profile (redesign "9.1 Organization Profile"): the saved organization details, each section
+// editable in a dialog, beside the profile status and the Fan Hub preview. Replaces the Setup Wizard once
+// first-time setup is done.
 export default function ProfilePage() {
+  const router = useRouter();
   const org = useOrganizationForm();
   const { form, logoUrl, saving, savedSchool } = org;
   // Until the saved organisation loads, a loader; if it can't be read, the reason and a retry —
@@ -85,15 +95,17 @@ export default function ProfilePage() {
     if (await org.save(SECTIONS[editing].fields)) setEditing(null);
   };
 
+  const socials = SOCIAL_FIELDS.filter(({ field }) => form[field]);
+
   const content: Record<SectionKey, ReactNode> = {
     orgTeam: (
       <DetailRows
         rows={[
-          { label: "Organization Name", value: form.organizationName },
-          { label: "Organization Type", value: form.organizationType && labelOf(ORG_TYPE_OPTIONS, form.organizationType) },
+          { label: "Organization name", value: form.organizationName },
+          { label: "Organization type", value: form.organizationType && labelOf(ORG_TYPE_OPTIONS, form.organizationType) },
           // Every type has these now (sign-up asks for them).
-          { label: "Event Type", value: form.eventType && labelOf(EVENT_TYPE_OPTIONS, form.eventType) },
-          { label: "Team Name", value: form.teamName },
+          { label: "Event type", value: form.eventType && labelOf(EVENT_TYPE_OPTIONS, form.eventType) },
+          { label: "Team name", value: form.teamName },
         ]}
       />
     ),
@@ -108,19 +120,21 @@ export default function ProfilePage() {
     location: (
       <DetailRows
         rows={[
-          { label: "Street Address", value: form.streetAddress },
+          { label: "Street address", value: form.streetAddress },
           { label: "City", value: form.city },
           { label: "State", value: form.state && labelOf(US_STATE_OPTIONS, form.state) },
-          { label: "Zip Code", value: form.zipCode },
-          { label: "Conference/Division", value: form.conference },
+          { label: "ZIP code", value: form.zipCode },
+          { label: "Conference / division", value: form.conference },
         ]}
       />
     ),
-    description: <p className="text-sm text-white/90 whitespace-pre-line">{form.description || "—"}</p>,
+    description: (
+      <p className="text-base leading-6 text-white whitespace-pre-line wrap-break-word">{form.description || "—"}</p>
+    ),
     contact: (
       <DetailRows
         rows={[
-          { label: "Contact Name", value: form.contactName },
+          { label: "Contact name", value: form.contactName },
           { label: "Position", value: form.contactPosition },
           { label: "Phone", value: formatPhone(form.phone) },
           { label: "Email", value: form.email },
@@ -128,49 +142,42 @@ export default function ProfilePage() {
         ]}
       />
     ),
-    social: SOCIAL_FIELDS.some(({ field }) => form[field]) ? (
-      <div className="flex flex-wrap gap-x-6 gap-y-3">
-        {SOCIAL_FIELDS.filter(({ field }) => form[field]).map(({ field, label, icon }) => (
-          <a
-            key={field}
-            href={form[field]}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-2 text-sm text-white underline underline-offset-2 hover:text-white/80 min-w-0"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={icon} alt={label} className="size-6 shrink-0" />
-            <span className="truncate max-w-[180px]">{form[field]}</span>
-          </a>
-        ))}
-      </div>
+    social: socials.length ? (
+      <DetailRows
+        rows={socials.map(({ field, label }) => ({
+          label,
+          value: (
+            <a href={form[field]} target="_blank" rel="noopener noreferrer" className="hover:underline underline-offset-2">
+              {shortUrl(form[field])}
+            </a>
+          ),
+        }))}
+      />
     ) : (
-      <p className="text-sm text-white/60">No social links added.</p>
+      <p className="text-base leading-6 text-[#ffffff99]">No social links added.</p>
     ),
+    // Figma "Brand row": the logo, then the three colours, 40px apart.
     branding: (
-      <div className="flex flex-wrap items-start gap-6">
+      <div className="flex flex-wrap items-start gap-x-10 gap-y-6">
         <div className="flex flex-col gap-2">
-          <span className="text-sm text-white/70">Team Logo</span>
-          <div className="size-24 rounded-[8px] border border-white/20 bg-black/40 flex items-center justify-center overflow-hidden">
-            {logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={logoUrl} alt="Team logo" className="w-full h-full object-cover" />
-            ) : (
-              <span className="text-xs text-white/50">No logo</span>
-            )}
-          </div>
+          <span className={BRAND_LABEL}>Team logo</span>
+          {logoUrl ? (
+            <ProfileAvatar logoUrl={logoUrl} className="size-16" imageClassName="w-[46px] h-12 mt-1" />
+          ) : (
+            <span className="text-base leading-6 text-white">—</span>
+          )}
         </div>
         {(
           [
-            ["Primary Color", form.primaryColor],
-            ["Secondary Color", form.secondaryColor],
-            ["Accent Color", form.accentColor],
+            ["Primary color", form.primaryColor],
+            ["Secondary color", form.secondaryColor],
+            ["Accent color", form.accentColor],
           ] as const
         ).map(([label, color]) => (
           <div key={label} className="flex flex-col gap-2">
-            <span className="text-sm text-white/70">{label}</span>
-            <span className="flex items-center gap-2 text-sm text-white">
-              <span className="size-8 rounded-[6px] border border-white/30" style={{ background: color }} />
+            <span className={BRAND_LABEL}>{label}</span>
+            <span className="flex items-center gap-2 text-base leading-6 text-white whitespace-nowrap">
+              <span className="size-6 shrink-0 rounded-[4px] border border-[#ffffff33]" style={{ background: color }} />
               {color.toUpperCase()}
             </span>
           </div>
@@ -190,11 +197,18 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-10">
       <PageHeading
         title="Organization Profile"
-        description="Manage your organization information. This will be shown on your Fan Hub for fans to view."
-        actions={<Button variant="ghost" label="View Public Page" onClick={() => toast("Coming soon.")} className="shrink-0" />}
+        description="Manage your organization information. This is what fans see on your Fan Hub."
+        actions={
+          <Button
+            variant="glass"
+            label="View public page"
+            onClick={() => toast("Coming soon.")}
+            className="shrink-0 px-6"
+          />
+        }
       />
 
       {isLoading && !savedSchool ? (
@@ -205,8 +219,9 @@ export default function ProfilePage() {
           <Button variant="outline" label="Try again" onClick={() => void refreshSchool()} />
         </div>
       ) : (
-        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-6 lg:gap-8 items-start">
-          <div className="flex flex-col gap-4">
+        // Figma: the 736px form column and the 348px side column, 40px apart.
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_348px] gap-10 items-start">
+          <div className="flex flex-col gap-10">
             {SECTION_ORDER.map((key) => (
               <ProfileSection key={key} title={SECTIONS[key].title} onEdit={() => setEditing(key)}>
                 {content[key]}
@@ -214,36 +229,27 @@ export default function ProfilePage() {
             ))}
           </div>
 
-          <div className="flex flex-col gap-4 xl:sticky xl:top-0">
-            <PreviewCard
-              form={form}
-              logoUrl={logoUrl}
-              title="Preview (Your Fan Hub)"
-              subtitle="This is how your organization will look to fans."
-            />
+          <div className="flex flex-col gap-10 xl:sticky xl:top-0">
             {complete ? (
-              <div className="rounded-[8px] p-4 flex items-start gap-3 border border-success/50 bg-success/10">
-                <CircleCheck className="size-7 shrink-0 fill-success text-[#0E2A12]" strokeWidth={2.5} />
-                <div className="flex flex-col gap-1">
-                  <span className="text-base font-semibold text-success">Profile Complete!</span>
-                  <span className="text-sm text-white/80">
-                    Your organization profile is ready and will be shown to fans on your Fan Hub.
+              <div className="rounded-[8px] p-6 isolate bg-[#65c16214] flex items-start gap-2">
+                <Image src="/icons/icon-shield-check-success.svg" alt="" width={40} height={40} className="shrink-0" />
+                <div className="flex-1 min-w-0 flex flex-col gap-2 leading-6">
+                  <span className="text-2xl font-bold leading-6 text-success">Profile complete</span>
+                  <span className="text-base text-white">
+                    Your organization profile is ready and shown to fans on your Fan Hub.
                   </span>
                 </div>
               </div>
             ) : (
-              <div className="rounded-[8px] p-4 flex flex-col gap-3 border border-white/20 bg-white/5">
-                <span className="text-base font-semibold text-white">Finish setting up your Fan Hub</span>
-                <span className="text-sm text-white/70">A few setup steps are still open.</span>
-                <Link
-                  href={getResumeStep()}
-                  className="self-start h-10 px-4 rounded-[8px] flex items-center text-sm font-medium text-white"
-                  style={{ background: "var(--gradient-cta)" }}
-                >
-                  Continue setup
-                </Link>
+              <div className="rounded-[8px] p-6 isolate bg-[#ffffff14] flex flex-col items-start gap-4">
+                <div className="flex flex-col gap-2 leading-6">
+                  <span className="text-2xl font-bold leading-6 text-white">Finish setting up</span>
+                  <span className="text-base text-white">A few setup steps are still open before fans see your Fan Hub.</span>
+                </div>
+                <Button variant="cta" label="Continue setup" onClick={() => router.push(getResumeStep())} />
               </div>
             )}
+            <PreviewCard form={form} logoUrl={logoUrl} title="Fan Hub preview" showDetails={false} />
           </div>
         </div>
       )}

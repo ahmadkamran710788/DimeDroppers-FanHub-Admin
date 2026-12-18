@@ -15,7 +15,7 @@ interface DateFieldProps {
   placeholder?: string;
   min?: string;
   max?: string;
-  // Adds a red asterisk after the label.
+  // Adds an asterisk after the label.
   required?: boolean;
   // Adds a muted "(optional)" after the label, as in Figma's "End time (optional)".
   optional?: boolean;
@@ -74,7 +74,8 @@ export default function DateField({
     <div className={cn("min-w-0 flex flex-col gap-2", className)}>
       <label htmlFor={name} className={cn("text-base font-medium leading-6 text-white", labelClassName)}>
         {label}
-        {required && <span className="text-error"> *</span>}
+        {/* In the label's own colour, as in the redesign (e.g. "Organization name *"). */}
+        {required && <span> *</span>}
         {optional && <span className="text-[#a8a8b2]"> (optional)</span>}
       </label>
       <div

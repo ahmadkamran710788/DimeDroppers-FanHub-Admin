@@ -158,7 +158,8 @@ export default function RichTextEditor({
     <div className={cn("flex flex-col gap-2", className)}>
       <span id={`${name}-label`} className="text-base font-medium text-midnight-navy">
         {label}
-        {required && <span className="text-error"> *</span>}
+        {/* In the label's own colour, as in the redesign (e.g. "Organization name *"). */}
+        {required && <span> *</span>}
       </span>
       <div
         className={cn(
