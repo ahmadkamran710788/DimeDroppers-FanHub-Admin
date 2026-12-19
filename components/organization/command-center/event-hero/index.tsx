@@ -1,17 +1,22 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import Button from "@/components/common/button";
 import { orgKindOf, useAuth } from "@/context/auth";
+import { cn } from "@/utils/cn";
+import { plural } from "@/utils/helper";
 import { routes } from "@/utils/routes";
 import type { CommandCenterOverview } from "@/utils/types/command-center";
 
 // The live operations board isn't built yet.
 const comingSoon = () => toast("Coming soon.");
 
-const n = (v: number) => v.toLocaleString("en-US");
-const plural = (count: number, word: string) => `${n(count)} ${word}${count === 1 ? "" : "s"}`;
+// Figma "Game day status": a purple glow low on the left (its radial fill, stretched with the card) over the
+// card's 4% white.
+const CARD_BACKGROUND =
+  "radial-gradient(50% 41.6667% at 20% 91.6667%, rgba(140, 64, 229, 0.28) 0%, rgba(70, 32, 115, 0.14) 50%, rgba(0, 0, 0, 0) 100%), linear-gradient(rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.04))";
 
 // What still stands between the event and ready, from the same numbers as Event Readiness: games in the
 // next 7 days without a scorekeeper, and pending scorekeeper / videographer / message requests.
@@ -20,6 +25,21 @@ const openItems = (r: CommandCenterOverview["readiness"]) =>
   r.pendingScorekeeperRequests +
   r.pendingVideographerRequests +
   r.pendingMessageRequests;
+
+// Figma "Status chip": red while games are live, grey when none are.
+function StatusChip({ live }: { live: number }) {
+  return (
+    <span
+      className={cn(
+        "self-start inline-flex items-center gap-2 px-4 py-2 rounded-[99px] text-sm font-medium leading-[normal] whitespace-nowrap",
+        live > 0 ? "bg-[#ff455426] text-white" : "bg-[#a8a8b324] text-[#a8a8b3]"
+      )}
+    >
+      <Image src={live > 0 ? "/icons/icon-dot-live.svg" : "/icons/icon-dot-idle.svg"} alt="" width={8} height={8} />
+      {live > 0 ? `${plural(live, "game")} live now` : "No games live right now"}
+    </span>
+  );
+}
 
 // Headline card: is the event ready, plus shortcuts into the live tools. While the overview loads it
 // shows placeholders; if it couldn't load, says so with a retry — never zeros or a "ready" it doesn't know.
@@ -36,66 +56,78 @@ export default function EventHero({
   // A tournament's Schedule page lists its events, so the button says so.
   const { org } = useAuth();
   const isTournament = orgKindOf(org) === "tournament";
+  const failed = !loading && !overview;
 
   let body;
   if (loading) {
     body = (
-      <div className="flex flex-col gap-5 animate-pulse" aria-label="Loading event status">
-        <span className="h-7 w-56 rounded-full bg-white/10" />
-        <span className="h-10 w-4/5 rounded-lg bg-white/10" />
-        <span className="h-5 w-3/5 rounded-lg bg-white/10" />
+      <div className="flex flex-col gap-10 animate-pulse" aria-label="Loading event status">
+        <span className="h-[33px] w-52 rounded-full bg-white/10" />
+        <div className="flex flex-col gap-2">
+          <span className="h-11 w-4/5 rounded-lg bg-white/10" />
+          <span className="h-6 w-3/5 rounded-lg bg-white/10" />
+        </div>
       </div>
     );
   } else if (!overview) {
     body = (
-      <>
-        <h3 className="font-display font-extrabold text-[28px] lg:text-[40px] uppercase text-white leading-none">
+      <div className="flex flex-col gap-2">
+        <h3 className="font-display font-extrabold text-[32px] leading-9 lg:text-[40px] lg:leading-[44px] uppercase text-white">
           Couldn&apos;t load event status
         </h3>
-        <p className="max-w-2xl text-base leading-[26px] text-white/80">
+        <p className="text-base leading-6 text-[#c9c9d1]">
           The live games and readiness for this event aren&apos;t available right now.
         </p>
-      </>
+      </div>
     );
   } else {
     const { games, teams } = overview.cards;
-    const active = (games.live ?? 0) + (games.startingSoon ?? 0);
+    const live = games.live ?? 0;
     // The picked event's name, else the organisation's.
     const name = overview.event?.name ?? overview.organisation.name;
     const open = openItems(overview.readiness);
     body = (
-      <>
-        {active > 0 ? (
-          <span className="self-start inline-flex items-center gap-2 h-7 px-3 rounded-full bg-success/20 text-success text-xs font-semibold">
-            <span className="size-2 rounded-full bg-success animate-pulse" />
-            {`${plural(active, "game")} live or starting soon`}
-          </span>
-        ) : (
-          <span className="self-start inline-flex items-center h-7 px-3 rounded-full bg-white/10 text-white/70 text-xs font-semibold">
-            No games live right now
-          </span>
-        )}
-        <h3 className="font-display font-extrabold text-[28px] lg:text-[40px] uppercase text-white leading-none">
-          {open === 0 ? `${name} is operationally ready` : `${name} has ${plural(open, "item")} to handle`}
-        </h3>
-        <p className="max-w-2xl text-base leading-[26px] text-white/80">
-          {`${plural(teams.total, "team")}${teams.divisions != null ? ` across ${plural(teams.divisions, "division")}` : ""}. Monitor court status, Dime Vision streams, score feeds, sponsor activations and fan engagement without leaving the ${isTournament ? "tournament" : "school"} workspace.`}
-        </p>
-      </>
+      <div className="flex flex-col gap-10">
+        <StatusChip live={live} />
+        <div className="flex flex-col gap-2">
+          <h3 className="font-display font-extrabold text-[32px] leading-9 lg:text-[40px] lg:leading-[44px] uppercase text-white wrap-break-word">
+            {open === 0 ? `${name} is operationally ready` : `${name} has ${plural(open, "item")} to handle`}
+          </h3>
+          <p className="text-base leading-6 text-[#c9c9d1]">
+            {`${plural(teams.total, "team")}${teams.divisions != null ? ` across ${plural(teams.divisions, "division")}` : ""}. Monitor court status, Dime Vision streams, score feeds, sponsor activations and fan engagement without leaving the ${isTournament ? "tournament" : "school"} workspace.`}
+          </p>
+        </div>
+      </div>
     );
   }
 
   return (
     <section
-      className="relative overflow-hidden rounded-[8px] p-6 lg:p-8 flex flex-col justify-center gap-5 bg-surface-07 isolate outline outline-1 outline-white/10"
-      style={{ backgroundImage: "radial-gradient(circle at 85% 20%, rgba(157,98,193,0.45), transparent 55%)" }}
+      className="rounded-[16px] border border-[#ffffff14] p-6 flex flex-col justify-between gap-10 overflow-hidden isolate"
+      style={{ backgroundImage: CARD_BACKGROUND }}
     >
       {body}
-      <div className="flex flex-wrap gap-3">
-        {!loading && !overview && <Button variant="cta" label="Try again" onClick={onRetry} />}
-        <Button variant={!loading && !overview ? "ghost" : "cta"} label="Open Live Operations Board" onClick={comingSoon} />
-        <Button variant="ghost" label={isTournament ? "View Events" : "View Schedule"} onClick={() => router.push(routes.ui.schedule)} />
-        <Button variant="ghost" label="Sponsor Inventory" onClick={() => router.push(routes.ui.inventory)} />
+      <div className="flex flex-col gap-4">
+        <Button
+          variant="cta"
+          label={failed ? "Try again" : "Open Live Operations Board"}
+          onClick={failed ? onRetry : comingSoon}
+          fullWidth
+        />
+        <div className="flex flex-col sm:flex-row gap-4">
+          <Button
+            variant="glass"
+            label={isTournament ? "View Events" : "View Schedule"}
+            onClick={() => router.push(routes.ui.schedule)}
+            className="flex-1 min-w-0 px-6"
+          />
+          <Button
+            variant="glass"
+            label="Sponsor Inventory"
+            onClick={() => router.push(routes.ui.inventory)}
+            className="flex-1 min-w-0 px-6"
+          />
+        </div>
       </div>
     </section>
   );

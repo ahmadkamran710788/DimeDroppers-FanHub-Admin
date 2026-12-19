@@ -1,57 +1,118 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ChevronRight, CirclePlay } from "lucide-react";
-import { parseGameDate } from "@/components/organization/schedule/game-date";
-import TeamSide from "@/components/organization/schedule/team-side";
+import ProfileAvatar from "@/components/common/profile-avatar";
+import TeamAvatar from "@/components/common/team-avatar";
 import { useSetup } from "@/context/setup";
+import { cn } from "@/utils/cn";
 import { routes } from "@/utils/routes";
-import type { LiveGame } from "@/utils/types/command-center";
+import type { LiveGame, LiveGameSide } from "@/utils/types/command-center";
 
-// One live game: date column, both crests, and the "Live Now" badge (or "Final" once the
-// scorekeeper ended it) with the official score between them. Opens the game's recap.
-export default function GameCard({ game }: { game: LiveGame }) {
-  // The real instant (`start` is the venue's wall-clock time with a "Z"), so the day is the viewer's.
-  const { day, month, weekday } = parseGameDate(game.utcTime || game.start);
-  const ended = game.matchStatus === "final" || !!game.live.endedAt;
-  // A team without its own logo shows the organisation's (or, without one either, the placeholder).
+const ORDINALS = ["1st", "2nd", "3rd"];
+const ordinal = (n: number) => ORDINALS[n - 1] ?? `${n}th`;
+
+// The game clock as "08:52".
+const clock = (seconds: number) =>
+  `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(Math.max(0, seconds) % 60).padStart(2, "0")}`;
+
+// The two lines under the Live tag: the clock and the period ("08:52" / "4th"), or for a game played in
+// sets the set ("Set 2"); the set's score isn't in the API yet, so "—" under it. "—" for a clock the
+// scorekeeper never started.
+function gameTime(live: LiveGame["live"]): [string, string] {
+  if (live.periodFormat?.toUpperCase().includes("SET")) {
+    return [live.currentPeriod != null ? `Set ${live.currentPeriod}` : "—", "—"];
+  }
+  return [
+    live.gameClockSeconds != null ? clock(live.gameClockSeconds) : "—",
+    live.currentPeriod != null ? ordinal(live.currentPeriod) : "—",
+  ];
+}
+
+// Figma "Game status tag" (the mobile app's Live tag); "Final" once the scorekeeper ended the game.
+function GameStatusTag({ ended }: { ended: boolean }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 py-1 rounded-[16px] text-base font-medium leading-6 text-white whitespace-nowrap",
+        ended ? "px-2 bg-[#ffffff29]" : "pl-1 pr-2 bg-error"
+      )}
+    >
+      {!ended && <Image src="/icons/icon-live-dot.svg" alt="" width={16} height={16} />}
+      {ended ? "Final" : "Live"}
+    </span>
+  );
+}
+
+// Figma "Logo": the team's crest in a 64px circle on 12% white; without one, the organisation's logo on
+// white (as the design's own team), else the team's initials.
+function TeamLogo({ side }: { side: LiveGameSide | null }) {
   const { savedSchool } = useSetup();
-  const logoOf = (side: LiveGame["home"]) => side?.logoUrl || savedSchool?.logoUrl;
+  if (side?.logoUrl) {
+    return (
+      <span className="size-16 shrink-0 rounded-full overflow-hidden bg-[#ffffff1f]">
+        <TeamAvatar name={side.name ?? ""} logo={side.logoUrl} size={64} className="size-16" />
+      </span>
+    );
+  }
+  if (savedSchool?.logoUrl) {
+    // The design's org logo: 42x44 inside the circle, 2px below the middle.
+    return <ProfileAvatar logoUrl={savedSchool.logoUrl} className="size-16" imageClassName="w-[42px] h-[44.16px] mt-1" />;
+  }
+  return (
+    <span className="size-16 shrink-0 rounded-full overflow-hidden bg-[#ffffff1f]">
+      <TeamAvatar name={side?.name ?? "TBD"} size={64} className="size-16" />
+    </span>
+  );
+}
+
+// One side: crest, then the name with "record · (H)" under it beside the score; the away side mirrored.
+// The win-loss record isn't in the API yet, so "—".
+function TeamColumn({ side, points, away }: { side: LiveGameSide | null; points: number; away?: boolean }) {
+  const name = side?.name ?? "TBD";
+  return (
+    <div className={cn("flex-1 min-w-0 flex flex-col gap-3", away ? "items-end" : "items-start")}>
+      <TeamLogo side={side} />
+      <div className={cn("max-w-full flex items-center gap-3", away && "flex-row-reverse")}>
+        <div className={cn("min-w-0 flex flex-col gap-1", away ? "items-end" : "items-start")}>
+          <span title={name} className="max-w-full text-base font-semibold leading-6 text-white truncate">
+            {name}
+          </span>
+          <span className="text-xs leading-[19px] text-white/60 whitespace-nowrap">{away ? "— · (A)" : "— · (H)"}</span>
+        </div>
+        <span className="shrink-0 font-display font-extrabold text-[28px] leading-9 text-white uppercase">{points}</span>
+      </div>
+    </div>
+  );
+}
+
+// Figma "Game card · Live": both teams with their scores, the Live tag with the clock and period between
+// them, and the venue and team under a line. Opens the game's recap. The venue and the team's level and
+// sport aren't in the API yet, so "—" for both.
+export default function GameCard({ game }: { game: LiveGame }) {
+  const ended = game.matchStatus === "final" || !!game.live.endedAt;
+  const [time, period] = gameTime(game.live);
 
   return (
     <Link
       href={routes.ui.gameRecap(game.id)}
-      className="flex items-center gap-3 sm:gap-4 rounded-[12px] p-4 sm:px-5 min-w-0 overflow-hidden bg-black/50 border border-white/10 transition-colors hover:bg-black/70"
+      className="min-w-0 rounded-[12px] border-2 border-white/50 bg-[#ffffff0f] backdrop-blur-[4px] p-4 flex flex-col gap-4 transition-colors hover:bg-[#ffffff1a]"
     >
-      <div className="w-10 shrink-0 flex flex-col items-center text-white">
-        <span className="text-sm font-medium">{month}</span>
-        <span className="font-display font-extrabold text-3xl leading-none">{day}</span>
-        <span className="text-sm text-white/80 capitalize">{weekday.toLowerCase()}</span>
-      </div>
-
-      {/* Both sides share the width and line up at the top (a name on two lines doesn't push its crest down). */}
-      <div className="flex-1 min-w-0 flex items-start justify-between gap-2">
-        <TeamSide name={game.home?.name ?? "TBD"} logoUrl={logoOf(game.home)} size="lg" className="w-auto flex-1 basis-0 shrink" />
-
-        <div className="shrink-0 self-center flex flex-col items-center gap-2 text-center">
-          {ended ? (
-            <span className="h-7 px-3 rounded-[6px] bg-white/10 flex items-center text-sm font-medium text-white whitespace-nowrap">Final</span>
-          ) : (
-            <span className="h-8 px-3 rounded-[6px] bg-red-700 flex items-center gap-1.5 text-sm font-semibold text-white whitespace-nowrap">
-              <CirclePlay className="size-5 fill-white text-red-700" strokeWidth={2} />
-              Live Now
-            </span>
-          )}
-          <span className="font-display font-extrabold text-3xl leading-none text-white whitespace-nowrap">
-            {`${game.live.homePoints} - ${game.live.awayPoints}`}
-          </span>
-          <span className="text-xs text-white/60 whitespace-nowrap">
-            {`${game.live.viewers.toLocaleString("en-US")} ${game.live.viewers === 1 ? "viewer" : "viewers"}`}
-          </span>
+      <div className="flex items-center justify-between">
+        <TeamColumn side={game.home} points={game.live.homePoints} />
+        <div className="shrink-0 flex flex-col items-center gap-2">
+          <GameStatusTag ended={ended} />
+          <span className="text-base font-semibold leading-6 text-white whitespace-nowrap">{time}</span>
+          <span className="text-xs leading-[19px] text-white/60 whitespace-nowrap">{period}</span>
         </div>
-
-        <TeamSide name={game.away?.name ?? "TBD"} logoUrl={logoOf(game.away)} size="lg" className="w-auto flex-1 basis-0 shrink" />
+        <TeamColumn side={game.away} points={game.live.awayPoints} away />
       </div>
 
-      <ChevronRight className="size-5 shrink-0 text-white/70" strokeWidth={1.5} />
+      <div className="pt-4 border-t border-[#ffffff1a] flex flex-col items-center gap-2">
+        <div className="w-full flex items-center gap-1">
+          <Image src="/icons/icon-map-pin-18.svg" alt="" width={18} height={18} className="shrink-0" />
+          <span className="flex-1 min-w-0 text-xs leading-[19px] text-white/80 truncate">—</span>
+        </div>
+        <span className="text-xs leading-[19px] text-white/60 whitespace-nowrap">—</span>
+      </div>
     </Link>
   );
 }
