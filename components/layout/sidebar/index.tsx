@@ -21,24 +21,18 @@ import {
   MessageCircle,
   Package,
   Trophy,
-  User,
   type LucideProps,
 } from "lucide-react";
 
 // Setup Wizard is not in the sidebar: first-time setup is a full-screen flow after
-// sign-in, and afterwards the organization is edited from Profile.
+// sign-in, and afterwards the organization is edited from Profile. Profile isn't in the sidebar either (the
+// design has no link for it): it opens from the account menu under the avatar in the header.
 
 // Pages the design has no icon for get the lucide one in the same line style: 22px, a 2px stroke.
 const LUCIDE: LucideProps = { size: 22, strokeWidth: 2, absoluteStrokeWidth: true };
 
 // The sidebar, grouped into titled sections. Icons under /icons/nav are the Figma ones.
 const NAV_SECTIONS: NavSection[] = [
-  {
-    // Not in the design (it has no Profile link); kept here as a plain group with no chevron.
-    title: "Profile",
-    collapsible: false,
-    items: [{ icon: <User {...LUCIDE} />, label: "Profile", href: routes.ui.profile }],
-  },
   {
     title: "Command",
     items: [
@@ -123,11 +117,14 @@ const TOURNAMENT_OPERATIONS_ITEMS: NavSection["items"] = [
 // waiting for review on Recognition & Fan Wall.
 const sectionsFor = (isTournament: boolean, pendingUploads: number): NavSection[] =>
   NAV_SECTIONS.map((s) => {
-    let items = s.items.map((item) =>
-      item.href === routes.ui.recognition && pendingUploads > 0
-        ? { ...item, badge: pendingUploads > 99 ? "99+" : String(pendingUploads) }
-        : item
-    );
+    let items = s.items.map((item) => {
+      // Figma names the first page after the kind of org, as the top bar does on it.
+      if (item.href === routes.ui.commandCenter)
+        return { ...item, label: isTournament ? "Tournament Dashboard" : "School Dashboard" };
+      if (item.href === routes.ui.recognition && pendingUploads > 0)
+        return { ...item, badge: pendingUploads > 99 ? "99+" : String(pendingUploads) };
+      return item;
+    });
     if (isTournament && s.title === "Command") items = [...items, ...TOURNAMENT_COMMAND_ITEMS];
     if (isTournament && s.title === "Operations") {
       const at = items.findIndex((i) => i.href === routes.ui.communications) + 1;
