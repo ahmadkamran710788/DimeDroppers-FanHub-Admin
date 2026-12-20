@@ -44,6 +44,8 @@ interface FloatingPanelProps extends HTMLAttributes<HTMLDivElement> {
   // "end": right edges line up (menus). "start": left edges line up and the panel is at least
   // as wide as the anchor (select lists).
   align?: "start" | "end";
+  // Gap between the trigger and the panel, in px (4 unless a design says otherwise).
+  offset?: number;
   children: ReactNode;
 }
 
@@ -52,6 +54,7 @@ export default function FloatingPanel({
   anchorRef,
   onClose,
   align = "end",
+  offset = PANEL_OFFSET,
   className,
   style,
   children,
@@ -81,8 +84,8 @@ export default function FloatingPanel({
 
     // Prefer below; flip above only when that genuinely has more room.
     const spaceBelow = vh - t.bottom;
-    const flipUp = spaceBelow < panelH + PANEL_OFFSET + VIEWPORT_PADDING && t.top > spaceBelow;
-    let top = flipUp ? t.top - panelH - PANEL_OFFSET : t.bottom + PANEL_OFFSET;
+    const flipUp = spaceBelow < panelH + offset + VIEWPORT_PADDING && t.top > spaceBelow;
+    let top = flipUp ? t.top - panelH - offset : t.bottom + offset;
     // Clamp last, so a panel taller than the viewport still starts on screen.
     top = Math.max(VIEWPORT_PADDING, Math.min(top, vh - panelH - VIEWPORT_PADDING));
 
@@ -90,7 +93,7 @@ export default function FloatingPanel({
     left = Math.max(VIEWPORT_PADDING, Math.min(left, vw - panelW - VIEWPORT_PADDING));
 
     setCoords({ top, left, minWidth });
-  }, [anchorRef, align]);
+  }, [anchorRef, align, offset]);
 
   // Close on scroll/resize rather than tracking the anchor: the panel is
   // fixed-positioned, so it would otherwise hang in place while the anchor
