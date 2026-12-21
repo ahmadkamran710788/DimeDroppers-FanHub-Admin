@@ -4,8 +4,10 @@ import ProfileAvatar from "@/components/common/profile-avatar";
 import TeamAvatar from "@/components/common/team-avatar";
 import { useSetup } from "@/context/setup";
 import { cn } from "@/utils/cn";
+import { schoolInitials } from "@/utils/helper";
 import { routes } from "@/utils/routes";
 import type { LiveGame, LiveGameSide } from "@/utils/types/command-center";
+import type { SavedSchool } from "@/utils/types/school";
 
 const ORDINALS = ["1st", "2nd", "3rd"];
 const ordinal = (n: number) => ORDINALS[n - 1] ?? `${n}th`;
@@ -42,24 +44,28 @@ function GameStatusTag({ ended }: { ended: boolean }) {
   );
 }
 
-// Figma "Logo": the team's crest in a 64px circle on 12% white; without one, the organisation's logo on
-// white (as the design's own team), else the team's initials.
-function TeamLogo({ side }: { side: LiveGameSide | null }) {
+// The organisation's own side: its logo is the school's (signed links of one file differ only in their query), or its
+// name is the school's.
+const fileOf = (url: string) => url.split("?")[0];
+const norm = (name: string) => name.trim().toLowerCase();
+function isSchoolSide(side: LiveGameSide | null, school: SavedSchool | null) {
+  if (!side || !school) return false;
+  if (side.logoUrl && school.logoUrl && fileOf(side.logoUrl) === fileOf(school.logoUrl)) return true;
+  return !!side.name && !!school.name && norm(side.name).startsWith(norm(school.name));
+}
+
+// Figma "Logo", 64px: the school's own team on white with its crest 42x44 inside, 2px below the middle; another team's
+// crest filling a circle on 12% white, else its initials.
+function TeamLogo({ side, school }: { side: LiveGameSide | null; school: boolean }) {
   const { savedSchool } = useSetup();
-  if (side?.logoUrl) {
-    return (
-      <span className="size-16 shrink-0 rounded-full overflow-hidden bg-[#ffffff1f]">
-        <TeamAvatar name={side.name ?? ""} logo={side.logoUrl} size={64} className="size-16" />
-      </span>
-    );
-  }
-  if (savedSchool?.logoUrl) {
-    // The design's org logo: 42x44 inside the circle, 2px below the middle.
-    return <ProfileAvatar logoUrl={savedSchool.logoUrl} className="size-16" imageClassName="w-[42px] h-[44.16px] mt-1" />;
+  // A team without a logo plays as the organisation (the design's own team).
+  const orgLogo = school ? side?.logoUrl || savedSchool?.logoUrl : !side?.logoUrl && savedSchool?.logoUrl;
+  if (orgLogo) {
+    return <ProfileAvatar logoUrl={orgLogo} className="size-16" imageClassName="w-[42px] h-[44.16px] mt-1" />;
   }
   return (
     <span className="size-16 shrink-0 rounded-full overflow-hidden bg-[#ffffff1f]">
-      <TeamAvatar name={side?.name ?? "TBD"} size={64} className="size-16" />
+      <TeamAvatar name={side?.name ?? "TBD"} logo={side?.logoUrl} size={64} className="size-16" />
     </span>
   );
 }
@@ -67,13 +73,17 @@ function TeamLogo({ side }: { side: LiveGameSide | null }) {
 // One side: crest, then the name with "record · (H)" under it beside the score; the away side mirrored.
 // The win-loss record isn't in the API yet, so "—".
 function TeamColumn({ side, points, away }: { side: LiveGameSide | null; points: number; away?: boolean }) {
-  const name = side?.name ?? "TBD";
+  const { savedSchool } = useSetup();
+  const school = isSchoolSide(side, savedSchool);
+  const fullName = side?.name ?? "TBD";
+  // Figma names the school by its initials ("TLAM"), the opponent in full.
+  const name = school ? schoolInitials(fullName) : fullName;
   return (
     <div className={cn("flex-1 min-w-0 flex flex-col gap-3", away ? "items-end" : "items-start")}>
-      <TeamLogo side={side} />
+      <TeamLogo side={side} school={school} />
       <div className={cn("max-w-full flex items-center gap-3", away && "flex-row-reverse")}>
         <div className={cn("min-w-0 flex flex-col gap-1", away ? "items-end" : "items-start")}>
-          <span title={name} className="max-w-full text-base font-semibold leading-6 text-white truncate">
+          <span title={fullName} className="max-w-full text-base font-semibold leading-6 text-white truncate">
             {name}
           </span>
           <span className="text-xs leading-[19px] text-white/60 whitespace-nowrap">{away ? "— · (A)" : "— · (H)"}</span>
@@ -94,7 +104,7 @@ export default function GameCard({ game }: { game: LiveGame }) {
   return (
     <Link
       href={routes.ui.gameRecap(game.id)}
-      className="min-w-0 rounded-[12px] border-2 border-white/50 bg-[#ffffff0f] backdrop-blur-[4px] p-4 flex flex-col gap-4 transition-colors hover:bg-[#ffffff1a]"
+      className="min-w-0 rounded-[12px] border-2 border-white bg-[#ffffff0f] backdrop-blur-[4px] p-4 flex flex-col gap-4 transition-colors hover:bg-[#ffffff1a]"
     >
       <div className="flex items-center justify-between">
         <TeamColumn side={game.home} points={game.live.homePoints} />
