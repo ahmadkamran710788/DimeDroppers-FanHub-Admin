@@ -1,15 +1,8 @@
 import Image from "next/image";
 import { MapPin, ShieldCheck } from "lucide-react";
+import FanHubHero from "@/components/organization/fanhub-hero";
 import { cn } from "@/utils/cn";
 import { ORG_TYPE_OPTIONS, SPORT_OPTIONS, labelOf, type OrgFormState } from "@/components/organization/org-form/form";
-
-// Converts "#0B6F81" → "rgba(11, 111, 129, <alpha>)". Falls back to black on bad input.
-function hexToRgba(hex: string, alpha: number): string {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-  if (!m) return `rgba(0, 0, 0, ${alpha})`;
-  const n = parseInt(m[1], 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
-}
 
 interface PreviewCardProps {
   form: OrgFormState;
@@ -45,58 +38,17 @@ export default function PreviewCard({
         {subtitle && <p className="text-sm text-white/60">{subtitle}</p>}
       </div>
 
-      {/* The hero: the crowd photo under the primary colour (70% at the top, solid past the bottom), and a 2px
-          white 20% line drawn inside the edge, over the photo. */}
-      <div
-        className="rounded-[12px] p-6 outline-2 outline-solid -outline-offset-2 outline-[#ffffff33]"
-        style={{
-          backgroundImage: `linear-gradient(180deg, ${hexToRgba(form.primaryColor, 0.7)} 0%, ${hexToRgba(
-            form.primaryColor,
-            1
-          )} 112.02%), url(/images/preview-bg.png)`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
-      >
-        <div className="flex flex-col gap-4">
-          {/* The logo on 15% white glass with a 2px white 50% ring; the logo itself 66x69, 4.6px below the middle. */}
-          <div className="relative size-24 shrink-0 rounded-full overflow-hidden bg-[#ffffff26] backdrop-blur-[24px] outline-2 outline-solid -outline-offset-2 outline-[#ffffff80] flex items-center justify-center">
-            {logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- signed S3 link
-              <img
-                src={logoUrl}
-                alt="Team logo"
-                className="absolute left-1/2 top-1/2 w-[65.818px] h-[69.191px] -translate-x-1/2 -translate-y-1/2 mt-[4.6px] object-contain"
-              />
-            ) : (
-              <span className="text-white text-[32px] leading-none">{initials}</span>
-            )}
-          </div>
-          <h4 className="font-display font-extrabold text-[40px] leading-[48px] lg:text-[56px] lg:leading-[68px] uppercase text-white w-full break-words">
-            {form.organizationName || "Twin Lakes Academy Middle School"}
-          </h4>
-
-          {/* Figma's 0-high "Vector 7": a 2px line fading out from the middle, centred on the row. */}
-          <div className="relative h-0 w-full">
-            <Image
-              src="/icons/preview-separator.svg"
-              alt=""
-              width={252}
-              height={2}
-              className="absolute inset-x-0 -top-px w-full h-[2px]"
-            />
-          </div>
-
-          {form.sport && (
-            <div className="flex items-center gap-2">
-              <Image src="/icons/icon-dribbble.svg" alt="" width={24} height={24} className="shrink-0" />
-              <span className="text-sm font-medium leading-[normal] text-white">
-                {SPORT_OPTIONS.find((o) => o.value === form.sport)?.label}
-              </span>
-            </div>
-          )}
-        </div>
-      </div>
+      <FanHubHero
+        name={form.organizationName || "Twin Lakes Academy Middle School"}
+        logoUrl={logoUrl}
+        initials={initials}
+        color={form.primaryColor}
+        sport={
+          form.sport
+            ? { label: SPORT_OPTIONS.find((o) => o.value === form.sport)?.label ?? form.sport, icon: "/icons/icon-dribbble.svg" }
+            : null
+        }
+      />
 
       {showDetails && (
         <div className="flex flex-col gap-4">

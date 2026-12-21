@@ -34,6 +34,9 @@ export const routes = {
     teams: "/teams",
     addTeam: "/teams/add",
     teamDetails: (teamId: string) => `/teams/${teamId}`,
+    editTeam: (teamId: string) => `/teams/${teamId}/edit`,
+    addTeamPlayer: (teamId: string) => `/teams/${teamId}/players/new`,
+    addTeamStaff: (teamId: string) => `/teams/${teamId}/staff/new`,
     // A tournament team (Exposure team of one event): players, parents, staff, followers, stats, schedule.
     tournamentTeam: (eventId: string, teamId: string) => `/teams/events/${eventId}/${teamId}`,
     buyTickets: "/buy-tickets",

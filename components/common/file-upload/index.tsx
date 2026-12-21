@@ -27,6 +27,8 @@ interface FileUploadProps {
    * 14/20), a 24px file-name line and Figma's 24px trash icon. Other forms keep the tighter originals.
    */
   relaxed?: boolean;
+  /** Shown faded and can't take a file, e.g. a field the backend doesn't save yet. */
+  disabled?: boolean;
 }
 
 // 26_214_400 → "25 MB", 320_000 → "313 KB".
@@ -50,6 +52,7 @@ export default function FileUpload({
   tone = "dark",
   prompt,
   relaxed = false,
+  disabled = false,
 }: FileUploadProps) {
   const light = tone === "light";
   const text = light ? "text-midnight-navy" : "text-white";
@@ -149,19 +152,21 @@ export default function FileUpload({
             </p>
           )}
           <div
+            aria-disabled={disabled || undefined}
             onDragOver={(e) => {
               e.preventDefault();
-              setDragging(true);
+              if (!disabled) setDragging(true);
             }}
             onDragLeave={() => setDragging(false)}
-            onDrop={handleDrop}
+            onDrop={(e) => (disabled ? e.preventDefault() : handleDrop(e))}
             // A click anywhere in the box opens the picker too; Choose File is the keyboard control.
-            onClick={() => inputRef.current?.click()}
+            onClick={() => !disabled && inputRef.current?.click()}
             className={cn(
-              "h-[188px] px-4 py-3 flex flex-col items-center justify-center gap-2 rounded-[8px] border-2 border-dashed cursor-pointer transition-colors",
+              "h-[188px] px-4 py-3 flex flex-col items-center justify-center gap-2 rounded-[8px] border-2 border-dashed transition-colors",
+              disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer",
               light
-                ? "border-[rgba(11,28,45,0.25)] hover:border-steel-blue"
-                : "border-[rgba(255,255,255,0.31)] hover:border-[rgba(255,255,255,0.5)]",
+                ? cn("border-[rgba(11,28,45,0.25)]", !disabled && "hover:border-steel-blue")
+                : cn("border-[rgba(255,255,255,0.31)]", !disabled && "hover:border-[rgba(255,255,255,0.5)]"),
               dragging && (light ? "border-steel-blue bg-steel-blue/5" : "border-white bg-white/[0.04]")
             )}
           >
@@ -180,6 +185,7 @@ export default function FileUpload({
               label="Choose File"
               // No handler of its own: the click reaches the box, which opens the picker once.
               className="w-[120px]"
+              disabled={disabled}
             />
           </div>
         </>

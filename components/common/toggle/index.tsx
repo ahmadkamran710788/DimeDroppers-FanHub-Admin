@@ -15,6 +15,8 @@ interface ToggleProps {
   // "sm" for tight spots such as list rows. Defaults to "md".
   size?: "sm" | "md";
   className?: string;
+  // Shown faded and can't be switched, e.g. a setting the backend doesn't save yet.
+  disabled?: boolean;
 }
 
 // Track, knob and the knob's off / on position per size. The knob slides with a transform, not `left`, so
@@ -34,12 +36,13 @@ export default function Toggle({
   labelClassName,
   size = "md",
   className,
+  disabled = false,
 }: ToggleProps) {
   const s = SIZES[size];
   const labelEl = label && <span className={cn("text-base font-medium leading-[1.21] text-white", labelClassName)}>{label}</span>;
   return (
     <label
-      className={cn("flex items-center gap-3 cursor-pointer select-none", className)}
+      className={cn("flex items-center gap-3 select-none", disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer", className)}
     >
       {labelPosition === "left" && labelEl}
       <button
@@ -47,6 +50,7 @@ export default function Toggle({
         role="switch"
         aria-checked={checked}
         aria-label={label ? undefined : ariaLabel}
+        disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cn(
           "relative block shrink-0 rounded-full overflow-hidden transition-colors duration-200",

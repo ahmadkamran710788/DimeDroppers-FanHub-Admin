@@ -25,6 +25,8 @@ interface WizardFooterProps {
   // Red text action beside the left-hand button, e.g. Edit game's "Delete game" (with Figma's trash icon).
   destructiveLabel?: string;
   onDestructive?: () => void;
+  // Shows the red action faded and unclickable, e.g. Edit team's "Delete team" before the API has it.
+  destructiveDisabled?: boolean;
   // Leave room for the 240px desktop sidebar. False on full-screen pages (Setup Wizard).
   withSidebar?: boolean;
 }
@@ -44,6 +46,7 @@ export default function WizardFooter({
   primaryClassName,
   destructiveLabel,
   onDestructive,
+  destructiveDisabled,
   withSidebar = true,
 }: WizardFooterProps) {
   return (
@@ -62,8 +65,9 @@ export default function WizardFooter({
             label={destructiveLabel}
             icon={<Image src="/icons/icon-trash-red-24.svg" alt="" width={24} height={24} className="size-6" />}
             onClick={onDestructive}
+            disabled={destructiveDisabled}
             // Figma: a 48px frame (12px padding round the 24px icon and line) drawn 2px below the centre line.
-            className="h-12 p-3 translate-y-0.5 text-base font-medium leading-6 text-[#ff5c5c] hover:text-[#ff7a7a]"
+            className="h-12 p-3 translate-y-0.5 text-base font-medium leading-6 text-[#ff5c5c] enabled:hover:text-[#ff7a7a] disabled:opacity-40 disabled:cursor-not-allowed"
           />
         )}
       </div>

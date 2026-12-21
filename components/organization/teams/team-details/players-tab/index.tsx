@@ -1,17 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
 import Button from "@/components/common/button";
 import ConfirmModal from "@/components/common/confirm-modal";
 import type { Column } from "@/components/common/generic-table";
 import RowActionsMenu, { type RowAction } from "@/components/common/row-actions-menu";
-import StatusPill from "@/components/common/status-pill";
 import InvitePlayerModal from "@/components/organization/teams/invite-player-modal";
 import AddPlayerModal from "@/components/organization/teams/team-details/add-player-modal";
-import { invitationColor } from "@/components/organization/teams/team-details/invitation-status";
-import PeopleList from "@/components/organization/teams/team-details/people-list";
+import { ACTIONS_COL, PERSON_COL, Text } from "@/components/organization/teams/team-details/columns";
+import PeopleList, { type PeopleFilter } from "@/components/organization/teams/team-details/people-list";
 import PersonCell from "@/components/organization/teams/team-details/person-cell";
+import TeamStatusPill from "@/components/organization/teams/team-details/team-status-pill";
 import type { RosterPlayer } from "@/components/organization/teams/team-details/use-team-players";
 import apiCall from "@/utils/api-call";
 import { routes } from "@/utils/routes";
@@ -19,6 +19,11 @@ import { routes } from "@/utils/routes";
 type Confirm = { kind: "withdraw" | "remove"; player: RosterPlayer };
 
 const playerSearch = (p: RosterPlayer) => [p.name, p.email, p.position, p.number];
+
+const PLAYER_FILTERS: PeopleFilter<RosterPlayer>[] = [
+  { label: "Position", value: (p) => p.position },
+  { label: "Status", value: (p) => p.status },
+];
 
 // Invite until the player is on Fan Hub or has an invitation pending; a pending one can be withdrawn.
 // (The roster API doesn't say when an invitation expired, so a pending one is only withdrawn, not resent.)
@@ -36,6 +41,7 @@ interface PlayersTabProps {
 
 // The Players tab of a school team: Add Player, and Invite / Withdraw Invite / Edit / Remove on each row.
 export default function PlayersTab({ teamId, players, loading, reload }: PlayersTabProps) {
+  const router = useRouter();
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<RosterPlayer | null>(null);
   const [inviting, setInviting] = useState<RosterPlayer | null>(null);
@@ -70,19 +76,17 @@ export default function PlayersTab({ teamId, players, loading, reload }: Players
       },
       { label: "Remove", variant: "destructive", onSelect: () => setConfirm({ kind: "remove", player: p }) },
     ];
+    // Figma 3.4: Player, # (56), Position (152), Parents (88), Status (96), Actions (64).
     return [
-      { header: "Player", cls: "flex-1 min-w-[200px] py-5", cell: (p) => <PersonCell name={p.name} email={p.email} /> },
-      { header: "Jersey #", cls: "w-20 shrink-0 py-5 whitespace-nowrap", cell: (p) => p.number || "—" },
-      { header: "Position", cls: "w-28 shrink-0 py-5", cell: (p) => <span className="leading-5">{p.position || "—"}</span> },
-      { header: "Parents", cls: "w-20 shrink-0 py-5", cell: (p) => p.parentCount },
+      // Figma's line under the name is the player's grade, which the roster API doesn't return yet.
+      { header: "Player", cls: PERSON_COL, cell: (p) => <PersonCell name={p.name} subtitle={null} /> },
+      { header: "#", cls: "w-14 shrink-0", cell: (p) => <Text>{p.number || "—"}</Text> },
+      { header: "Position", cls: "w-38 shrink-0", cell: (p) => <Text tall>{p.position || "—"}</Text> },
+      { header: "Parents", cls: "w-22 shrink-0", cell: (p) => <Text>{p.parentCount}</Text> },
+      { header: "Status", cls: "w-24 shrink-0", cell: (p) => <TeamStatusPill label={p.status} green={["Active", "Invited"]} /> },
       {
-        header: "Status",
-        cls: "w-28 shrink-0 py-5",
-        cell: (p) => <StatusPill label={p.status} color={invitationColor(p.status)} className="whitespace-nowrap" />,
-      },
-      {
-        header: "",
-        cls: "w-14 shrink-0 py-5 flex justify-end",
+        header: "Actions",
+        cls: ACTIONS_COL,
         cell: (p) => <RowActionsMenu items={actionsFor(p)} ariaLabel={`Actions for ${p.name}`} />,
       },
     ];
@@ -99,16 +103,13 @@ export default function PlayersTab({ teamId, players, loading, reload }: Players
         getKey={(p) => p.id}
         searchFields={playerSearch}
         noun="players"
+        filters={PLAYER_FILTERS}
         action={
           <Button
             variant="cta"
             label="Add Player"
-            icon={<Plus className="size-5" strokeWidth={2} />}
-            className="shrink-0"
-            onClick={() => {
-              setEditing(null);
-              setFormOpen(true);
-            }}
+            className="w-[177px]"
+            onClick={() => router.push(routes.ui.addTeamPlayer(teamId))}
           />
         }
       />
