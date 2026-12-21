@@ -60,7 +60,7 @@ export default function PreviewCard({
       >
         <div className="flex flex-col gap-4">
           {/* The logo on 15% white glass with a 2px white 50% ring; the logo itself 66x69, 4.6px below the middle. */}
-          <div className="relative size-24 shrink-0 rounded-full overflow-hidden bg-[#ffffff26] outline-2 outline-solid -outline-offset-2 outline-[#ffffff80] flex items-center justify-center">
+          <div className="relative size-24 shrink-0 rounded-full overflow-hidden bg-[#ffffff26] backdrop-blur-[24px] outline-2 outline-solid -outline-offset-2 outline-[#ffffff80] flex items-center justify-center">
             {logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- signed S3 link
               <img

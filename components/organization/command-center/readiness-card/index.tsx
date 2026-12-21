@@ -1,5 +1,6 @@
-import { Check } from "lucide-react";
-import Loader from "@/components/common/loader";
+import Image from "next/image";
+import { CircleAlert } from "lucide-react";
+import ProgressBar from "@/components/common/progress-bar";
 import { cn } from "@/utils/cn";
 import type { CommandCenterOverview } from "@/utils/types/command-center";
 
@@ -8,63 +9,88 @@ interface ReadinessCardProps {
   loading: boolean;
 }
 
-// Event readiness score (games in the next 7 days with an official scorekeeper) and the queues
-// behind it. A request row at 0 shows a tick; pending requests show in red.
+const CARD = "rounded-[16px] border border-[#ffffff14] bg-[#ffffff0a] p-6 flex flex-col gap-4 isolate";
+
+// A request queue: a green tick when nothing waits, else the count in red ("2 pending scorekeeper requests").
+const queue = (count: number, what: string) => ({
+  done: count === 0,
+  label: count === 0 ? `${what[0].toUpperCase()}${what.slice(1)} requests` : `${count} pending ${what} request${count === 1 ? "" : "s"}`,
+});
+
+// Figma "Event readiness": the score (games in the next 7 days with an official scorekeeper) on a bar,
+// what it is based on, and the checks behind it.
 export default function ReadinessCard({ readiness, loading }: ReadinessCardProps) {
-  const percent = readiness?.percent ?? 0;
-  const items = readiness
-    ? [
-        { label: "Pending Scorekeeper Requests", value: readiness.pendingScorekeeperRequests, warn: true },
-        { label: "Pending Videographer Requests", value: readiness.pendingVideographerRequests, warn: true },
-        { label: "Pending Message Requests", value: readiness.pendingMessageRequests, warn: true },
-        { label: "Active Donations", value: readiness.activeDonations, warn: false },
-      ]
-    : [];
+  const title = <h3 className="font-display font-extrabold text-[28px] leading-9 uppercase text-white">Event readiness</h3>;
+
+  if (loading) {
+    return (
+      <section className={CARD} aria-label="Loading event readiness">
+        {title}
+        <div className="flex flex-col gap-4 animate-pulse">
+          <span className="h-[52px] w-full rounded-lg bg-white/10" />
+          <span className="h-5 w-1/2 rounded-lg bg-white/10" />
+          <span className="h-[213px] w-full rounded-[12px] bg-white/10" />
+        </div>
+      </section>
+    );
+  }
+
+  if (!readiness) {
+    return (
+      <section className={CARD}>
+        {title}
+        <p className="text-sm leading-5 text-[#c9c9d1]">Readiness isn&apos;t available right now.</p>
+      </section>
+    );
+  }
+
+  const checks = [
+    queue(readiness.pendingScorekeeperRequests, "scorekeeper"),
+    queue(readiness.pendingVideographerRequests, "videographer"),
+    queue(readiness.pendingMessageRequests, "message"),
+  ];
 
   return (
-    <section className="rounded-[8px] p-6 flex flex-col gap-4 bg-surface-07 isolate">
-      <h3 className="font-display font-extrabold text-[28px] uppercase text-white leading-none">Event Readiness</h3>
-      {loading ? (
-        <Loader />
-      ) : !readiness ? (
-        <p className="py-6 text-center text-sm text-white/60">Readiness isn&apos;t available right now.</p>
-      ) : (
-        <>
-          <div className="flex items-center gap-4">
-            <span className="font-display font-extrabold text-[40px] text-white leading-none">{`${percent}%`}</span>
-            <div
-              role="progressbar"
-              aria-valuenow={percent}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label="Event readiness"
-              className="flex-1 h-2 rounded-full bg-black/40"
-            >
-              <div className="h-2 rounded-full" style={{ width: `${percent}%`, background: "var(--gradient-cta)" }} />
-            </div>
-          </div>
-          <span className="text-xs text-white/60">
-            {readiness.upcomingGames === 0
-              ? "No games in the next 7 days"
-              : `${readiness.upcomingGamesWithScorekeeper} of ${readiness.upcomingGames} games in the next 7 days have a scorekeeper`}
+    <section className={CARD}>
+      {title}
+      <div className="flex items-center gap-4">
+        <span className="font-display font-extrabold text-[48px] leading-[52px] text-white whitespace-nowrap">{`${readiness.percent}%`}</span>
+        <ProgressBar
+          percent={readiness.percent}
+          ariaLabel="Event readiness"
+          className="flex-1 min-w-0 rounded-[99px] bg-white/10"
+          // The fill as Figma draws it on the 290x8 track.
+          barClassName="rounded-[99px] bg-[linear-gradient(182.13deg,#ff34bf_12.48%,#638bfe_100.02%)]"
+        />
+      </div>
+      <p className="text-sm leading-5 text-[#c9c9d1]">
+        {readiness.upcomingGames === 0
+          ? "No games in the next 7 days"
+          : `${readiness.upcomingGamesWithScorekeeper} of ${readiness.upcomingGames} games in the next 7 days have a scorekeeper`}
+      </p>
+      <ul className="flex flex-col">
+        {checks.map((check) => (
+          <li
+            key={check.label}
+            className="flex items-center gap-4 p-4 bg-[#ffffff08] border border-[#ffffff12] not-first:border-t-0 first:rounded-t-[12px]"
+          >
+            {check.done ? (
+              <Image src="/icons/icon-check-success-20.svg" alt="" width={20} height={20} className="shrink-0" />
+            ) : (
+              <CircleAlert className="size-5 shrink-0 text-error" strokeWidth={2} aria-hidden />
+            )}
+            <span className={cn("flex-1 min-w-0 text-base font-semibold leading-[normal]", check.done ? "text-white" : "text-error")}>
+              {check.label}
+            </span>
+          </li>
+        ))}
+        <li className="flex items-center gap-4 p-4 bg-[#ffffff08] border border-t-0 border-[#ffffff12] rounded-b-[12px]">
+          <Image src="/icons/icon-heart-pink.svg" alt="" width={20} height={20} className="shrink-0" />
+          <span className="flex-1 min-w-0 text-base font-semibold leading-[normal] text-white">
+            {`${readiness.activeDonations.toLocaleString("en-US")} Active donation${readiness.activeDonations === 1 ? "" : "s"}`}
           </span>
-          <ul className="flex flex-col rounded-[8px] overflow-hidden border border-white/10">
-            {items.map((item) => (
-              <li
-                key={item.label}
-                className="flex items-center justify-between gap-4 px-4 py-3 bg-white/5 border-b border-white/10 last:border-b-0 text-sm text-white"
-              >
-                {item.label}
-                {item.warn && item.value === 0 ? (
-                  <Check className="size-4 text-success" strokeWidth={3} aria-label="None pending" />
-                ) : (
-                  <span className={cn("font-semibold", item.warn ? "text-error" : "text-white")}>{item.value.toLocaleString("en-US")}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+        </li>
+      </ul>
     </section>
   );
 }

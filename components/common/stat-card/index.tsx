@@ -17,26 +17,42 @@ export interface Stat {
 interface StatCardProps extends Stat {
   // Keeps the label two lines tall, so a row of cards lines up even when some labels fit on one.
   twoLineTitle?: boolean;
+  // The Command Center's tile: the label 24px and the caption 19px tall (161px in all), and a zero value at
+  // 25%. Off by default, so every other page's tile stays as it is.
+  relaxed?: boolean;
+  // Colours the caption (e.g. text-success for a gain) without the trend arrow.
+  captionClassName?: string;
 }
 
 // Figma "Stat tile": label, big value, caption on a faint bordered card. A zero value is faded
 // (Figma's "Events 0"), so an empty count reads as "nothing yet" rather than a figure.
-export default function StatCard({ label, value, change, trend, caption, twoLineTitle = false }: StatCardProps) {
+export default function StatCard({
+  label,
+  value,
+  change,
+  trend,
+  caption,
+  twoLineTitle = false,
+  relaxed = false,
+  captionClassName,
+}: StatCardProps) {
   const up = change !== undefined ? change >= 0 : trend === "up";
   const showArrow = change !== undefined || trend !== undefined;
   return (
     // No backdrop blur: behind the card is only the already-blurred page background (`isolate` keeps its stacking context).
     <div className="h-full min-w-0 rounded-[16px] p-6 flex flex-col gap-2 isolate bg-white/[0.04] border border-white/[0.08]">
-      <h3 className={cn("text-base font-medium leading-[1.21] text-white", twoLineTitle && "min-h-[2lh]")}>{label}</h3>
+      <h3 className={cn("text-base font-medium text-white", relaxed ? "leading-6" : "leading-[1.21]", twoLineTitle && "min-h-[2lh]")}>
+        {label}
+      </h3>
       <p
         className={cn(
           "font-display font-extrabold text-[48px] leading-[52px] text-white whitespace-nowrap truncate",
-          value === "0" && "opacity-40"
+          value === "0" && (relaxed ? "opacity-25" : "opacity-40")
         )}
       >
         {value}
       </p>
-      <div className="mt-auto flex items-center gap-1 text-xs leading-[1.21] text-[#9a9aa5]">
+      <div className={cn("mt-auto flex items-center gap-1 text-xs text-[#9a9aa5]", relaxed ? "leading-[19px]" : "leading-[1.21]")}>
         {showArrow && (
           <>
             <Triangle
@@ -46,7 +62,7 @@ export default function StatCard({ label, value, change, trend, caption, twoLine
             {change !== undefined && <span className={up ? "text-success" : "text-error"}>{`${change}%`}</span>}
           </>
         )}
-        <span className={cn(trend && (up ? "text-success" : "text-error"))}>{caption}</span>
+        <span className={cn(trend && (up ? "text-success" : "text-error"), captionClassName)}>{caption}</span>
       </div>
     </div>
   );

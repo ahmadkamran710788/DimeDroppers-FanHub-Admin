@@ -7,7 +7,8 @@ interface PageHeadingProps {
   // Shown beside the title on wider screens (e.g. a "Create" button), under it on phones.
   actions?: ReactNode;
   className?: string;
-  // Extra utilities for the description, e.g. Edit game's 26px line height on one full-width line.
+  // Extra classes for the description, e.g. the Command Center's "mt-2 text-[#c9c9d1]" or Edit game's 26px line
+  // height.
   descriptionClassName?: string;
 }
 

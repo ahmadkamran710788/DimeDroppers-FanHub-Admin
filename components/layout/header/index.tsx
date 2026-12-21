@@ -3,7 +3,8 @@
 import { useCallback, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { LogOut, Menu } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Menu } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { routes } from "@/utils/routes";
 import { clearFanhubSession } from "@/utils/auth/session";
@@ -11,6 +12,17 @@ import { useAuth } from "@/context/auth";
 import FloatingPanel, { MENU_ITEM } from "@/components/common/floating-panel";
 import ProfileAvatar from "@/components/common/profile-avatar";
 import { useSetup } from "@/context/setup";
+
+// Figma "Profile menu": the account pages, a divider, then Sign Out in red. Settings has no page yet, so it
+// goes nowhere, as in the sidebar.
+const ACCOUNT_LINKS = [
+  { icon: "/icons/icon-menu-user.svg", label: "Organization Profile", href: routes.ui.profile },
+  { icon: "/icons/icon-menu-credit-card.svg", label: "Billing Info", href: routes.ui.billingInfo },
+  { icon: "/icons/icon-menu-settings.svg", label: "Settings", href: "#" },
+];
+
+// A 40px row: 16px icon, 12px gap, Inter Medium 14. The open page's row (and a hovered one) gets the 6% fill.
+const ACCOUNT_ITEM = cn(MENU_ITEM, "flex items-center gap-3 hover:bg-[#ffffff0f]");
 
 interface HeaderProps {
   className?: string;
@@ -20,6 +32,7 @@ interface HeaderProps {
 
 export default function Header({ className, title = "Setup Wizard", onMenuClick }: HeaderProps) {
   const { org, clearAuth } = useAuth();
+  const pathname = usePathname();
   // The organisation's logo on the avatar (the user icon until it loads, or when it has none).
   const { savedSchool } = useSetup();
   const [open, setOpen] = useState(false);
@@ -109,12 +122,27 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
         </div>
       </header>
 
+      {/* Figma: 240 wide, 12px under the avatar, right edges lined up. */}
       {open && (
-        <FloatingPanel anchorRef={avatarRef} onClose={close} className="min-w-[200px]">
+        <FloatingPanel anchorRef={avatarRef} onClose={close} offset={12} className="w-60">
           <div role="menu" className="flex flex-col gap-1">
-            <button type="button" role="menuitem" onClick={handleSignOut} className={cn(MENU_ITEM, "flex items-center gap-3 hover:bg-white/[0.06]")}>
-              <LogOut className="size-4 shrink-0" />
-              Sign out
+            {/* The sidebar has no Profile link (the design leaves it out), so it opens from here. */}
+            {ACCOUNT_LINKS.map((item) => (
+              <Link
+                key={item.label}
+                href={item.href}
+                role="menuitem"
+                onClick={close}
+                className={cn(ACCOUNT_ITEM, pathname === item.href && "bg-[#ffffff0f]")}
+              >
+                <Image src={item.icon} alt="" width={16} height={16} className="shrink-0" />
+                {item.label}
+              </Link>
+            ))}
+            <div className="h-px shrink-0 bg-[#ffffff14]" />
+            <button type="button" role="menuitem" onClick={handleSignOut} className={cn(ACCOUNT_ITEM, "text-[#f05c5c]")}>
+              <Image src="/icons/icon-menu-sign-out.svg" alt="" width={16} height={16} className="shrink-0" />
+              Sign Out
             </button>
           </div>
         </FloatingPanel>
