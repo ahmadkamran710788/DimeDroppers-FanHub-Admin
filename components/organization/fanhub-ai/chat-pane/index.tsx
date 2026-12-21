@@ -1,18 +1,19 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { ArrowLeft, CircleAlert, Clock, Power, SendHorizontal, Sparkles, Trash2 } from "lucide-react";
+import Image from "next/image";
+import { ArrowLeft, CircleAlert, Clock, Power } from "lucide-react";
 import Button from "@/components/common/button";
 import Loader from "@/components/common/loader";
+import RowActionsMenu from "@/components/common/row-actions-menu";
 import Textarea from "@/components/common/textarea";
 import AgentMessage from "@/components/organization/fanhub-ai/agent-message";
-import { MESSAGE_MAX_CHARS, QUICK_PROMPTS } from "@/components/organization/fanhub-ai/data";
+import { MESSAGE_MAX_CHARS } from "@/components/organization/fanhub-ai/data";
 import { agentMessageSchema } from "@/components/organization/fanhub-ai/schema";
-import SuggestionChips from "@/components/organization/fanhub-ai/suggestion-chips";
 import ThinkingIndicator from "@/components/organization/fanhub-ai/thinking-indicator";
 import WelcomeScreen from "@/components/organization/fanhub-ai/welcome-screen";
 import type { TurnNotice } from "@/components/organization/fanhub-ai/use-agent-thread";
-import MessageBubble from "@/components/organization/sponsor-messages/message-bubble";
+import UserMessage from "@/components/organization/fanhub-ai/user-message";
 import { cn } from "@/utils/cn";
 import { validateAndSetErrors } from "@/utils/validation";
 import type { AgentOption, AgentPick, Thread } from "@/utils/types/organiser-agent";
@@ -44,16 +45,6 @@ interface ChatPaneProps {
   onOpenSettings: () => void;
   className?: string;
 }
-
-// The reply already offers what comes next (its own follow-up questions, choices or a confirmation), so the
-// fixed quick questions stay out of the way.
-const offersNext = (message: Thread["messages"][number]) =>
-  (message.blocks ?? []).some(
-    (b) =>
-      b.type === "options" ||
-      b.type === "confirm" ||
-      (b.type === "suggestions" && Array.isArray(b.suggestions) && b.suggestions.length > 0)
-  );
 
 // The open chat with the agent: its messages and cards, what's happening with the reply that's due, and the box
 // to write in.
@@ -136,33 +127,31 @@ export default function ChatPane({
 
   return (
     <section aria-label={title} className={cn("min-w-0 min-h-0 flex flex-col", className)}>
-      <div className="flex items-center gap-3 px-5 py-4 border-b border-white/10">
+      {/* Figma "Chat header": the open chat's title (Medium 16/24, cut with "…") and its ⋮ menu, 16px in. */}
+      <div className="shrink-0 flex items-center gap-3 p-4 border-b border-[#ffffff14]">
         <Button
           variant="text"
           size="icon"
-          icon={<ArrowLeft className="size-5" strokeWidth={2} />}
+          icon={<ArrowLeft className="size-6" strokeWidth={2} />}
           aria-label="Back to chats"
           onClick={onBack}
-          className="xl:hidden size-9 text-white hover:bg-white/10"
+          className="xl:hidden size-6 rounded-[4px] text-white hover:bg-white/10"
         />
-        <div className="flex items-center gap-2 min-w-0 flex-1">
-          <Sparkles className="size-4 shrink-0 text-[#d9ccff]" aria-hidden="true" />
-          <h3 className="text-sm font-semibold text-white truncate">{title}</h3>
-        </div>
+        <h3 className="min-w-0 flex-1 text-base font-medium leading-6 text-white truncate">{title}</h3>
         {onDelete && (
-          <Button
-            variant="text"
-            size="icon"
-            icon={<Trash2 className="size-4" />}
-            aria-label="Delete chat"
-            title="Delete chat"
-            onClick={onDelete}
-            className="size-9 hover:bg-white/10"
+          <RowActionsMenu
+            items={[{ label: "Delete chat", variant: "destructive", onSelect: onDelete }]}
+            ariaLabel="Chat actions"
+            trigger={<Image src="/icons/icon-more.svg" alt="" width={24} height={24} className="size-6" />}
+            className="size-6 p-0 rounded-[4px] border-0 bg-transparent shadow-none hover:bg-white/10"
           />
         )}
       </div>
 
-      <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto px-5 py-5 flex flex-col gap-4">
+      {/* Figma "Messages": 24px in (the 8px scrollbar gutter takes 8 of the right 24), messages 24px apart and
+          kept at the bottom while they don't fill it. */}
+      <div ref={listRef} className="panel-scrollbar flex-1 min-h-0 overflow-y-auto pl-6 pr-4 py-6">
+        <div className="min-h-full flex flex-col justify-end gap-6">
         {loading ? (
           <Loader className="m-auto" />
         ) : loadError && !thread ? (
@@ -187,9 +176,7 @@ export default function ChatPane({
                 onAsk={ask}
               />
             ))}
-            {outgoing && (
-              <MessageBubble side="org" who="You" time="Sending…" text={outgoing} className="opacity-70" />
-            )}
+            {outgoing && <UserMessage text={outgoing} time="Sending…" className="opacity-70" />}
             {waiting && <ThinkingIndicator question={question} />}
             {notice?.kind === "late" && (
               <div className="self-start flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[8px] border border-dashed border-white/30 px-4 py-2 text-xs text-white/70">
@@ -223,9 +210,11 @@ export default function ChatPane({
             )}
           </>
         )}
+        </div>
       </div>
 
-      <div className="border-t border-white/10 px-5 py-4">
+      {/* Figma "Composer": the message field and the 48px send button 16px apart, 24px across and 16px down. */}
+      <div className="shrink-0 border-t border-[#ffffff14] px-6 py-4">
         {agentOff ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="flex items-center gap-2 text-sm text-white/60">
@@ -236,16 +225,7 @@ export default function ChatPane({
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            {/* Not while the agent is asking something (then the organiser answers it), nor under a reply that
-                offers its own next steps. */}
-            {messages[lastAssistant]?.state === "COMPLETED" &&
-              messages.length - 1 === lastAssistant &&
-              !offersNext(messages[lastAssistant]) &&
-              !draft &&
-              !busy && (
-              <SuggestionChips suggestions={QUICK_PROMPTS} onPick={ask} label="Quick questions" />
-            )}
-            <div className="flex items-end gap-3">
+            <div className="flex items-end gap-4">
               <Textarea
                 label="Message"
                 name="organiser-agent-message"
@@ -261,25 +241,26 @@ export default function ChatPane({
                     void sendDraft();
                   }
                 }}
-                placeholder="Ask your agent, e.g. “Move Friday’s boys basketball game to 7 PM”"
-                rows={2}
+                placeholder={`Ask your agent, e.g. "Move Friday's boys basketball game to 7 PM"`}
+                rows={1}
                 maxLength={MESSAGE_MAX_CHARS}
-                fieldVariant="dark"
                 error={errors.text}
                 showCounter={draft.length > MESSAGE_MAX_CHARS - 200}
                 labelClassName="sr-only"
-                fieldClassName="text-sm font-normal leading-[1.55]"
+                // Figma "Message input": 48px with its 2px border, Medium 16/24, the hint at 60%; it grows with a
+                // longer message up to five lines.
+                fieldClassName="block min-h-12 max-h-[148px] py-[10px] leading-6 [field-sizing:content] placeholder:text-midnight-navy/60 shadow-[inset_0px_1px_0px_0px_#ffffff29]"
                 disabled={loading}
-                className="flex-1 min-w-0"
+                className="flex-1 min-w-0 gap-0"
               />
               <Button
                 variant="cta"
                 size="icon"
-                icon={<SendHorizontal className="size-5" strokeWidth={2} />}
+                icon={<Image src="/icons/icon-send.svg" alt="" width={24} height={24} className="size-6" />}
                 aria-label="Send message"
                 onClick={() => void sendDraft()}
-                disabled={busy || loading || !draft.trim()}
-                className="size-12 mb-px"
+                disabled={busy || loading}
+                className="size-12 rounded-[8px]"
               />
             </div>
           </div>

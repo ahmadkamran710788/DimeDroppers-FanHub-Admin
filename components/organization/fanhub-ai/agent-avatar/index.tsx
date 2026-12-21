@@ -1,21 +1,19 @@
-import { Sparkles } from "lucide-react";
+import Image from "next/image";
 import { cn } from "@/utils/cn";
 
 interface AgentAvatarProps {
+  // Shown after the mark, e.g. "FanHub AI · Dec 8, 5:08 PM".
+  label: string;
   className?: string;
 }
 
-// FanHub AI's round mark beside its replies and while it's working on one.
-export default function AgentAvatar({ className }: AgentAvatarProps) {
+// Figma "Meta" over each of FanHub AI's replies (and while it's working on one): the 18px fi:zap mark, then the
+// name and time 8px after it in Regular 12/19, #ffffff80.
+export default function AgentAvatar({ label, className }: AgentAvatarProps) {
   return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "size-9 shrink-0 rounded-full border border-[#8b6dff]/50 bg-[#231c40] flex items-center justify-center",
-        className
-      )}
-    >
-      <Sparkles className="size-4 text-[#d9ccff]" />
+    <span className={cn("flex items-center gap-2 text-xs leading-[19px] text-[#ffffff80]", className)}>
+      <Image src="/icons/icon-zap.svg" alt="" width={18} height={18} className="size-[18px] shrink-0" />
+      {label}
     </span>
   );
 }

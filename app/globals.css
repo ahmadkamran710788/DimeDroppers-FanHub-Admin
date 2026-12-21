@@ -183,6 +183,36 @@ body {
   }
 }
 
+/* Figma "Scrollbar" inside a panel (FanHub AI chats and messages, Agent settings): a 4px bar, #ffffff0f track with a
+   #ffffff4d thumb, 4px from the panel's right edge and 8px from its top and bottom. The gutter is 8px and always kept,
+   so the content is as wide whether or not the list scrolls: the bar fills its left 4px (the 4px right border is
+   transparent), and the 8px right radius leaves the painted bar a 4px one. */
+@utility panel-scrollbar {
+  scrollbar-gutter: stable;
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+  &::-webkit-scrollbar-track {
+    margin-block: 8px;
+    background: #ffffff0f;
+    background-clip: padding-box;
+    border-right: 4px solid transparent;
+    border-radius: 4px 8px 8px 4px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: #ffffff4d;
+    background-clip: padding-box;
+    border-right: 4px solid transparent;
+    border-radius: 4px 8px 8px 4px;
+  }
+}
+@supports not selector(::-webkit-scrollbar) {
+  .panel-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #ffffff4d #ffffff0f;
+  }
+}
+
 /* A row that scrolls sideways on narrow screens (e.g. a tab bar) without showing a scrollbar: Windows draws
    a 17px one that would cover the row. It still scrolls by touch, trackpad and shift+wheel. */
 @utility no-scrollbar {

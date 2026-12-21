@@ -9,9 +9,6 @@ import { formatBubbleTime } from "@/components/organization/messages/helpers";
 import { cn } from "@/utils/cn";
 import type { AgentArea, AgentSettings, AgentSettingsUpdate } from "@/utils/types/organiser-agent";
 
-// The switch is made for dark backgrounds; on the white popup its off track is darkened.
-const SWITCH = "[&_[role=switch][aria-checked=false]]:bg-midnight-navy/20";
-
 interface SettingsModalProps {
   settings: AgentSettings;
   onClose: () => void;
@@ -19,8 +16,9 @@ interface SettingsModalProps {
   onSave: (update: AgentSettingsUpdate) => Promise<boolean>;
 }
 
-// The organisation's own switch for its agent (only the organisation controls it): on / off, and the areas
-// it may work in. Saved together; takes effect on the agent's next message.
+// Figma 8.4 "Modal · Agent settings": the organisation's own switch for its agent (only the organisation controls
+// it), on / off, and the areas it may work in. The areas scroll under a fade; the footer ("Not saved yet", Cancel,
+// Save) stays. Saved together; takes effect on the agent's next message.
 export default function SettingsModal({ settings, onClose, onSave }: SettingsModalProps) {
   const [enabled, setEnabled] = useState(settings.enabled);
   const [areas, setAreas] = useState<Partial<Record<AgentArea, boolean>>>(() =>
@@ -31,7 +29,9 @@ export default function SettingsModal({ settings, onClose, onSave }: SettingsMod
   const changed =
     enabled !== settings.enabled || settings.areas.some((a) => (areas[a.family] ?? true) !== a.enabled);
 
+  // Save stays live as in Figma; with nothing changed it just closes.
   async function save() {
+    if (!changed) return onClose();
     setSaving(true);
     const disabledFamilies = settings.areas.filter((a) => areas[a.family] === false).map((a) => a.family);
     const saved = await onSave({ enabled, disabledFamilies });
@@ -43,53 +43,68 @@ export default function SettingsModal({ settings, onClose, onSave }: SettingsMod
     <Modal
       isOpen
       onClose={onClose}
-      title="Agent settings"
-      className="max-w-[min(560px,calc(100vw-2rem))] max-h-[calc(100vh-2rem)] overflow-y-auto items-stretch gap-5"
+      variant="dark"
+      // Figma draws this one's 1px stroke inside its edge (content 32px in, the footer at 723), so an inset ring instead
+      // of the border.
+      className="max-w-[min(600px,calc(100vw-2rem))] h-[820px] max-h-[calc(100vh-2rem)] p-0 gap-0 overflow-hidden border-0 shadow-[inset_0px_0px_0px_1px_#ffffff1a,0px_24px_64px_0px_#00000080]"
     >
-      <p className="text-sm text-midnight-navy/70">
-        Only your organization controls its agent. It works only with your organization’s records, and every change
-        waits for your Confirm.
-      </p>
-
-      <div className="flex items-center justify-between gap-4 rounded-[12px] bg-midnight-navy/5 px-4 py-3">
-        <div className="flex flex-col">
-          <span className="text-base font-semibold text-midnight-navy">Agent</span>
-          <span className="text-xs text-midnight-navy/60">
-            {enabled ? "On: it answers your messages." : "Off: every message is refused. Your chats stay readable."}
-          </span>
+      <div className="shrink-0 flex flex-col gap-6 px-8 pt-8 pb-6">
+        <div className="flex flex-col gap-2">
+          <h2 className="font-display font-extrabold text-[28px] leading-9 uppercase text-white">Agent settings</h2>
+          <p className="text-sm leading-5 text-[#ffffffb3]">
+            Only your organization controls its agent. It works only with your organization&apos;s records, and every change
+            waits for your confirm.
+          </p>
         </div>
-        <Toggle ariaLabel="Agent on" checked={enabled} onChange={setEnabled} className={SWITCH} />
+
+        <div className="flex items-center gap-4 rounded-[8px] bg-[#ffffff0f] p-4">
+          <div className="min-w-0 flex-1 flex flex-col">
+            <span className="text-base font-semibold leading-6 text-white">Agent</span>
+            <span className="text-xs leading-[19px] text-[#ffffff99]">
+              {enabled ? "On: it answers your messages." : "Off: every message is refused. Your chats stay readable."}
+            </span>
+          </div>
+          <Toggle ariaLabel="Agent on" checked={enabled} onChange={setEnabled} />
+        </div>
+
+        <h3 className="text-xs font-medium leading-4 uppercase text-[#ffffff99]">Areas it can work in</h3>
       </div>
 
-      <div className={cn("flex flex-col gap-1", !enabled && "opacity-60")}>
-        <h3 className="text-xs font-bold tracking-[1.2px] uppercase text-midnight-navy/60">Areas it can work in</h3>
-        <ul className="flex flex-col divide-y divide-midnight-navy/10">
+      {/* Figma "Scroll area": 32px in on the left, the bar 8px from the right edge; a 48px fade over the list's foot. */}
+      <div className="relative flex-1 min-h-0 flex flex-col pr-1">
+        <ul
+          className={cn(
+            // 4px + the 8px gutter + 20px: the rows end 32px from the edge, the bar 8px from it.
+            "panel-scrollbar flex-1 min-h-0 overflow-y-auto pl-8 pr-5 pb-6 flex flex-col",
+            !enabled && "opacity-60"
+          )}
+        >
           {settings.areas.map(({ family }) => (
-            <li key={family} className="flex items-center justify-between gap-4 py-3">
-              <div className="flex flex-col min-w-0">
-                <span className="text-sm font-medium text-midnight-navy">{AREAS[family]?.label ?? fieldLabel(family)}</span>
-                {AREAS[family]?.hint && <span className="text-xs text-midnight-navy/60">{AREAS[family].hint}</span>}
+            <li key={family} className="shrink-0 flex items-center gap-4 py-3 border-b border-[#ffffff14]">
+              <div className="min-w-0 flex-1 flex flex-col">
+                <span className="text-base font-medium leading-6 text-white">{AREAS[family]?.label ?? fieldLabel(family)}</span>
+                {AREAS[family]?.hint && <span className="text-xs leading-[19px] text-[#ffffff99]">{AREAS[family].hint}</span>}
               </div>
               <Toggle
-                size="sm"
                 ariaLabel={AREAS[family]?.label ?? fieldLabel(family)}
                 checked={areas[family] ?? true}
                 onChange={(on) => setAreas((prev) => ({ ...prev, [family]: on }))}
-                className={SWITCH}
               />
             </li>
           ))}
         </ul>
-        <p className="text-xs text-midnight-navy/50">
-          {settings.updatedAt
-            ? `Last saved ${formatBubbleTime(settings.updatedAt)}.`
-            : "Not saved yet: the agent is on and works in every area."}
-        </p>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-px right-4 h-12 bg-gradient-to-b from-[#13141a00] to-[#13141a]"
+        />
       </div>
 
-      <div className="flex flex-col-reverse sm:flex-row gap-3">
-        <Button variant="secondary" label="Cancel" onClick={onClose} fullWidth />
-        <Button variant="cta" label={saving ? "Saving…" : "Save"} onClick={() => void save()} disabled={saving || !changed} fullWidth />
+      <div className="shrink-0 flex items-center gap-4 px-8 py-6 border-t border-[#ffffff14]">
+        <p className="min-w-0 flex-1 text-xs leading-[19px] text-[#ffffff80]">
+          {changed || !settings.updatedAt ? "Not saved yet" : `Last saved ${formatBubbleTime(settings.updatedAt)}`}
+        </p>
+        <Button variant="glass" label="Cancel" onClick={onClose} className="px-6" />
+        <Button variant="cta" label={saving ? "Saving…" : "Save"} onClick={() => void save()} disabled={saving} />
       </div>
     </Modal>
   );
