@@ -9,10 +9,13 @@ export interface GameRequest {
   status: GameRequestStatus;
   // The fan's note.
   message: string | null;
-  // The org's decision note + time.
+  // The org's latest decision note + time. A decision can be switched (approve ↔ reject) until the game is
+  // live, so reviewedAt is the time of the latest one; there is no separate approval date.
   reviewNote: string | null;
   reviewedAt: string | null;
   createdAt: string;
+  // False once the game is live or played: it can't be approved, rejected or revoked any more.
+  canAnswer?: boolean;
   fan: { id: string; name: string | null; email: string | null };
   game: {
     id: string;
@@ -21,9 +24,10 @@ export interface GameRequest {
     sport: string | null;
     gender: string | null;
     level: string | null;
+    // The venue's wall-clock start written with a "Z" (read it in UTC), as on the Schedule.
     start: string;
     end: string | null;
-    // Real UTC start — use this for display.
+    // Real UTC start.
     utcTime: string;
     status: string | null;
     // This fan is currently the game's official scorekeeper / videographer (per role).

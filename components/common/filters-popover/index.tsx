@@ -105,6 +105,9 @@ export default function FiltersPopover({
                 onApply();
                 setOpen(false);
               }}
+              // One line, as in Figma: the label is centred, so the tighter padding only matters for a long
+              // one like "Show 12 requests".
+              className="px-4 whitespace-nowrap"
             />
           </div>
         </div>
