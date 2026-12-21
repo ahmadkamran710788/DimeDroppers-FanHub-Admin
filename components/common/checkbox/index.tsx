@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { cn } from "@/utils/cn";
 import { Check } from "lucide-react";
 
@@ -7,7 +8,8 @@ interface CheckboxProps {
   indeterminate?: boolean;
   // "blue": 24px steel-blue box (Setup Wizard). "violet": 22px purple box (sponsor pages).
   // "white": 16px white box with a navy tick.
-  variant?: "blue" | "violet" | "white";
+  // "gradient": 24px box, the CTA gradient when ticked, a 1.5px #ffffff66 outline when not (Communications, Figma 7.4).
+  variant?: "blue" | "violet" | "white" | "gradient";
   className?: string;
 }
 
@@ -40,6 +42,22 @@ export default function Checkbox({ checked, indeterminate = false, variant = "bl
       >
         {checked && <Check className="w-3 h-3 text-midnight-navy" strokeWidth={3.5} />}
         {!checked && indeterminate && <span className="w-2 h-2 rounded-[1px] bg-midnight-navy" />}
+      </span>
+    );
+  }
+
+  if (variant === "gradient") {
+    return (
+      <span
+        className={cn(
+          "size-6 rounded-[4px] shrink-0 flex items-center justify-center transition-colors",
+          !on && "border-[1.5px] border-[#ffffff66]",
+          className
+        )}
+        style={on ? { backgroundImage: "var(--gradient-cta-button)", backgroundSize: "100% 100%" } : undefined}
+      >
+        {checked && <Image src="/icons/icon-check-white-24.svg" alt="" width={18} height={18} />}
+        {!checked && indeterminate && <span className="w-2.5 h-2.5 rounded-[2px] bg-white" />}
       </span>
     );
   }

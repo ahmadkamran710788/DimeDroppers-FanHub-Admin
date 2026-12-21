@@ -42,6 +42,8 @@ export const routes = {
     buyTickets: "/buy-tickets",
     fundraising: "/fundraising",
     communications: "/communications",
+    // Communications with one conversation open (Figma 7.1's deep link per chat).
+    communicationsChat: (conversationId: string) => `/communications/${conversationId}`,
     docsGeneralInfo: "/docs-general-info",
     // The Communications chat under an "Inbox" title; ?chat= opens one conversation (the header
     // messages box links here).
