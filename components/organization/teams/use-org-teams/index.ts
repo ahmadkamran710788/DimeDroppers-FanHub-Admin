@@ -70,3 +70,12 @@ export function useOrgTeams(enabled = true) {
 
   return { departments, teams, loading, reload };
 }
+
+// One team and the sport it's in, from the departments list; undefined until loaded or when it isn't there.
+export function findTeam(departments: Department[], teamId: string) {
+  for (const department of departments) {
+    const team = department.teams.find((t) => t.id === teamId);
+    if (team) return { team, department };
+  }
+  return undefined;
+}

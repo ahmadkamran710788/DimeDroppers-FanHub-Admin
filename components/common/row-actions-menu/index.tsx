@@ -11,6 +11,8 @@ export interface RowAction {
   variant?: "default" | "destructive";
   // 18px icon before the label (Figma's menu uses /icons/menu/edit.svg, copy.svg, trash.svg).
   icon?: ReactNode;
+  // Shown faded and can't be picked, e.g. an action the backend can't do yet.
+  disabled?: boolean;
 }
 
 interface RowActionsMenuProps {
@@ -66,13 +68,14 @@ export default function RowActionsMenu({ items, ariaLabel, className, trigger, m
                   type="button"
                   role="menuitem"
                   title={item.label}
+                  disabled={item.disabled}
                   onClick={() => {
                     close();
                     item.onSelect();
                   }}
                   className={cn(
                     MENU_ITEM,
-                    "flex items-center gap-3 hover:bg-white/[0.06]",
+                    "flex items-center gap-3 enabled:hover:bg-white/[0.06] disabled:opacity-40 disabled:cursor-not-allowed",
                     item.variant === "destructive" && "text-[#f05c5c]"
                   )}
                 >

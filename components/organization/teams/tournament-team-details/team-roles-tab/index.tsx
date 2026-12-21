@@ -116,7 +116,7 @@ export default function TeamRolesTab({ kind, fanHubTeamId, members, players, loa
             : [];
 
     return [
-      { header: "Name", cls: "flex-1 min-w-[200px] py-5", cell: (r) => <PersonCell name={r.name} email={r.email} /> },
+      { header: "Name", cls: "flex-1 min-w-[200px] py-5", cell: (r) => <PersonCell name={r.name} subtitle={r.email} /> },
       kind === "staff"
         ? { header: "Role", cls: "w-40 shrink-0 py-5", cell: (r) => <span className="leading-5">{r.role}</span> }
         : { header: "Player", cls: "w-44 shrink-0 py-5", cell: (r) => <span className="leading-5">{r.player}</span> },

@@ -1,17 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
 import Button from "@/components/common/button";
 import ConfirmModal from "@/components/common/confirm-modal";
 import type { Column } from "@/components/common/generic-table";
 import RowActionsMenu, { type RowAction } from "@/components/common/row-actions-menu";
-import StatusPill from "@/components/common/status-pill";
 import InvitePlayerModal from "@/components/organization/teams/invite-player-modal";
-import { invitationColor } from "@/components/organization/teams/team-details/invitation-status";
+import { ACTIONS_COL, PERSON_COL, Text } from "@/components/organization/teams/team-details/columns";
 import ParentModal from "@/components/organization/teams/team-details/parent-modal";
-import PeopleList from "@/components/organization/teams/team-details/people-list";
+import PeopleList, { type PeopleFilter } from "@/components/organization/teams/team-details/people-list";
 import PersonCell from "@/components/organization/teams/team-details/person-cell";
+import TeamStatusPill from "@/components/organization/teams/team-details/team-status-pill";
 import type { RosterParent, RosterPlayer } from "@/components/organization/teams/team-details/use-team-players";
 import apiCall from "@/utils/api-call";
 import { routes } from "@/utils/routes";
@@ -19,6 +18,11 @@ import { routes } from "@/utils/routes";
 type Confirm = { kind: "withdraw" | "remove"; parent: RosterParent };
 
 const search = (p: RosterParent) => [p.name, p.email, p.player];
+
+const PARENT_FILTERS: PeopleFilter<RosterParent>[] = [
+  { label: "Player", value: (p) => p.player },
+  { label: "Status", value: (p) => p.status },
+];
 
 // Invite until the parent is on Fan Hub or has an invitation pending; a pending one can be withdrawn.
 const canInvite = (p: RosterParent) => p.invitationStatus !== "ACTIVE" && p.invitationStatus !== "INVITED";
@@ -73,17 +77,14 @@ export default function ParentsTab({ teamId, rows, players, loading, reload }: P
       { label: "Remove", variant: "destructive", onSelect: () => setConfirm({ kind: "remove", parent: p }) },
     ];
     return [
-      { header: "Parent", cls: "flex-1 min-w-[200px] py-5", cell: (p) => <PersonCell name={p.name} email={p.email} /> },
-      { header: "Player", cls: "w-44 shrink-0 py-5", cell: (p) => <span className="leading-5">{p.player}</span> },
-      { header: "Phone", cls: "w-36 shrink-0 py-5 whitespace-nowrap", cell: (p) => p.phone || "—" },
+      // Not in the design: laid out like the Staff tab (Figma 3.5), Player and Phone in its Role / Access places.
+      { header: "Parent", cls: PERSON_COL, cell: (p) => <PersonCell name={p.name} subtitle={p.email} /> },
+      { header: "Player", cls: "w-38 shrink-0", cell: (p) => <Text tall>{p.player}</Text> },
+      { header: "Phone", cls: "w-22 shrink-0", cell: (p) => <Text>{p.phone || "—"}</Text> },
+      { header: "Status", cls: "w-24 shrink-0", cell: (p) => <TeamStatusPill label={p.status} /> },
       {
-        header: "Status",
-        cls: "w-28 shrink-0 py-5",
-        cell: (p) => <StatusPill label={p.status} color={invitationColor(p.status)} className="whitespace-nowrap" />,
-      },
-      {
-        header: "",
-        cls: "w-14 shrink-0 py-5 flex justify-end",
+        header: "Actions",
+        cls: ACTIONS_COL,
         cell: (p) => <RowActionsMenu items={actionsFor(p)} ariaLabel={`Actions for ${p.name}`} />,
       },
     ];
@@ -100,12 +101,12 @@ export default function ParentsTab({ teamId, rows, players, loading, reload }: P
         getKey={(p) => p.id}
         searchFields={search}
         noun="parents"
+        filters={PARENT_FILTERS}
         action={
           <Button
             variant="cta"
             label="Invite Parent"
-            icon={<Plus className="size-5" strokeWidth={2} />}
-            className="shrink-0"
+            className="w-[177px]"
             onClick={() => {
               setEditing(null);
               setFormOpen(true);

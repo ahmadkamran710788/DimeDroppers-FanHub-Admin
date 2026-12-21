@@ -1,0 +1,283 @@
+"use client";
+
+import { useMemo, useState, type ReactNode } from "react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import FiltersPopover from "@/components/common/filters-popover";
+import GenericTable, { type Column } from "@/components/common/generic-table";
+import Pagination from "@/components/common/pagination";
+import RowActionsMenu from "@/components/common/row-actions-menu";
+import SearchInput from "@/components/common/search-input";
+import Select from "@/components/common/select";
+import StatusPill from "@/components/common/status-pill";
+import Tabs from "@/components/common/tabs";
+import TeamCrest from "@/components/organization/teams/team-crest";
+import { sportRowIcon, sportTabIcon } from "@/components/organization/teams/sport-icons";
+import type { Department, DepartmentTeam } from "@/components/organization/teams/use-org-teams";
+import { useSetup } from "@/context/setup";
+import { plural } from "@/utils/helper";
+import { routes } from "@/utils/routes";
+
+const PAGE_SIZE = 10;
+const ALL = "all";
+
+// One table row: a team with the sport it belongs to.
+interface TeamRow {
+  team: DepartmentTeam;
+  sport: Department;
+}
+
+interface Filters {
+  gender: string;
+  level: string;
+  status: string;
+}
+
+const NO_FILTERS: Filters = { gender: "", level: "", status: "" };
+
+const GENDERS = ["Boys", "Girls", "Coed"];
+
+// Figma: the popover's field labels are white Inter Medium 16/24.
+const FILTER_LABEL = "text-white leading-6";
+
+// Every team is active until the API returns a team status.
+const STATUS = "Active";
+
+const menuIcon = (name: string) => <Image src={`/icons/menu/${name}.svg`} alt="" width={16} height={16} className="size-4" />;
+
+// Cells read Inter Medium 12 (the Level / Head coach / Athletes columns of Figma's table).
+const Medium = ({ children, leading = "leading-4" }: { children: ReactNode; leading?: string }) => (
+  <span className={`font-medium ${leading} truncate`}>{children}</span>
+);
+
+function matches(row: TeamRow, query: string, filters: Filters) {
+  const { team, sport } = row;
+  if (filters.gender && team.gender !== filters.gender) return false;
+  if (filters.level && team.level !== filters.level) return false;
+  if (filters.status && filters.status !== STATUS) return false;
+  if (!query) return true;
+  return [team.name, sport.name, team.level ?? "", team.gender ?? ""].some((v) => v.toLowerCase().includes(query));
+}
+
+interface SchoolTeamsProps {
+  departments: Department[];
+  loading: boolean;
+  onEditTeam: (team: DepartmentTeam, sport: Department) => void;
+  onRenameSport: (sport: Department) => void;
+}
+
+// Figma "3.1 Teams": sport tabs, search + Filters, the teams table and its "Showing x to y" bar. Opening a row
+// shows the team; its menu edits it (duplicating and deleting teams aren't in the API yet).
+export default function SchoolTeams({ departments, loading, onEditTeam, onRenameSport }: SchoolTeamsProps) {
+  const router = useRouter();
+  const { savedSchool } = useSetup();
+  const [tab, setTab] = useState<string>(ALL);
+  const [query, setQuery] = useState("");
+  // What the table shows, and the choices in the open popover until "Show n teams".
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [draft, setDraft] = useState<Filters>(NO_FILTERS);
+  const [page, setPage] = useState(1);
+
+  const rows = useMemo(
+    () => departments.flatMap((sport) => sport.teams.map((team) => ({ team, sport }))),
+    [departments]
+  );
+  const sport = departments.find((d) => d.id === tab) ?? null;
+  const levels = useMemo(
+    () => [...new Set(rows.map((r) => r.team.level).filter((l): l is string => !!l))].sort(),
+    [rows]
+  );
+
+  const q = query.trim().toLowerCase();
+  const inTab = sport ? rows.filter((r) => r.sport.id === sport.id) : rows;
+  const shown = inTab.filter((r) => matches(r, q, filters));
+  const draftCount = inTab.filter((r) => matches(r, q, draft)).length;
+
+  const pageCount = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+  const current = Math.min(page, pageCount);
+  const pageRows = shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+  const from = shown.length === 0 ? 0 : (current - 1) * PAGE_SIZE + 1;
+  const to = Math.min(current * PAGE_SIZE, shown.length);
+
+  // "Twin Lakes Tigers · Winter 2026": the school's team name (its name if it has none), then its season.
+  const subtitle = [savedSchool?.teamName || savedSchool?.name, savedSchool?.season].filter(Boolean).join(" · ");
+  const activeFilters = Object.values(filters).filter(Boolean).length;
+
+  const setDraftField = (key: keyof Filters) => (e: React.ChangeEvent<HTMLSelectElement>) =>
+    setDraft((d) => ({ ...d, [key]: e.target.value }));
+
+  const columns: Column<TeamRow>[] = [
+    {
+      header: "Team",
+      // Figma's columns add up to 1076px in a 1072px table, so Team takes what is left (348px at 1440).
+      cls: "flex-1 min-w-[240px] pl-4 pr-2",
+      cell: ({ team }) => (
+        <div className="flex-1 min-w-0 flex items-center gap-2">
+          <TeamCrest logoUrl={team.logoUrl} />
+          {/* 41px of text in Figma's 73px row (bottom rule included): it runs 1px into the padding. */}
+          <div className="flex-1 min-w-0 -mb-px flex flex-col gap-1 text-xs text-white">
+            <span className="font-semibold leading-[18px] truncate">{team.name}</span>
+            {subtitle && <span className="leading-[19px] opacity-40 truncate">{subtitle}</span>}
+          </div>
+        </div>
+      ),
+    },
+    {
+      header: "Sport",
+      cls: "w-36 shrink-0",
+      cell: ({ sport }) => (
+        <span className="flex min-w-0 items-center gap-1">
+          <Image src={sportRowIcon(sport.name)} alt="" width={24} height={24} className="size-6 shrink-0" />
+          <Medium>{sport.name}</Medium>
+        </span>
+      ),
+    },
+    { header: "Level", cls: "w-32 shrink-0", cell: ({ team }) => <Medium>{team.level ?? "—"}</Medium> },
+    // No head coach or roster counts in the teams API yet.
+    { header: "Head coach", cls: "w-38 shrink-0", cell: () => <Medium leading="leading-5">—</Medium> },
+    { header: "Athletes", cls: "w-24 shrink-0", cell: () => <Medium>—</Medium> },
+    {
+      header: "Status",
+      cls: "w-26 shrink-0",
+      cell: () => <StatusPill label={STATUS} color="bg-success" className="backdrop-blur-[52px] shadow-[inset_0px_-1px_0px_0px_#ffffff33]" />,
+    },
+    {
+      header: "Actions",
+      cls: "w-25 shrink-0 justify-end pl-2 pr-4",
+      cell: (row) => (
+        // The row opens the team; its menu (and the menu's portalled items) must not.
+        <div onClick={(e) => e.stopPropagation()}>
+          <RowActionsMenu
+            ariaLabel={`Actions for ${row.team.name}`}
+            items={[
+              { label: "Edit team", icon: menuIcon("edit"), onSelect: () => onEditTeam(row.team, row.sport) },
+              { label: "Duplicate team", icon: menuIcon("copy"), onSelect: () => {}, disabled: true },
+              { label: "Delete team", icon: menuIcon("trash"), onSelect: () => {}, variant: "destructive", disabled: true },
+            ]}
+          />
+        </div>
+      ),
+    },
+  ];
+
+  const tabs = [ALL, ...departments.map((d) => d.id)];
+
+  return (
+    <>
+      <div className="relative">
+        <Tabs
+          tabs={tabs}
+          active={tab}
+          onChange={(t) => {
+            setTab(t);
+            setPage(1);
+          }}
+          labels={Object.fromEntries([[ALL, "All teams"], ...departments.map((d) => [d.id, d.name])])}
+          counts={Object.fromEntries([[ALL, rows.length], ...departments.map((d) => [d.id, d.teams.length])])}
+          icons={Object.fromEntries([
+            [ALL, <Image key={ALL} src="/icons/icon-grid-20.svg" alt="" width={20} height={20} className="size-5" />],
+            ...departments.map((d) => [
+              d.id,
+              <Image key={d.id} src={sportTabIcon(d.name)} alt="" width={20} height={20} className="size-5" />,
+            ]),
+          ])}
+          // Figma's "Tab item": a 24px label 10px under the bar's top; closed tabs are #a8a8a8.
+          size="item"
+          className="overflow-x-auto overflow-y-hidden no-scrollbar"
+        />
+        {/* Not in the design: an open sport can be renamed from here. */}
+        {sport && (
+          <div className="absolute right-0 top-0">
+            <RowActionsMenu
+              ariaLabel={`Actions for ${sport.name}`}
+              className="size-8"
+              items={[{ label: "Rename activity", icon: menuIcon("edit"), onSelect: () => onRenameSport(sport) }]}
+            />
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-start gap-6">
+        <SearchInput
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setPage(1);
+          }}
+          aria-label="Search teams"
+        />
+        <FiltersPopover
+          activeCount={activeFilters}
+          onClear={() => setDraft(NO_FILTERS)}
+          onCancel={() => setDraft(filters)}
+          applyLabel={`Show ${plural(draftCount, "team")}`}
+          onApply={() => {
+            setFilters(draft);
+            setPage(1);
+          }}
+        >
+          <Select
+            label="Gender"
+            labelClassName={FILTER_LABEL}
+            name="filter-gender"
+            value={draft.gender}
+            onChange={setDraftField("gender")}
+            options={[{ label: "All genders", value: "" }, ...GENDERS.map((g) => ({ label: g, value: g }))]}
+          />
+          <Select
+            label="Level"
+            labelClassName={FILTER_LABEL}
+            name="filter-level"
+            value={draft.level}
+            onChange={setDraftField("level")}
+            options={[{ label: "All levels", value: "" }, ...levels.map((l) => ({ label: l, value: l }))]}
+          />
+          {/* Teams have no season in the API yet: the school's season, not changeable. */}
+          <Select
+            label="Season"
+            labelClassName={FILTER_LABEL}
+            name="filter-season"
+            value=""
+            onChange={() => {}}
+            options={[{ label: savedSchool?.season || "All seasons", value: "" }]}
+            disabled
+          />
+          <Select
+            label="Status"
+            labelClassName={FILTER_LABEL}
+            name="filter-status"
+            value={draft.status}
+            onChange={setDraftField("status")}
+            options={[
+              { label: "All statuses", value: "" },
+              { label: "Active", value: "Active" },
+              { label: "Inactive", value: "Inactive" },
+            ]}
+          />
+        </FiltersPopover>
+      </div>
+
+      <div className="flex flex-col">
+        <GenericTable
+          columns={columns}
+          rows={pageRows}
+          getKey={(r) => r.team.id}
+          loading={loading}
+          // Figma draws the header's rule inside its 40px cells.
+          headerClassName="border-b-0"
+          headerCellClassName="shadow-[inset_0px_-1px_0px_0px_#ffffff33]"
+          empty={rows.length === 0 ? "No teams yet." : "No teams match your search."}
+          onRowClick={(r) => router.push(routes.ui.teamDetails(r.team.id))}
+        />
+        {!loading && shown.length > 0 && (
+          <Pagination
+            page={current}
+            pageCount={pageCount}
+            onChange={setPage}
+            summary={`Showing ${from} to ${to} of ${plural(shown.length, "team")}`}
+          />
+        )}
+      </div>
+    </>
+  );
+}
