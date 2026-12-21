@@ -10,7 +10,7 @@ import Select from "@/components/common/select";
 import Toggle from "@/components/common/toggle";
 import WizardFooter from "@/components/common/wizard-footer";
 import { addPlayerPageSchema } from "@/components/organization/teams/team-details/add-player/schema";
-import TeamFormPage, { FIELD_HINT, FIELD_LABEL } from "@/components/organization/teams/team-form-page";
+import FormPage, { FIELD_HINT, FIELD_LABEL } from "@/components/common/form-page";
 import { findTeam, useOrgTeams, type DepartmentTeam } from "@/components/organization/teams/use-org-teams";
 import { useSetup } from "@/context/setup";
 import apiCall from "@/utils/api-call";
@@ -113,7 +113,7 @@ function AddPlayerForm({ team, sport }: { team: DepartmentTeam; sport: string })
   };
 
   return (
-    <TeamFormPage
+    <FormPage
       back={{ href: detailsHref, label: `Back to ${team.name}` }}
       title="Add player"
       description={[team.name, savedSchool?.teamName || savedSchool?.name].filter(Boolean).join(" · ")}
@@ -271,7 +271,7 @@ function AddPlayerForm({ team, sport }: { team: DepartmentTeam; sport: string })
         </div>
         <Toggle label="Send an invite to the parent now" labelPosition="right" checked={inviteParent} onChange={setInviteParent} />
       </SectionCard>
-    </TeamFormPage>
+    </FormPage>
   );
 }
 

@@ -2,15 +2,16 @@ import type { ReactNode } from "react";
 import BackLink from "@/components/common/back-link";
 import InfoCard from "@/components/common/info-card";
 import PageHeading from "@/components/common/page-heading";
+import { cn } from "@/utils/cn";
 
-// Field styles on these pages (Figma 3.7–3.9): white Inter Medium 16/24 labels, muted 14/24 hints.
+// Field styles on these pages (Teams 3.7–3.9, Buy Tickets 10.3–10.4): white Inter Medium 16/24 labels, muted 14/24 hints.
 export const FIELD_LABEL = "text-white leading-6";
 export const FIELD_HINT = "text-[#a8a8b2] leading-6";
 
-interface TeamFormPageProps {
+interface FormPageProps {
   back: { href: string; label: string };
   title: string;
-  // "Boys Basketball · Twin Lakes Tigers".
+  // "Boys Basketball · Twin Lakes Tigers", or a campaign's name.
   description: string;
   // The side column's note, e.g. "What happens next?".
   info: { title: string; body: string };
@@ -18,16 +19,19 @@ interface TeamFormPageProps {
   children: ReactNode;
   // The fixed bottom action bar (WizardFooter).
   footer: ReactNode;
+  // The line under the title: Teams draws it 26px tall, Buy Tickets 24px.
+  descriptionClassName?: string;
 }
 
-// The full-page team forms (Figma 3.7 Edit team, 3.8 Add player, 3.9 Add staff member): back link, the title with
-// the team under it, the section cards with a note beside them, and the bottom action bar.
-export default function TeamFormPage({ back, title, description, info, children, footer }: TeamFormPageProps) {
+// The full-page forms (Teams 3.7 Edit team, 3.8 Add player, 3.9 Add staff member; Buy Tickets 10.3 Create and 10.4
+// Edit campaign): back link, the title with what it is for under it, the section cards with a note beside them, and
+// the bottom action bar.
+export default function FormPage({ back, title, description, info, children, footer, descriptionClassName = "leading-[26px]" }: FormPageProps) {
   return (
     // Room under the cards for the fixed 80px action bar.
     <div className="flex flex-col gap-10 pb-24">
       <BackLink href={back.href} label={back.label} />
-      <PageHeading title={title} description={description} descriptionClassName="leading-[26px] max-w-none" />
+      <PageHeading title={title} description={description} descriptionClassName={cn(descriptionClassName, "max-w-none")} />
       <div className="flex flex-col xl:flex-row xl:items-start gap-10">
         <div className="flex-1 min-w-0 flex flex-col gap-10">{children}</div>
         {/* Figma's 348 beside the 736 form, like the Team detail side column: wider screens keep that ratio, never

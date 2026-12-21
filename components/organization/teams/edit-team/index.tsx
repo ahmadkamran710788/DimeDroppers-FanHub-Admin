@@ -9,7 +9,7 @@ import Select from "@/components/common/select";
 import Toggle from "@/components/common/toggle";
 import WizardFooter from "@/components/common/wizard-footer";
 import { editTeamPageSchema } from "@/components/organization/teams/edit-team/schema";
-import TeamFormPage, { FIELD_HINT, FIELD_LABEL } from "@/components/organization/teams/team-form-page";
+import FormPage, { FIELD_HINT, FIELD_LABEL } from "@/components/common/form-page";
 import { TEAM_GENDER_OPTIONS, TEAM_LEVEL_OPTIONS, withCurrent } from "@/components/organization/teams/team-options";
 import { findTeam, useOrgTeams, type Department, type DepartmentTeam } from "@/components/organization/teams/use-org-teams";
 import { useSetup } from "@/context/setup";
@@ -63,7 +63,7 @@ function EditTeamForm({ team, sport, departments }: EditTeamFormProps) {
   };
 
   return (
-    <TeamFormPage
+    <FormPage
       back={{ href: routes.ui.teams, label: "Back to Teams" }}
       title="Edit team"
       description={[team.name, savedSchool?.teamName || savedSchool?.name].filter(Boolean).join(" · ")}
@@ -213,7 +213,7 @@ function EditTeamForm({ team, sport, departments }: EditTeamFormProps) {
         <Toggle label="Show this team in the Fan Hub app" labelPosition="right" checked onChange={() => {}} disabled />
         <Toggle label="Allow coaches to invite staff and players" labelPosition="right" checked onChange={() => {}} disabled />
       </SectionCard>
-    </TeamFormPage>
+    </FormPage>
   );
 }
 

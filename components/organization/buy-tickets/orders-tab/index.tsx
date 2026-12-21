@@ -1,14 +1,18 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import GenericTable, { type Column } from "@/components/common/generic-table";
+import FilterDropdown from "@/components/common/filter-dropdown";
+import FiltersPopover from "@/components/common/filters-popover";
+import Loader from "@/components/common/loader";
 import Pagination from "@/components/common/pagination";
 import SearchInput from "@/components/common/search-input";
 import Select from "@/components/common/select";
 import StatusPill from "@/components/common/status-pill";
+import { gameName, gameShortDay, plural } from "@/components/organization/buy-tickets/data";
 import OrderReceiptModal from "@/components/organization/buy-tickets/order-receipt-modal";
 import { ORDER_STATUS } from "@/components/organization/buy-tickets/order-status";
 import { useTicketOrders } from "@/components/organization/buy-tickets/use-ticket-orders";
+import { cn } from "@/utils/cn";
 import { formatMoney } from "@/utils/helper";
 import type { TicketCampaign, TicketOrder, TicketOrderStatus } from "@/utils/types/tickets";
 
@@ -19,96 +23,67 @@ const SEARCH_DELAY_MS = 300;
 const LINES_SHOWN = 2;
 
 const STATUS_OPTIONS = [
-  { label: "All", value: "" },
+  { label: "All statuses", value: "" },
   { label: "Paid", value: "PAID" },
   { label: "Pending", value: "PENDING" },
   { label: "Failed", value: "FAILED" },
   { label: "Cancelled", value: "CANCELLED" },
 ];
 
-const FILTER_LABEL = "text-xs font-medium text-white/60";
+interface Filters {
+  campaignId: string;
+  scheduleEventId: string;
+}
+
+const NO_FILTERS: Filters = { campaignId: "", scheduleEventId: "" };
+
+// Figma 10.1b's popover labels: white Inter Medium 16/24.
+const FILTER_LABEL = "text-white leading-6";
+
+// Figma 10.2 at its 1072px table: Buyer 236, Tickets 448, Total 120, Status 120, Date 148. Buyer and Tickets share any
+// other width in that ratio; narrower, they shrink to their minimums and then the table scrolls sideways.
+const COLUMNS = "grid grid-cols-[minmax(180px,236fr)_minmax(240px,448fr)_120px_120px_148px] min-w-[808px]";
+const RULE = "shadow-[inset_0px_-1px_0px_0px_#ffffff33]";
+const HEAD = "py-3 px-2 text-xs font-medium leading-4 uppercase text-[#ffffffb3] whitespace-nowrap";
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-const fmtGame = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
-// The Dimes that came off the order, e.g. "500 Dimes −$5".
-const discountNote = (o: TicketOrder) =>
-  o.dimesApplied > 0 ? `${o.dimesApplied.toLocaleString("en-US")} Dimes −${formatMoney(o.dimesDiscount)}` : "";
-
-const columns: Column<TicketOrder>[] = [
-  {
-    header: "Buyer",
-    cls: "w-56 shrink-0 py-5",
-    cell: (o) => (
-      <div className="flex flex-col gap-1 min-w-0">
-        <span className="text-sm font-semibold text-white truncate">{o.holderName || "Guest"}</span>
-        <span className="text-xs text-white/40 truncate">{o.holderEmail || "—"}</span>
-      </div>
-    ),
-  },
-  {
-    header: "Tickets",
-    cls: "flex-1 min-w-[240px] py-5",
-    cell: (o) => (
-      <div className="flex flex-col gap-1 min-w-0">
-        {o.lines.length === 0 && <span className="text-white/40">—</span>}
-        {o.lines.slice(0, LINES_SHOWN).map((l) => (
-          <span key={l.id} className="text-sm text-white truncate">
-            {`${l.quantity}× ${l.titleSnapshot}`}
-            {l.scheduleEvent && (
-              <span className="text-white/40">{` · ${l.scheduleEvent.opponent ? `vs ${l.scheduleEvent.opponent}` : l.scheduleEvent.title}, ${fmtGame(l.scheduleEvent.start)}`}</span>
-            )}
-          </span>
-        ))}
-        {o.lines.length > LINES_SHOWN && <span className="text-xs text-white/40">{`+${o.lines.length - LINES_SHOWN} more`}</span>}
-      </div>
-    ),
-  },
-  {
-    header: "Total",
-    cls: "w-44 shrink-0 py-5",
-    cell: (o) => (
-      <div className="flex flex-col gap-1">
-        <span className="text-sm font-semibold text-white">{formatMoney(o.total)}</span>
-        {discountNote(o) && <span className="text-xs text-white/40">{discountNote(o)}</span>}
-      </div>
-    ),
-  },
-  {
-    header: "Status",
-    cls: "w-28 shrink-0 py-5",
-    cell: (o) => <StatusPill label={ORDER_STATUS[o.status].label} color={ORDER_STATUS[o.status].color} className="whitespace-nowrap" />,
-  },
-  { header: "Date", cls: "w-28 shrink-0 py-5", cell: (o) => fmtDate(o.paidAt ?? o.createdAt) },
-];
+// "1× Duo pack · vs Sparks, Dec 17".
+const lineText = (l: TicketOrder["lines"][number]) =>
+  `${l.quantity}× ${l.titleSnapshot}${l.scheduleEvent ? ` · ${gameName(l.scheduleEvent)}, ${gameShortDay(l.scheduleEvent)}` : ""}`;
 
 interface OrdersTabProps {
   // For the Campaign and Game filters.
   campaigns: TicketCampaign[];
 }
 
-// The Orders tab of Buy Tickets: every ticket order, newest first, paged and filtered by the API.
-// A row opens the order's receipt.
+// Figma 10.2 Orders: every ticket order, newest first, searched, filtered and paged by the API. A row opens its
+// Order details (10.2b).
 export default function OrdersTab({ campaigns }: OrdersTabProps) {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<"" | TicketOrderStatus>("");
-  const [campaignId, setCampaignId] = useState("");
-  const [scheduleEventId, setScheduleEventId] = useState("");
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [draft, setDraft] = useState<Filters>(NO_FILTERS);
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<TicketOrder | null>(null);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const { orders, total, loading } = useTicketOrders({ page, limit: PAGE_SIZE, search, status, campaignId, scheduleEventId });
+  const { orders, total, loading } = useTicketOrders({ page, limit: PAGE_SIZE, search, status, ...filters });
+  // How many orders the popover's choices would show, for its "Show n orders".
+  const { total: draftTotal } = useTicketOrders({ page: 1, limit: 1, search, status, ...draft });
 
-  const campaignOptions = useMemo(() => [{ label: "All", value: "" }, ...campaigns.map((c) => ({ label: c.title, value: c.id }))], [campaigns]);
+  const campaignOptions = useMemo(
+    () => [{ label: "All campaigns", value: "" }, ...campaigns.map((c) => ({ label: c.title, value: c.id }))],
+    [campaigns]
+  );
   // Every game any campaign sells for, once each, by date.
   const gameOptions = useMemo(() => {
     const games = new Map(campaigns.flatMap((c) => c.games).map((g) => [g.id, g]));
     return [
-      { label: "All", value: "" },
+      { label: "All games", value: "" },
       ...[...games.values()]
         .sort((a, b) => a.start.localeCompare(b.start))
-        .map((g) => ({ label: `${g.opponent ? `vs ${g.opponent}` : g.title} · ${fmtGame(g.start)}`, value: g.id })),
+        .map((g) => ({ label: `${gameName(g)} · ${gameShortDay(g)}`, value: g.id })),
     ];
   }, [campaigns]);
 
@@ -121,72 +96,153 @@ export default function OrdersTab({ campaigns }: OrdersTabProps) {
     }, SEARCH_DELAY_MS);
   };
 
-  // Every filter change starts again from page 1.
-  const filter = <T,>(set: (v: T) => void) => (v: T) => {
-    set(v);
-    setPage(1);
-  };
-
-  const filtered = !!search || !!status || !!campaignId || !!scheduleEventId;
+  const activeFilters = Object.values(filters).filter(Boolean).length;
+  const filtered = !!search || !!status || activeFilters > 0;
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const to = Math.min(page * PAGE_SIZE, total);
 
   return (
-    <div className="flex flex-col gap-6">
-      <SearchInput
-        value={query}
-        onChange={(e) => onSearch(e.target.value)}
-        placeholder="Search by name or email"
-        aria-label="Search orders"
-        className="lg:max-w-sm"
-      />
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 lg:max-w-3xl">
-        <Select
-          label="Status"
-          name="orderStatus"
-          variant="dark"
-          value={status}
-          options={STATUS_OPTIONS}
-          onChange={(e) => filter(setStatus)(e.target.value as "" | TicketOrderStatus)}
-          labelClassName={FILTER_LABEL}
+    <>
+      <div className="flex flex-col md:flex-row md:items-start gap-4 md:gap-6">
+        <SearchInput
+          value={query}
+          onChange={(e) => onSearch(e.target.value)}
+          placeholder="Search by name or email"
+          aria-label="Search orders"
+          className="md:flex-1 min-w-0"
         />
-        <Select
-          label="Campaign"
-          name="orderCampaign"
-          variant="dark"
-          value={campaignId}
-          options={campaignOptions}
-          onChange={(e) => filter(setCampaignId)(e.target.value)}
-          labelClassName={FILTER_LABEL}
-        />
-        <Select
-          label="Game"
-          name="orderGame"
-          variant="dark"
-          value={scheduleEventId}
-          options={gameOptions}
-          onChange={(e) => filter(setScheduleEventId)(e.target.value)}
-          labelClassName={FILTER_LABEL}
-        />
-      </div>
-
-      <div className="flex flex-col">
-        <GenericTable
-          columns={columns}
-          rows={orders}
-          getKey={(o) => o.id}
-          loading={loading}
-          onRowClick={setOpen}
-          empty={filtered ? "No orders match your filters." : "No orders yet."}
-        />
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-4 border-b border-white/20">
-          <span className="text-xs text-white/80">{`Showing ${from} to ${to} of ${total} orders`}</span>
-          <Pagination page={page} pageCount={pageCount} onChange={setPage} />
+        <div className="flex flex-wrap items-start gap-4 md:gap-6">
+          <FilterDropdown
+            label="All statuses"
+            variant="glass"
+            options={STATUS_OPTIONS}
+            value={status}
+            clearable={false}
+            align="right"
+            onChange={(v) => {
+              setStatus(v as "" | TicketOrderStatus);
+              setPage(1);
+            }}
+          />
+          <FiltersPopover
+            activeCount={activeFilters}
+            openStroke="white"
+            onOpen={() => setDraft(filters)}
+            onClear={() => setDraft(NO_FILTERS)}
+            onCancel={() => setDraft(filters)}
+            applyLabel={`Show ${plural(draftTotal, "order")}`}
+            onApply={() => {
+              setFilters(draft);
+              setPage(1);
+            }}
+          >
+            <Select
+              label="Campaign"
+              labelClassName={FILTER_LABEL}
+              name="filter-campaign"
+              value={draft.campaignId}
+              onChange={(e) => setDraft((d) => ({ ...d, campaignId: e.target.value }))}
+              options={campaignOptions}
+            />
+            <Select
+              label="Game"
+              labelClassName={FILTER_LABEL}
+              name="filter-game"
+              value={draft.scheduleEventId}
+              onChange={(e) => setDraft((d) => ({ ...d, scheduleEventId: e.target.value }))}
+              options={gameOptions}
+            />
+          </FiltersPopover>
         </div>
       </div>
 
+      <div className="flex flex-col">
+        <div className="overflow-x-auto">
+          <div className={COLUMNS}>
+            <div className={cn("col-span-full grid grid-cols-subgrid h-10 bg-[#ffffff14]", RULE)}>
+              <span className={cn(HEAD, "pl-4")}>Buyer</span>
+              <span className={HEAD}>Tickets</span>
+              <span className={HEAD}>Total</span>
+              <span className={HEAD}>Status</span>
+              <span className={cn(HEAD, "pr-4 text-right")}>Date</span>
+            </div>
+
+            {loading ? (
+              <div className="col-span-full flex justify-center py-12">
+                <Loader />
+              </div>
+            ) : orders.length === 0 ? (
+              <p className="col-span-full py-12 text-center text-sm text-white/40">
+                {filtered ? "No orders match your filters." : "No orders yet."}
+              </p>
+            ) : (
+              orders.map((o) => {
+                const chip = ORDER_STATUS[o.status];
+                return (
+                  // A clickable row (opens the order), not an action button.
+                  <button
+                    key={o.id}
+                    type="button"
+                    onClick={() => setOpen(o)}
+                    aria-label={`Order details for ${o.holderName || "Guest"}`}
+                    className={cn(
+                      "col-span-full grid grid-cols-subgrid items-center text-left cursor-pointer bg-[#ffffff0a] hover:bg-[#ffffff14] transition-colors",
+                      RULE
+                    )}
+                  >
+                    {/* BUYER */}
+                    <span className="min-w-0 pl-4 pr-2 py-4 flex flex-col gap-1">
+                      <span className="text-base font-semibold leading-6 text-white truncate">{o.holderName || "Guest"}</span>
+                      <span className="text-xs leading-[19px] text-[#ffffff99] truncate">{o.holderEmail || "—"}</span>
+                    </span>
+                    {/* TICKETS */}
+                    <span className="min-w-0 px-2 py-4 flex flex-col gap-1 text-sm leading-5">
+                      {o.lines.length === 0 && <span className="text-white">—</span>}
+                      {o.lines.slice(0, LINES_SHOWN).map((l) => (
+                        <span key={l.id} className="text-white truncate" title={lineText(l)}>
+                          {lineText(l)}
+                        </span>
+                      ))}
+                      {o.lines.length > LINES_SHOWN && (
+                        <span className="text-[#ffffff99]">{`+${o.lines.length - LINES_SHOWN} more`}</span>
+                      )}
+                    </span>
+                    {/* TOTAL */}
+                    <span className="px-2 py-4 flex flex-col gap-1">
+                      <span className="text-base font-semibold leading-6 text-white whitespace-nowrap">{formatMoney(o.total)}</span>
+                      {o.dimesDiscount > 0 && (
+                        <span className="text-xs leading-[19px] text-[#ffffff99] whitespace-nowrap">
+                          {`−${formatMoney(o.dimesDiscount)} Dimes`}
+                        </span>
+                      )}
+                    </span>
+                    {/* STATUS */}
+                    <span className="px-2 py-4 flex">
+                      <StatusPill label={chip.label} color={chip.color} textClassName={chip.text} />
+                    </span>
+                    {/* DATE */}
+                    <span className="pl-2 pr-4 py-4 text-right text-sm leading-5 text-white whitespace-nowrap">
+                      {fmtDate(o.paidAt ?? o.createdAt)}
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+        {!loading && total > 0 && (
+          <Pagination
+            page={page}
+            pageCount={pageCount}
+            onChange={setPage}
+            summary={`Showing ${from} to ${to} of ${total} orders`}
+            className="px-2"
+          />
+        )}
+      </div>
+
       {open && <OrderReceiptModal order={open} onClose={() => setOpen(null)} />}
-    </div>
+    </>
   );
 }

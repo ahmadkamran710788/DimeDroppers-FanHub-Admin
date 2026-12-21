@@ -1,37 +1,29 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { ChevronDown, Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-import BadgeStatCard, { STAT_TINTS, type BadgeStat } from "@/components/common/badge-stat-card";
 import Button from "@/components/common/button";
-import ConfirmModal from "@/components/common/confirm-modal";
-import OrgCrest from "@/components/common/org-crest";
-import FilterChips, { type FilterChipOption } from "@/components/common/filter-chips";
-import GenericTable, { type Column } from "@/components/common/generic-table";
-import Pagination from "@/components/common/pagination";
-import RowActionsMenu, { type RowAction } from "@/components/common/row-actions-menu";
+import FilterDropdown from "@/components/common/filter-dropdown";
+import FiltersPopover from "@/components/common/filters-popover";
+import PageHeading from "@/components/common/page-heading";
 import SearchInput from "@/components/common/search-input";
 import Select from "@/components/common/select";
-import StatusPill from "@/components/common/status-pill";
+import StatCard, { type Stat } from "@/components/common/stat-card";
 import Tabs from "@/components/common/tabs";
 import CampaignCard from "@/components/organization/buy-tickets/campaign-card";
-import EventSelect from "@/components/organization/event-select";
-import CreateCampaignModal from "@/components/organization/buy-tickets/create-campaign-modal";
-import { HOME_AWAY_COLOR, HOME_AWAY_LABEL } from "@/components/organization/buy-tickets/data";
-import GameAttendance from "@/components/organization/buy-tickets/game-attendance";
+import { plural } from "@/components/organization/buy-tickets/data";
+import GamesTable from "@/components/organization/buy-tickets/games-table";
 import OrdersTab from "@/components/organization/buy-tickets/orders-tab";
-import { useTicketGames, type GameTicketFilter } from "@/components/organization/buy-tickets/use-ticket-games";
 import { useTicketCampaigns } from "@/components/organization/buy-tickets/use-ticket-campaigns";
+import { useTicketGames, type GameTicketFilter } from "@/components/organization/buy-tickets/use-ticket-games";
 import { useTicketOverview } from "@/components/organization/buy-tickets/use-ticket-overview";
+import EventSelect from "@/components/organization/event-select";
 import { useOrgTeams } from "@/components/organization/teams/use-org-teams";
 import { orgKindOf, useAuth } from "@/context/auth";
 import { useSelectedEvent } from "@/context/selected-event";
-import apiCall from "@/utils/api-call";
-import { knownGender } from "@/utils/helper";
 import { cn } from "@/utils/cn";
 import { routes } from "@/utils/routes";
-import type { GameTicketStatus, TicketCampaign, TicketScheduleGame } from "@/utils/types/tickets";
 
 const TABS = ["Schedules", "Orders"] as const;
 type Tab = (typeof TABS)[number];
@@ -40,28 +32,22 @@ const PAGE_SIZE = 10;
 // Wait this long after the last keystroke before searching the API.
 const SEARCH_DELAY_MS = 300;
 
-const FILTERS: FilterChipOption<GameTicketFilter>[] = [
-  { value: "all", label: "All" },
-  { value: "on-sale", label: "On Sale" },
-  { value: "not-on-sale", label: "Not On Sale" },
-  { value: "ended", label: "Ended" },
+const TICKET_FILTERS: { label: string; value: GameTicketFilter }[] = [
+  { label: "All tickets", value: "all" },
+  { label: "On sale", value: "on-sale" },
+  { label: "Not on sale", value: "not-on-sale" },
+  { label: "Ended", value: "ended" },
 ];
 
-const TICKET_STATUS: Record<GameTicketStatus, { label: string; color: string }> = {
-  ON_SALE: { label: "On Sale", color: "bg-success" },
-  NOT_ON_SALE: { label: "Not On Sale", color: "bg-white/30" },
-  ENDED: { label: "Ended", color: "bg-white/30" },
-};
-
-const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
-const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-// The real start: `start` is the venue's wall-clock time written with a "Z", `utcTime` the true instant.
-const startOf = (g: TicketScheduleGame) => g.utcTime || g.start;
-
-type Detach = { game: TicketScheduleGame; campaign: NonNullable<TicketScheduleGame["campaign"]> };
-
 type HomeAway = "" | "home" | "away" | "neutral";
+
+interface Filters {
+  homeAway: HomeAway;
+  sports: string;
+  level: string;
+}
+
+const NO_FILTERS: Filters = { homeAway: "", sports: "", level: "" };
 
 const HOME_AWAY_OPTIONS = [
   { label: "All", value: "" },
@@ -70,62 +56,50 @@ const HOME_AWAY_OPTIONS = [
   { label: "Neutral", value: "neutral" },
 ];
 
-const FILTER_LABEL = "text-xs font-medium text-white/60";
+// Figma 10.1b: white Inter Medium 16/24 labels over the popover's fields.
+const FILTER_LABEL = "text-white leading-6";
 
-// "All" plus each distinct value, sorted.
-const optionsOf = (values: string[]) => [
-  { label: "All", value: "" },
+// The "All …" option plus each distinct value, sorted.
+const optionsOf = (all: string, values: string[]) => [
+  { label: all, value: "" },
   ...[...new Set(values.filter((v) => v && v !== "—"))].sort().map((v) => ({ label: v, value: v })),
 ];
 
-// Buy Tickets: the four cards, every ticket campaign and the games fans can buy tickets for, all
+// Figma 10.1 Buy Tickets: the four stat tiles, the ticket campaigns, and the Schedules | Orders tabs: the games fans
+// can buy tickets for (search, ticket status, Filters; an opened game shows its tickets sold) and every order. All
 // from /fanhub/org/tickets.
 export default function BuyTicketsPage() {
-  // The four cards come from the overview; the campaigns from their own list endpoint.
-  const { overview, reload: reloadOverview } = useTicketOverview();
-  const { campaigns, loading: campaignsLoading, reload: reloadCampaigns } = useTicketCampaigns();
+  const router = useRouter();
+  const { overview } = useTicketOverview();
+  const { campaigns, loading: campaignsLoading } = useTicketCampaigns();
+  const [tab, setTab] = useState<Tab>("Schedules");
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<GameTicketFilter>("all");
+  // What the table shows, and the choices in the open Filters popover until "Show n games".
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [draft, setDraft] = useState<Filters>(NO_FILTERS);
   const [page, setPage] = useState(1);
-  const [homeAway, setHomeAway] = useState<HomeAway>("");
-  const [sports, setSports] = useState("");
-  const [level, setLevel] = useState("");
-  const [tab, setTab] = useState<Tab>("Schedules");
-  // The game whose tickets-sold breakdown is open under its row.
+  // The game whose tickets sold are open under its row.
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  // A tournament has no teams of its own to filter by, so it gets no Sport / Level filters.
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // A tournament has no home side, no teams of its own to filter by and no GoFan link; it lists one event's games,
+  // the one in the shared event picker.
   const isTournament = orgKindOf(useAuth().org) === "tournament";
-  // A tournament lists one event's games: the one in the shared event picker.
   const { event, setEvent } = useSelectedEvent();
-  const { games, total, loading: gamesLoading, reload: reloadGames } = useTicketGames({
-    page,
-    limit: PAGE_SIZE,
-    search,
-    status,
-    homeAway,
-    sports,
-    level,
-    eventId: isTournament ? (event?.id ?? "") : "",
-  });
+  const eventId = isTournament ? (event?.id ?? "") : "";
+  const { games, total, loading: gamesLoading } = useTicketGames({ page, limit: PAGE_SIZE, search, status, ...filters, eventId });
+  // How many games the popover's choices would show, for its "Show n games".
+  const { total: draftTotal } = useTicketGames({ page: 1, limit: 1, search, status, ...draft, eventId });
   // The sports and levels to filter by are the org's teams'.
   const { teams } = useOrgTeams();
-  const sportOptions = useMemo(() => optionsOf(teams.map((t) => t.sport)), [teams]);
-  const levelOptions = useMemo(() => optionsOf(teams.map((t) => t.level)), [teams]);
-  const filtered = !!search || status !== "all" || !!homeAway || !!sports || !!level;
-  // Which campaign dialog is open (null = closed).
-  // The campaign dialog: null = create, a campaign = edit it, undefined = closed.
-  const [editing, setEditing] = useState<TicketCampaign | null | undefined>(undefined);
-  const [detach, setDetach] = useState<Detach | null>(null);
-  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sportOptions = useMemo(() => optionsOf("All sports", teams.map((t) => t.sport)), [teams]);
+  const levelOptions = useMemo(() => optionsOf("All levels", teams.map((t) => t.level)), [teams]);
 
+  const activeFilters = Object.values(filters).filter(Boolean).length;
+  const filtered = !!search || status !== "all" || activeFilters > 0;
   const ticketLink = overview?.cards.ticketLink ?? null;
-
-  const reloadAll = () => {
-    reloadOverview();
-    reloadCampaigns();
-    reloadGames();
-  };
+  const cards = overview?.cards;
 
   const onSearch = (value: string) => {
     setQuery(value);
@@ -136,287 +110,160 @@ export default function BuyTicketsPage() {
     }, SEARCH_DELAY_MS);
   };
 
-  // apiCall shows the refusal itself, e.g. "Tickets have already been sold for this game".
-  const runDetach = async ({ game, campaign }: Detach) => {
-    const { success } = await apiCall({
-      endpoint: routes.api.ticketCampaignGame(campaign.id, game.id),
-      method: "DELETE",
-      showSuccessToast: true,
-      successMessage: `${campaign.title} removed from this game`,
-    });
-    if (success) reloadAll();
-    return success;
-  };
+  const setDraftField = (key: keyof Filters) => (e: React.ChangeEvent<HTMLSelectElement>) =>
+    setDraft((d) => ({ ...d, [key]: e.target.value }));
 
-  const cards = overview?.cards;
-  const stats: BadgeStat[] = [
-    {
-      label: "Scheduled Games",
-      value: cards ? cards.scheduledGames : "—",
-      caption: "With ticket campaigns",
-      tint: STAT_TINTS.blue,
-    },
-    { label: "Upcoming Games", value: cards ? cards.upcomingGames : "—", caption: "Tickets on sale", tint: STAT_TINTS.green },
-  ];
-  // A tournament has no home side, and no GoFan link (External Links has none for it).
-  if (!isTournament)
-    stats.push(
-      {
-        label: "Home Games",
-        value: cards ? cards.homeGames.value : "—",
-        caption: cards ? `${cards.homeGames.awayOrNeutral} away / neutral` : "",
-        tint: STAT_TINTS.purple,
-      },
-      { label: "Ticket Link", value: ticketLink ? "✓" : "—", caption: ticketLink ? "GoFan" : "Not set", tint: STAT_TINTS.brown }
-    );
+  const openTicketPage = () =>
+    ticketLink ? window.open(ticketLink, "_blank", "noopener,noreferrer") : toast.error("Add your GoFan link in External Links first.");
 
-  const actionsFor = (g: TicketScheduleGame): RowAction[] => [
-    {
-      label: "Open Ticket Page",
-      onSelect: () =>
-        ticketLink ? window.open(ticketLink, "_blank", "noopener,noreferrer") : toast.error("Add your GoFan link in External Links first."),
-    },
-    // A game sells through one campaign at a time.
-    ...(g.campaign
-      ? [
+  // Figma's sentence-case "Stat tile" labels. A tournament has no home side and no GoFan link (External Links has
+  // none for it).
+  const stats: Stat[] = [
+    { label: "Scheduled games", value: cards ? String(cards.scheduledGames) : "—", caption: "With ticket campaigns" },
+    { label: "Upcoming games", value: cards ? String(cards.upcomingGames) : "—", caption: "Tickets on sale" },
+    ...(isTournament
+      ? []
+      : [
           {
-            label: `Remove from ${g.campaign.title}`,
-            variant: "destructive" as const,
-            onSelect: () => setDetach({ game: g, campaign: g.campaign! }),
+            label: "Home games",
+            value: cards ? String(cards.homeGames.value) : "—",
+            caption: cards ? `${cards.homeGames.awayOrNeutral} away / neutral` : "",
           },
-        ]
-      : []),
+          { label: "Ticket link", value: ticketLink ? "✓" : "—", caption: ticketLink ? "GoFan" : "Not set" },
+        ]),
   ];
-
-  // A tournament game is between two of its teams, named in its title ("A vs B"). The API's `matchup`
-  // puts the organisation's name on one side, so it isn't used.
-  const gameName = (g: TicketScheduleGame) => (isTournament ? g.title || g.matchup : g.opponent ? `vs ${g.opponent}` : g.title);
-
-  const columns: Column<TicketScheduleGame>[] = [
-    {
-      header: "",
-      cls: "w-8 shrink-0 py-5",
-      cell: (g) => (
-        <span title={expandedId === g.id ? "Hide tickets sold" : "Show tickets sold"} className="flex">
-          <ChevronDown
-            aria-hidden
-            className={cn("size-5 text-white/60 transition-transform", expandedId === g.id && "rotate-180")}
-          />
-        </span>
-      ),
-    },
-    {
-      header: "Game",
-      cls: "flex-1 min-w-[220px] py-5",
-      cell: (g) => (
-        <div className="flex items-center gap-3 min-w-0">
-          {/* The opponent's logo, else the organisation's (as on the other pages), else the neutral crest. */}
-          <OrgCrest size={40} logoUrl={g.opponentLogoUrl} className="border border-white/30" />
-          <div className="flex flex-col gap-1 min-w-0">
-            <span className="text-sm font-semibold text-white truncate">{gameName(g)}</span>
-            <span className="text-xs text-white/40 truncate">{[g.sports, g.level, knownGender(g.gender)].filter(Boolean).join(" · ") || g.title}</span>
-          </div>
-        </div>
-      ),
-    },
-    {
-      header: "Date & Time",
-      cls: "w-40 shrink-0 py-5",
-      cell: (g) => (
-        <div className="flex flex-col gap-1">
-          <span>{fmtDate(startOf(g))}</span>
-          <span className="text-white/60">{fmtTime(startOf(g))}</span>
-        </div>
-      ),
-    },
-    {
-      header: "Home / Away",
-      cls: "w-28 shrink-0 py-5",
-      cell: (g) =>
-        g.homeAway ? (
-          <span className="flex items-center gap-2">
-            <span className={cn("size-2.5 rounded-full", HOME_AWAY_COLOR[g.homeAway])} />
-            {HOME_AWAY_LABEL[g.homeAway]}
-          </span>
-        ) : (
-          "—"
-        ),
-    },
-    { header: "Location", cls: "w-40 shrink-0 py-5", cell: (g) => <span className="leading-5">{g.location ?? "TBD"}</span> },
-    {
-      header: "Tickets",
-      cls: "w-36 shrink-0 py-5",
-      cell: (g) => {
-        const s = g.status === "cancelled" ? { label: "Cancelled", color: "bg-error" } : TICKET_STATUS[g.ticketStatus];
-        const sold = g.ticketTypes.reduce((sum, t) => sum + t.sold, 0);
-        const left = g.ticketTypes.reduce((sum, t) => sum + t.available, 0);
-        return (
-          <div className="flex flex-col gap-1.5">
-            <StatusPill label={s.label} color={s.color} className="self-start whitespace-nowrap" />
-            {g.campaign && <span className="text-xs text-white/60 truncate">{g.campaign.title}</span>}
-            {g.ticketTypes.length > 0 && <span className="text-xs text-white/60">{`${sold} sold · ${left} left`}</span>}
-          </div>
-        );
-      },
-    },
-    {
-      header: "Actions",
-      cls: "w-20 shrink-0 py-5 justify-end",
-      cell: (g) => (
-        // Opening the menu (or picking from it) mustn't also open or close the row.
-        <div onClick={(e) => e.stopPropagation()}>
-          <RowActionsMenu ariaLabel={`Actions for ${g.opponent ?? g.title}`} className="bg-white/25 hover:bg-white/35" items={actionsFor(g)} />
-        </div>
-      ),
-    },
-  ];
-  // A tournament has no home side, and no row actions (it has no GoFan page to open).
-  const shownColumns = isTournament ? columns.filter((c) => c.header !== "Home / Away" && c.header !== "Actions") : columns;
-
-  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-  const to = Math.min(page * PAGE_SIZE, total);
 
   return (
     <div className="flex flex-col gap-10">
-      {/* Mounted per open (keyed) so the form starts from the campaign being edited. */}
-      {editing !== undefined && (
-        <CreateCampaignModal key={editing?.id ?? "new"} campaign={editing} onClose={() => setEditing(undefined)} onSaved={reloadAll} />
-      )}
-
-      <ConfirmModal
-        isOpen={!!detach}
-        onClose={() => setDetach(null)}
-        title="Remove From Game"
-        message={
-          detach
-            ? `Fans will no longer be able to buy "${detach.campaign.title}" for ${gameName(detach.game)}. This isn't possible once tickets have been sold for the game.`
-            : ""
+      <PageHeading
+        title="Buy Tickets"
+        description="Manage your ticket campaigns and the games fans can buy tickets for."
+        className="lg:min-h-[94px]"
+        descriptionClassName="max-w-none"
+        actions={
+          <Button
+            variant="cta"
+            label="Create campaign"
+            onClick={() => router.push(routes.ui.createTicketCampaign)}
+            // Figma: 177px, the label centred.
+            className="w-[177px] shrink-0 px-0"
+          />
         }
-        confirmLabel="Remove"
-        busyLabel="Removing…"
-        destructive
-        onConfirm={() => (detach ? runDetach(detach) : Promise.resolve(false))}
       />
 
-      {/* Title + create */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-        <div className="flex flex-col gap-2">
-          <h2 className="font-display font-black text-[32px] sm:text-[40px] lg:text-[56px] uppercase text-white leading-none">
-            Buy Tickets
-          </h2>
-          <p className="text-base text-white/80">Manage your ticket campaigns and the scheduled games fans can buy tickets for.</p>
-        </div>
-        <Button variant="cta" label="Create Campaign" icon={<Plus className="size-5" />} onClick={() => setEditing(null)} />
-      </div>
-
-      {/* Stat cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4 lg:gap-10">
+      <div className={cn("grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-10", !isTournament && "xl:grid-cols-4")}>
         {stats.map((stat) => (
-          <BadgeStatCard key={stat.label} {...stat} />
+          <StatCard key={stat.label} {...stat} tall />
         ))}
       </div>
 
-      {/* Ticket campaigns */}
-      <CampaignCard campaigns={campaigns} loading={campaignsLoading} ticketLink={ticketLink} onEdit={setEditing} />
+      <CampaignCard
+        campaigns={campaigns}
+        loading={campaignsLoading}
+        onEdit={(c) => router.push(routes.ui.editTicketCampaign(c.id))}
+        onCreate={() => router.push(routes.ui.createTicketCampaign)}
+      />
 
       {/* Schedules | Orders */}
-      <div className="rounded-[8px] p-6 flex flex-col gap-6 isolate bg-surface-07">
-        <Tabs tabs={TABS} active={tab} onChange={setTab} counts={{ Schedules: total }} />
+      <section className="rounded-[8px] p-4 lg:p-6 flex flex-col gap-6 bg-[#ffffff0f] isolate">
+        <Tabs tabs={TABS} active={tab} onChange={setTab} counts={{ Schedules: total }} size="panel" />
 
         {tab === "Orders" ? (
           <OrdersTab campaigns={campaigns} />
         ) : (
           <>
-          <div className="flex flex-col lg:flex-row lg:items-center gap-4">
-            <SearchInput value={query} onChange={(e) => onSearch(e.target.value)} aria-label="Search games" className="lg:max-w-sm" />
-            {isTournament && (
-              <EventSelect
-                value={event?.id ?? ""}
-                onChange={(id, name) => {
-                  setEvent(id ? { id, name } : null);
-                  setPage(1);
-                }}
-                allowAll={false}
-                selectedName={event?.name}
-              />
-            )}
-            <FilterChips
-              options={FILTERS}
-              value={status}
-              onChange={(v) => {
-                setStatus(v);
-                setPage(1);
-              }}
-            />
-          </div>
-          {/* A tournament gets none of these filters (no home side, no teams of its own). */}
-          {!isTournament && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 lg:max-w-3xl">
-              <Select
-                label="Home / Away"
-                name="homeAway"
-                variant="dark"
-                value={homeAway}
-                options={HOME_AWAY_OPTIONS}
-                onChange={(e) => {
-                  setHomeAway(e.target.value as HomeAway);
-                  setPage(1);
-                }}
-                labelClassName={FILTER_LABEL}
-              />
-              <Select
-                label="Sport"
-                name="sports"
-                variant="dark"
-                value={sports}
-                options={sportOptions}
-                onChange={(e) => {
-                  setSports(e.target.value);
-                  setPage(1);
-                }}
-                labelClassName={FILTER_LABEL}
-              />
-              <Select
-                label="Level"
-                name="level"
-                variant="dark"
-                value={level}
-                options={levelOptions}
-                onChange={(e) => {
-                  setLevel(e.target.value);
-                  setPage(1);
-                }}
-                labelClassName={FILTER_LABEL}
-              />
+            <div className="flex flex-col md:flex-row md:items-start gap-4 md:gap-6">
+              <SearchInput value={query} onChange={(e) => onSearch(e.target.value)} aria-label="Search games" className="md:flex-1 min-w-0" />
+              <div className="flex flex-wrap items-start gap-4 md:gap-6">
+                {isTournament && (
+                  <EventSelect
+                    value={event?.id ?? ""}
+                    onChange={(id, name) => {
+                      setEvent(id ? { id, name } : null);
+                      setPage(1);
+                    }}
+                    allowAll={false}
+                    selectedName={event?.name}
+                  />
+                )}
+                <FilterDropdown
+                  label="All tickets"
+                  variant="glass"
+                  options={TICKET_FILTERS}
+                  value={status}
+                  clearable={false}
+                  align="right"
+                  onChange={(v) => {
+                    setStatus(v as GameTicketFilter);
+                    setPage(1);
+                  }}
+                />
+                {/* A tournament gets none of these filters (no home side, no teams of its own). */}
+                {!isTournament && (
+                  <FiltersPopover
+                    activeCount={activeFilters}
+                    openStroke="white"
+                    onOpen={() => setDraft(filters)}
+                    onClear={() => setDraft(NO_FILTERS)}
+                    onCancel={() => setDraft(filters)}
+                    applyLabel={`Show ${plural(draftTotal, "game")}`}
+                    onApply={() => {
+                      setFilters(draft);
+                      setPage(1);
+                    }}
+                  >
+                    <Select
+                      label="Home / Away"
+                      labelClassName={FILTER_LABEL}
+                      name="filter-home-away"
+                      value={draft.homeAway}
+                      onChange={setDraftField("homeAway")}
+                      options={HOME_AWAY_OPTIONS}
+                    />
+                    <Select
+                      label="Sport"
+                      labelClassName={FILTER_LABEL}
+                      name="filter-sport"
+                      value={draft.sports}
+                      onChange={setDraftField("sports")}
+                      options={sportOptions}
+                    />
+                    <Select
+                      label="Level"
+                      labelClassName={FILTER_LABEL}
+                      name="filter-level"
+                      value={draft.level}
+                      onChange={setDraftField("level")}
+                      options={levelOptions}
+                    />
+                  </FiltersPopover>
+                )}
+              </div>
             </div>
-          )}
 
-          <p className="text-xs text-white/60">Click a game to see the tickets sold for it.</p>
-          <div className="flex flex-col">
-            <GenericTable
-              columns={shownColumns}
-              rows={games}
-              getKey={(g) => g.id}
+            <GamesTable
+              games={games}
               loading={gamesLoading}
-              empty={filtered ? "No games match your filters." : "No games on your schedule yet."}
-              onRowClick={(g) => setExpandedId((id) => (id === g.id ? null : g.id))}
-              renderExpanded={(g) =>
-                expandedId === g.id ? (
-                  <div className="p-4 sm:pl-14 bg-black/30 border-b border-white/20">
-                    <GameAttendance gameId={g.id} />
-                  </div>
-                ) : null
+              emptyText={
+                isTournament && !eventId
+                  ? "Pick an event to see its games."
+                  : filtered
+                    ? "No games match your filters."
+                    : "No games on your schedule yet."
               }
+              isTournament={isTournament}
+              expandedId={expandedId}
+              onToggle={(id) => setExpandedId((open) => (open === id ? null : id))}
+              onOpenTicketPage={openTicketPage}
+              page={page}
+              pageCount={Math.ceil(total / PAGE_SIZE)}
+              total={total}
+              pageSize={PAGE_SIZE}
+              onPageChange={setPage}
             />
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-4 border-b border-white/20">
-              <span className="text-xs text-white/80">{`Showing ${from} to ${to} of ${total} games`}</span>
-              <Pagination page={page} pageCount={pageCount} onChange={setPage} />
-            </div>
-          </div>
           </>
         )}
-      </div>
+      </section>
     </div>
   );
 }

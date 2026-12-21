@@ -2,89 +2,113 @@
 
 import Checkbox from "@/components/common/checkbox";
 import Loader from "@/components/common/loader";
+import StatusPill from "@/components/common/status-pill";
+import { gameDay, gameName, gameTime } from "@/components/organization/buy-tickets/data";
+import { cn } from "@/utils/cn";
+import { knownGender } from "@/utils/helper";
 import type { TicketGame } from "@/utils/types/tickets";
 
-// A game in the list; `ended` marks one that has started or is past (it can no longer sell), and
-// `takenBy` names the other active campaign it already sells through (a game has one at a time).
-export type PickerGame = TicketGame & { sports?: string | null; level?: string | null; ended?: boolean; takenBy?: string };
+// A game in the list; `ended` marks one that has started or is past (it can no longer sell), `takenBy` names the
+// other active campaign it already sells through (a game has one at a time), and `blocked` is why it can't be picked
+// in any other case (e.g. "Live").
+export type PickerGame = TicketGame & {
+  sports?: string | null;
+  level?: string | null;
+  gender?: string | null;
+  location?: string | null;
+  ended?: boolean;
+  takenBy?: string;
+  blocked?: string;
+};
 
-const fmtWhen = (iso: string) =>
-  new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+// Figma 10.3 "Game list": rows 12px top and bottom, 16px in, on a 4% fill over a 1px rule.
+export const PICKER_ROW =
+  "cursor-pointer w-full flex items-center gap-3 px-4 py-3 text-left bg-[#ffffff0a] shadow-[inset_0px_-1px_0px_0px_#ffffff33] enabled:hover:bg-[#ffffff14] transition-colors disabled:cursor-not-allowed";
 
-// Clickable rows (checkbox, matchup, date): native <button>s, not action buttons.
-const ROW =
-  "cursor-pointer w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-[#F5F6F8] transition-colors disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent";
+// Why a game can't be picked, if it can't.
+export const blockedReason = (g: PickerGame) => (g.takenBy ? `In ${g.takenBy}` : (g.blocked ?? null));
+
+// "Thu, Jan 8 · 4:00 PM · Soccer · Girls": the venue's day and time, then the game's sport and team.
+export const pickerDetails = (g: PickerGame, extra: (string | null | undefined)[] = []) =>
+  [gameDay(g, false), gameTime(g, false), g.sports, knownGender(g.gender), ...extra].filter(Boolean).join(" · ");
+
+interface SelectAllRowProps {
+  // Games that can be picked.
+  pickable: string[];
+  selected: string[];
+  // Every game listed, for "3 of 20 selected".
+  total: number;
+  onChange: (ids: string[]) => void;
+}
+
+// "Select all (20)" with "3 of 20 selected" at its end.
+export function SelectAllRow({ pickable, selected, total, onChange }: SelectAllRowProps) {
+  const all = pickable.length > 0 && pickable.every((id) => selected.includes(id));
+  return (
+    // A clickable row (ticks every game), not an action button.
+    <button type="button" onClick={() => onChange(all ? [] : pickable)} disabled={pickable.length === 0} className={PICKER_ROW}>
+      <Checkbox variant="light" checked={all} />
+      <span className="flex-1 min-w-0 flex items-start justify-between gap-4">
+        <span className="text-sm leading-5 text-white">{`Select all (${pickable.length})`}</span>
+        <span className="text-xs leading-[19px] text-[#ffffff99] whitespace-nowrap">{`${selected.length} of ${total} selected`}</span>
+      </span>
+    </button>
+  );
+}
+
+interface GameRowProps {
+  game: PickerGame;
+  name: string;
+  details: string;
+  checked: boolean;
+  onToggle: () => void;
+}
+
+// One game: its box, name and details, and why it can't be picked.
+export function GameRow({ game, name, details, checked, onToggle }: GameRowProps) {
+  const reason = blockedReason(game);
+  return (
+    // A clickable row (ticks the game), not an action button.
+    <button type="button" onClick={onToggle} disabled={!!reason} className={PICKER_ROW}>
+      <Checkbox variant="light" checked={checked} className={cn(reason && "opacity-40")} />
+      <span className={cn("flex-1 min-w-0 flex flex-col gap-1", reason && "opacity-60")}>
+        <span className="text-base font-semibold leading-6 text-white truncate">{name}</span>
+        <span className="text-xs leading-[19px] text-[#ffffff99] truncate">{details}</span>
+      </span>
+      {reason && <StatusPill label={reason} color="bg-[#ffffff1a]" textClassName="text-[#cccccc]" className="max-w-[45%]" />}
+      {!reason && game.ended && <StatusPill label="Ended" color="bg-[#ffffff1a]" textClassName="text-[#cccccc]" />}
+    </button>
+  );
+}
 
 interface GamePickerProps {
   games: PickerGame[];
   loading: boolean;
   selected: string[];
   onChange: (ids: string[]) => void;
-  label?: string;
-  required?: boolean;
-  error?: string;
 }
 
-// A checklist of games: the ones a new ticket campaign is sold for, or the ones an existing
-// campaign is attached to. The list grows with the dialog's own scroll rather than scrolling alone.
-export default function GamePicker({ games, loading, selected, onChange, label = "Games", required = false, error }: GamePickerProps) {
-  // Games of another campaign can't be picked, so "Select all" covers the rest.
-  const pickable = games.filter((g) => !g.takenBy);
-  const allSelected = pickable.length > 0 && pickable.every((g) => selected.includes(g.id));
-  const toggle = (id: string) => onChange(selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id]);
+// Figma 10.3 / 10.4 "Card · Games": the games a campaign sells tickets for. Games of another campaign show but can't
+// be picked, so "Select all" covers the rest.
+export default function GamePicker({ games, loading, selected, onChange }: GamePickerProps) {
+  if (loading) return <Loader className="mx-auto my-4" />;
+  if (games.length === 0) return <p className="text-sm leading-5 text-[#ffffff99]">No upcoming games on your schedule.</p>;
 
+  const pickable = games.filter((g) => !blockedReason(g)).map((g) => g.id);
+  const toggle = (id: string) => onChange(selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id]);
   return (
-    <div className="w-full shrink-0 flex flex-col gap-2">
-      <span className="text-sm font-medium text-midnight-navy">
-        {label}
-        {required && <span className="text-error"> *</span>}
-      </span>
-      <div className="rounded-[12px] overflow-hidden border border-[rgba(11,28,45,0.12)] divide-y divide-[rgba(11,28,45,0.08)] bg-white">
-        {loading ? (
-          <Loader className="m-6" />
-        ) : games.length === 0 ? (
-          <p className="p-4 text-sm text-midnight-navy/60">No upcoming games on your schedule.</p>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={() => onChange(allSelected ? [] : pickable.map((g) => g.id))}
-              disabled={pickable.length === 0}
-              className={ROW}
-            >
-              <Checkbox
-                checked={allSelected}
-                indeterminate={selected.length > 0 && !allSelected}
-                className={allSelected || selected.length > 0 ? undefined : "border-midnight-navy/30"}
-              />
-              <span className="text-sm font-semibold text-midnight-navy">{`Select all (${pickable.length})`}</span>
-            </button>
-            {games.map((g) => {
-              const checked = selected.includes(g.id);
-              return (
-                <button key={g.id} type="button" onClick={() => toggle(g.id)} disabled={!!g.takenBy} className={ROW}>
-                  <Checkbox checked={checked} className={checked ? undefined : "border-midnight-navy/30"} />
-                  <span className="flex-1 min-w-0 flex flex-col">
-                    <span className="text-sm font-medium text-midnight-navy truncate">{g.opponent ? `vs ${g.opponent}` : g.title}</span>
-                    <span className="text-xs text-midnight-navy/60 truncate">
-                      {[fmtWhen(g.start), g.sports, g.level].filter(Boolean).join(" · ")}
-                    </span>
-                  </span>
-                  {g.takenBy && (
-                    <span className="shrink-0 max-w-[45%] truncate text-[11px] font-medium text-midnight-navy/60 bg-[#F5F6F8] px-2 py-0.5 rounded-full">
-                      {`In ${g.takenBy}`}
-                    </span>
-                  )}
-                  {g.ended && (
-                    <span className="shrink-0 text-[11px] font-medium text-midnight-navy/60 bg-[#F5F6F8] px-2 py-0.5 rounded-full">Ended</span>
-                  )}
-                </button>
-              );
-            })}
-          </>
-        )}
-      </div>
-      {error && <p className="text-sm text-error">{error}</p>}
+    <div className="flex flex-col">
+      <SelectAllRow pickable={pickable} selected={selected} total={games.length} onChange={onChange} />
+      {games.map((g) => (
+        <GameRow
+          key={g.id}
+          game={g}
+          name={gameName(g)}
+          details={pickerDetails(g)}
+          checked={selected.includes(g.id)}
+          onToggle={() => toggle(g.id)}
+        />
+      ))}
     </div>
   );
 }
