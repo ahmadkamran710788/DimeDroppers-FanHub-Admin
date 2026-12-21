@@ -40,6 +40,9 @@ export const routes = {
     // A tournament team (Exposure team of one event): players, parents, staff, followers, stats, schedule.
     tournamentTeam: (eventId: string, teamId: string) => `/teams/events/${eventId}/${teamId}`,
     buyTickets: "/buy-tickets",
+    // Buy Tickets 10.3 / 10.4: the full-page campaign forms.
+    createTicketCampaign: "/buy-tickets/campaigns/new",
+    editTicketCampaign: (campaignId: string) => `/buy-tickets/campaigns/${campaignId}/edit`,
     fundraising: "/fundraising",
     communications: "/communications",
     // Communications with one conversation open (Figma 7.1's deep link per chat).

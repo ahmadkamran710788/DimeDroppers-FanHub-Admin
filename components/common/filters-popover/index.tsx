@@ -21,6 +21,9 @@ interface FiltersPopoverProps {
   onOpen?: () => void;
   // Which edge of the trigger the panel lines up with.
   align?: "left" | "right";
+  // The trigger's 1px stroke while the panel is open: pink (Schedule) or white (Buy Tickets 10.1b). Filters set while
+  // it is closed keep the pink stroke either way.
+  openStroke?: "pink" | "white";
   className?: string;
 }
 
@@ -35,6 +38,7 @@ export default function FiltersPopover({
   onCancel,
   onOpen,
   align = "right",
+  openStroke = "pink",
   className,
 }: FiltersPopoverProps) {
   const [open, setOpen] = useState(false);
@@ -79,7 +83,12 @@ export default function FiltersPopover({
         }}
         // Figma: 112px wide, icon and label from the left; a 1px pink stroke while open or filtering, drawn
         // inside the box (a ring, not a border) so the icon stays 12px from the edge.
-        className={cn("w-[112px] justify-start", (open || activeCount > 0) && "ring-1 ring-inset ring-[#ff34bf]")}
+        className={cn(
+          "w-[112px] justify-start",
+          open && openStroke === "white"
+            ? "ring-1 ring-inset ring-white"
+            : (open || activeCount > 0) && "ring-1 ring-inset ring-[#ff34bf]"
+        )}
       />
       {open && (
         <div

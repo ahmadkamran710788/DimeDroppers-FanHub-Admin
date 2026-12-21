@@ -1,6 +1,6 @@
 import type { TicketCampaign, TicketTypeInput } from "@/utils/types/tickets";
 
-// One ticket type ("+ Add" block) of the Create Campaign dialog (form values are strings while typed).
+// One ticket of Create campaign (form values are strings while typed).
 export interface TicketTypeRow {
   key: number;
   title: string;
@@ -20,7 +20,7 @@ export const newRow = (): TicketTypeRow => ({ key: nextKey++, title: "", descrip
 export const inputFor = (r: TicketTypeRow): TicketTypeInput => ({
   title: r.title.trim(),
   ...(r.description.trim() && { description: r.description.trim() }),
-  price: Number(r.amount),
+  price: Number(r.amount.trim().replace(/^\$/, "")),
   quantityPerGame: r.tickets,
 });
 

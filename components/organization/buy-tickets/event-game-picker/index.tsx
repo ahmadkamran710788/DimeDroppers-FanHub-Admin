@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import Button from "@/components/common/button";
-import Checkbox from "@/components/common/checkbox";
 import Loader from "@/components/common/loader";
 import SearchInput from "@/components/common/search-input";
+import { GameRow, PICKER_ROW, SelectAllRow, pickerDetails } from "@/components/organization/buy-tickets/game-picker";
 import apiCall from "@/utils/api-call";
 import { cn } from "@/utils/cn";
 import { routes } from "@/utils/routes";
@@ -18,8 +18,6 @@ const GAMES_PAGE_SIZE = 100;
 const SEARCH_DELAY_MS = 300;
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-const fmtWhen = (iso: string) =>
-  new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 // A game without an end time is taken as over this long after its start.
 const GAME_LENGTH_MS = 3 * 60 * 60 * 1000;
@@ -30,11 +28,9 @@ const realStart = (g: ExposureGame) => new Date(g.utcTime || g.start).getTime();
 const realEnd = (g: ExposureGame) =>
   g.end ? new Date(g.end).getTime() + (realStart(g) - new Date(g.start).getTime()) : realStart(g) + GAME_LENGTH_MS;
 
-// Clickable rows (radio / checkbox + text): native <button>s, not action buttons.
-const ROW =
-  "cursor-pointer w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-[#F5F6F8] transition-colors disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent";
-const BOX = "rounded-[12px] overflow-hidden border border-[rgba(11,28,45,0.12)] divide-y divide-[rgba(11,28,45,0.08)] bg-white";
-const LABEL = "text-sm font-medium text-midnight-navy";
+// Figma 10.3's field label (white Inter Medium 16/24) and muted line.
+const LABEL = "text-base font-medium leading-6 text-white";
+const MUTED = "text-sm leading-5 text-[#ffffff99]";
 
 export interface PickedEvent {
   id: string;
@@ -90,7 +86,7 @@ function EventList({ onPick }: { onPick: (event: PickedEvent) => void }) {
   const loading = loadedKey !== key;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-4">
       <SearchInput
         placeholder="Search events..."
         value={query}
@@ -100,17 +96,18 @@ function EventList({ onPick }: { onPick: (event: PickedEvent) => void }) {
         }}
         aria-label="Search events"
       />
-      <div className={cn(BOX, "max-h-72 overflow-y-auto")}>
+      <div className="flex flex-col max-h-72 overflow-y-auto overscroll-contain panel-scroll">
         {loading && page === 1 ? (
-          <Loader className="m-6" />
+          <Loader className="mx-auto my-4" />
         ) : events.length === 0 ? (
-          <p className="p-4 text-sm text-midnight-navy/60">{search ? "No events match your search." : "No events synced yet."}</p>
+          <p className={cn(MUTED, "py-2")}>{search ? "No events match your search." : "No events synced yet."}</p>
         ) : (
           events.map((e) => (
-            <button key={e.id} type="button" onClick={() => onPick({ id: e.id, name: e.name })} className={ROW}>
-              <span className="flex flex-col min-w-0">
-                <span className="text-sm font-semibold text-midnight-navy break-words">{e.name}</span>
-                <span className="text-xs text-midnight-navy/60">
+            // A clickable row (picks the event), not an action button.
+            <button key={e.id} type="button" onClick={() => onPick({ id: e.id, name: e.name })} className={PICKER_ROW}>
+              <span className="flex flex-col gap-1 min-w-0">
+                <span className="text-base font-semibold leading-6 text-white break-words">{e.name}</span>
+                <span className="text-xs leading-[19px] text-[#ffffff99]">
                   {[fmtDate(e.startDate), [e.city, e.state].filter(Boolean).join(", "), `${e.gameCount} games`].filter(Boolean).join(" · ")}
                 </span>
               </span>
@@ -120,12 +117,12 @@ function EventList({ onPick }: { onPick: (event: PickedEvent) => void }) {
       </div>
       {!isLast && events.length > 0 && (
         <Button
-          variant="secondary"
-          size="sm"
+          variant="glass"
+          size="compact"
           label={loading ? "Loading…" : "Load more events"}
           onClick={() => setPage((p) => p + 1)}
           disabled={loading}
-          className="self-center"
+          className="self-center px-4"
         />
       )}
     </div>
@@ -164,7 +161,7 @@ function EventGames({ eventId, campaignId, selected, onChange }: { eventId: stri
     };
   }, [eventId]);
 
-  if (loaded?.eventId !== eventId) return <Loader className="m-6" />;
+  if (loaded?.eventId !== eventId) return <Loader className="mx-auto my-4" />;
   const games = [...loaded.games].sort((a, b) => realStart(a) - realStart(b));
 
   // Why a game can't be picked: it sells through another active campaign, or it has started (live until its
@@ -177,32 +174,28 @@ function EventGames({ eventId, campaignId, selected, onChange }: { eventId: stri
           ? "Live"
           : "Ended"
         : null;
-  const pickable = games.filter((g) => !blockedBy(g));
-  const allPicked = pickable.length > 0 && pickable.every((g) => selected.includes(g.id));
+  const pickable = games.filter((g) => !blockedBy(g)).map((g) => g.id);
   const toggle = (id: string) => onChange(selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id]);
 
-  if (games.length === 0) return <p className="p-4 text-sm text-midnight-navy/60">No games synced for this event.</p>;
+  if (games.length === 0) return <p className={MUTED}>No games synced for this event.</p>;
   return (
-    <>
-      <button type="button" onClick={() => onChange(allPicked ? [] : pickable.map((g) => g.id))} disabled={pickable.length === 0} className={ROW}>
-        <Checkbox checked={allPicked} indeterminate={selected.length > 0 && !allPicked} />
-        <span className="text-sm font-semibold text-midnight-navy">{`Select all (${pickable.length})`}</span>
-      </button>
+    <div className="flex flex-col">
+      <SelectAllRow pickable={pickable} selected={selected} total={games.length} onChange={onChange} />
       {games.map((g) => {
-        const blocked = blockedBy(g);
+        // The picker's shape: an exposure game may have no title.
+        const game = { ...g, title: g.title ?? "", utcTime: g.utcTime || g.start, blocked: blockedBy(g) ?? undefined };
         return (
-          <button key={g.id} type="button" onClick={() => toggle(g.id)} disabled={!!blocked} className={ROW}>
-            <Checkbox checked={selected.includes(g.id)} />
-            <span className="flex flex-col min-w-0">
-              <span className="text-sm text-midnight-navy break-words">{g.title || (g.opponent ? `vs ${g.opponent}` : "Game")}</span>
-              <span className="text-xs text-midnight-navy/60">
-                {[fmtWhen(g.utcTime || g.start), g.location, g.sports, blocked].filter(Boolean).join(" · ")}
-              </span>
-            </span>
-          </button>
+        <GameRow
+          key={g.id}
+          game={game}
+          name={g.title || (g.opponent ? `vs ${g.opponent}` : "Game")}
+          details={pickerDetails(game, [g.location])}
+          checked={selected.includes(g.id)}
+          onToggle={() => toggle(g.id)}
+        />
         );
       })}
-    </>
+    </div>
   );
 }
 
@@ -218,28 +211,26 @@ export default function EventGamePicker({
   eventError,
 }: EventGamePickerProps) {
   return (
-    <div className="w-full shrink-0 flex flex-col gap-4">
+    <div className="w-full flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <span className={LABEL}>
-          Event<span className="text-error"> *</span>
-        </span>
+        <span className={LABEL}>Event *</span>
         {event ? (
-          <div className="flex items-center justify-between gap-3 rounded-[12px] border border-[rgba(11,28,45,0.12)] bg-[#F5F6F8] px-4 py-3">
+          <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-[8px] bg-[#ffffff0a] shadow-[inset_0px_-1px_0px_0px_#ffffff33]">
             <span className="flex items-center gap-2 min-w-0">
-              <Check className="size-4 shrink-0 text-success" strokeWidth={3} />
-              <span className="text-sm font-semibold text-midnight-navy break-words">{event.name}</span>
+              <Check className="size-4 shrink-0 text-[#73e599]" strokeWidth={3} />
+              <span className="text-base font-semibold leading-6 text-white break-words">{event.name}</span>
             </span>
             {!eventLocked && (
               <Button
-                variant="text"
-                size="sm"
+                variant="glass"
+                size="compact"
                 label="Change"
                 onClick={() => {
                   onEventChange(null);
                   // Games belong to one event, so a new event starts with none picked.
                   onChange([]);
                 }}
-                className="shrink-0 text-steel-blue"
+                className="shrink-0 px-4"
               />
             )}
           </div>
@@ -249,15 +240,7 @@ export default function EventGamePicker({
         {eventError && <p className="text-sm text-error">{eventError}</p>}
       </div>
 
-      {event && (
-        <div className="flex flex-col gap-2">
-          <span className={LABEL}>Games</span>
-          <div className={BOX}>
-            <EventGames eventId={event.id} campaignId={campaignId} selected={selected} onChange={onChange} />
-          </div>
-          {selected.length > 0 && <span className="text-xs text-midnight-navy/60">{`${selected.length} games selected`}</span>}
-        </div>
-      )}
+      {event && <EventGames eventId={event.id} campaignId={campaignId} selected={selected} onChange={onChange} />}
     </div>
   );
 }

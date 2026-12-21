@@ -16,8 +16,10 @@ interface FilterDropdownProps {
   value: string;
   onChange: (value: string) => void;
   icon?: ReactNode;
-  // "pill" is the grey filter chip; "accent" is the teal selector (e.g. Upcoming).
-  variant?: "pill" | "accent";
+  // "pill" is the grey filter chip; "accent" is the teal selector (e.g. Upcoming); "glass" is the 48px light-glass
+  // selector beside a search field (Buy Tickets' "All tickets" / "All statuses", Figma 10.1): no stroke, its pick
+  // shown as its label.
+  variant?: "pill" | "accent" | "glass";
   // Picking the active option again clears it (unless the filter always needs a value).
   clearable?: boolean;
   align?: "left" | "right";
@@ -72,21 +74,36 @@ export default function FilterDropdown({
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          "cursor-pointer h-10 px-4 rounded-[10px] border flex items-center gap-2 text-[15px] font-medium leading-[1.21] text-white transition-colors whitespace-nowrap",
-          variant === "accent"
-            ? "bg-teal border-teal hover:opacity-90"
-            : cn("bg-[#ffffff0f] hover:bg-white/[0.12]", selected ? "border-[#ff34bf]" : "border-[#ffffff1f]")
+          "cursor-pointer flex items-center text-white transition-colors whitespace-nowrap",
+          variant === "glass"
+            ? "h-12 px-3 gap-1 rounded-[8px] bg-[#ebebeb40] hover:bg-[#ebebeb52] text-base font-medium leading-6"
+            : cn(
+                "h-10 px-4 rounded-[10px] border gap-2 text-[15px] font-medium leading-[1.21]",
+                variant === "accent"
+                  ? "bg-teal border-teal hover:opacity-90"
+                  : cn("bg-[#ffffff0f] hover:bg-white/[0.12]", selected ? "border-[#ff34bf]" : "border-[#ffffff1f]")
+              )
         )}
       >
         {icon}
         {selected?.label ?? label}
-        <Image
-          src="/icons/icon-chevron-down-sm.svg"
-          alt=""
-          width={16}
-          height={16}
-          className={cn("size-4 shrink-0 transition-transform", variant === "accent" && "brightness-0 invert", open && "rotate-180")}
-        />
+        {variant === "glass" ? (
+          <Image
+            src="/icons/icon-chevron-down-24.svg"
+            alt=""
+            width={24}
+            height={24}
+            className={cn("size-6 shrink-0 transition-transform", open && "rotate-180")}
+          />
+        ) : (
+          <Image
+            src="/icons/icon-chevron-down-sm.svg"
+            alt=""
+            width={16}
+            height={16}
+            className={cn("size-4 shrink-0 transition-transform", variant === "accent" && "brightness-0 invert", open && "rotate-180")}
+          />
+        )}
       </button>
 
       {open && (
