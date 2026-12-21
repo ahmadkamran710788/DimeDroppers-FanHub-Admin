@@ -168,7 +168,7 @@ export default function GameFormPage({ mode, gameId }: GameFormPageProps) {
         title={copy.title}
         // A duplicate names the original game, so its line waits for it.
         description={mode === "duplicate" && !original ? undefined : copy.description}
-        descriptionClassName="leading-[26px] max-w-none"
+        descriptionClassName="leading-6 max-w-none"
       />
 
       {loading ? (
@@ -179,8 +179,10 @@ export default function GameFormPage({ mode, gameId }: GameFormPageProps) {
         <>
           {mode === "duplicate" && <CopiedBanner />}
 
-          {/* Figma: the 736px form column and the 348px side column, 40px apart. */}
-          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_348px] gap-10 items-start">
+          {/* Figma: the 736px form column and the 348px side column, 40px apart. At 1440px that is 4px more than the
+              content width, and Figma lets the side column run past the edge rather than narrow the form. The
+              breakpoint is written in rem (90rem = 1440px) so Tailwind sorts it after `xl`. */}
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_348px] min-[90rem]:grid-cols-[minmax(736px,1fr)_348px] gap-10 items-start">
             <div className="min-w-0 flex flex-col gap-10">
               <GameDetailsCard form={form} errors={errors} onChange={setField} />
               <DateTimeCard

@@ -22,6 +22,11 @@ interface FileUploadProps {
   tone?: "dark" | "light";
   /** Overrides the dropzone headline (defaults to "Drag & Drop your file here."). */
   prompt?: string;
+  /**
+   * The redesign's text styles (Schedule's Edit game and Import schedule): a 20px helper line ("Small Body"
+   * 14/20), a 24px file-name line and Figma's 24px trash icon. Other forms keep the tighter originals.
+   */
+  relaxed?: boolean;
 }
 
 // 26_214_400 → "25 MB", 320_000 → "313 KB".
@@ -44,6 +49,7 @@ export default function FileUpload({
   existingUrl,
   tone = "dark",
   prompt,
+  relaxed = false,
 }: FileUploadProps) {
   const light = tone === "light";
   const text = light ? "text-midnight-navy" : "text-white";
@@ -106,7 +112,9 @@ export default function FileUpload({
           )}
           <div className="flex-1 min-w-0 flex items-start justify-between gap-4">
             <div className="min-w-0 flex flex-col gap-1">
-              <span className={cn("text-base font-medium leading-[1.21] truncate", text)}>{file?.name ?? "Current logo"}</span>
+              <span className={cn("text-base font-medium truncate", relaxed ? "leading-6" : "leading-[1.21]", text)}>
+                {file?.name ?? "Current logo"}
+              </span>
               {file && (
                 <span className={cn("text-xs leading-[19px]", light ? "text-midnight-navy/50" : "text-white/50")}>
                   {formatSize(file.size)}
@@ -118,9 +126,15 @@ export default function FileUpload({
                 variant="text"
                 size="icon"
                 aria-label={file ? `Remove ${file.name}` : "Remove current logo"}
-                icon={<Image src="/icons/icon-trash-red.svg" alt="" width={20} height={20} className="size-5" />}
+                icon={
+                  relaxed ? (
+                    <Image src="/icons/icon-trash-red-24.svg" alt="" width={24} height={24} className="size-6" />
+                  ) : (
+                    <Image src="/icons/icon-trash-red.svg" alt="" width={20} height={20} className="size-5" />
+                  )
+                }
                 onClick={handleClear}
-                className="size-5 rounded-none hover:opacity-80"
+                className={cn("rounded-none hover:opacity-80", relaxed ? "size-6" : "size-5")}
               />
             ) : (
               <Button variant="glass" size="sm" label="Change" onClick={() => inputRef.current?.click()} />
@@ -129,7 +143,11 @@ export default function FileUpload({
         </div>
       ) : (
         <>
-          {helper && <p className={cn("text-sm leading-[1.21]", light ? "text-midnight-navy/60" : "text-[#a8a8b2]")}>{helper}</p>}
+          {helper && (
+            <p className={cn("text-sm", relaxed ? "leading-5" : "leading-[1.21]", light ? "text-midnight-navy/60" : "text-[#a8a8b2]")}>
+              {helper}
+            </p>
+          )}
           <div
             onDragOver={(e) => {
               e.preventDefault();

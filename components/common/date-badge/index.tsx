@@ -14,9 +14,10 @@ export default function DateBadge({ day, month, weekday, className }: DateBadgeP
   return (
     <div className={cn("shrink-0 flex items-center px-2 py-1 rounded-[8px] bg-white/[0.08] text-white uppercase", className)}>
       <div className="min-w-[30px] flex flex-col items-center">
-        <span className="-mb-1 font-display font-extrabold text-[28px] leading-[34px]">{day}</span>
-        <span className={cn("text-xs font-semibold leading-6", weekday && "-mb-1")}>{month}</span>
-        {weekday && <span className="text-xs font-semibold leading-6">{weekday}</span>}
+        {/* Figma: the day on a 36px line, then 16px Medium lines, each pulled up 4px (a 68px tile). */}
+        <span className="-mb-1 font-display font-extrabold text-[28px] leading-9">{day}</span>
+        <span className={cn("text-xs font-medium leading-4", weekday && "-mb-1")}>{month}</span>
+        {weekday && <span className="text-xs font-medium leading-4">{weekday}</span>}
       </div>
     </div>
   );

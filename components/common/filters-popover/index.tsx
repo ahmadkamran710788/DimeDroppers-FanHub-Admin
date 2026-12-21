@@ -92,12 +92,13 @@ export default function FiltersPopover({
           )}
         >
           <div className="flex items-center gap-2">
-            <h2 className="flex-1 min-w-0 font-display font-extrabold text-2xl leading-[normal] uppercase text-white">Filters</h2>
-            <Button variant="text" size="sm" label="Clear all" onClick={onClear} className="text-sm font-medium leading-[1.21] text-[#a8a8b3]" />
+            {/* Figma "H2 - Subtitle" 28/36 and "Small Body" 14/20. */}
+            <h2 className="flex-1 min-w-0 font-display font-extrabold text-[28px] leading-9 uppercase text-white">Filters</h2>
+            <Button variant="text" size="sm" label="Clear all" onClick={onClear} className="text-sm font-normal leading-5 text-[#a8a8b3]" />
           </div>
           {children}
           <div className="flex items-start justify-end gap-4 pt-2">
-            <Button variant="glass" label="Cancel" onClick={cancel} className="w-[124px]" />
+            <Button variant="glass" label="Cancel" onClick={cancel} className="w-[124px] shrink-0" />
             <Button
               variant="cta"
               label={applyLabel}
@@ -105,9 +106,9 @@ export default function FiltersPopover({
                 onApply();
                 setOpen(false);
               }}
-              // One line, as in Figma: the label is centred, so the tighter padding only matters for a long
-              // one like "Show 12 requests".
-              className="px-4 whitespace-nowrap"
+              // Figma: the CTA takes the rest of the row (170px) with its label centred on one line, so a longer
+              // one like "Show 12 requests" fits too.
+              className="flex-1 px-4 whitespace-nowrap"
             />
           </div>
         </div>

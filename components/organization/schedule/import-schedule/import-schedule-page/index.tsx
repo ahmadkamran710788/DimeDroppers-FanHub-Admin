@@ -26,7 +26,7 @@ export default function ImportSchedulePage() {
           <PageHeading
             title="Import schedule"
             description={PAGE_DESCRIPTION[variant]}
-            descriptionClassName="leading-[26px] max-w-none"
+            descriptionClassName="leading-6 max-w-none"
           />
           <ImportScheduleContent key={variant} variant={variant} />
         </>

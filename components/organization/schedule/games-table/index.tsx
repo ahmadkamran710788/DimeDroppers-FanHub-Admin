@@ -31,7 +31,7 @@ const COLUMNS = "grid grid-cols-[102px_minmax(128px,128fr)_minmax(104px,104fr)_m
 // Each row and the header sit on a 1px bottom rule (Figma's inset shadow).
 const RULE = "shadow-[inset_0px_-1px_0px_0px_#ffffff33]";
 
-const HEAD_TEXT = "text-xs font-semibold leading-4 uppercase text-white whitespace-nowrap";
+const HEAD_TEXT = "text-xs font-medium leading-4 uppercase text-white whitespace-nowrap";
 
 interface GameRowProps {
   game: ScheduleItem;
@@ -55,9 +55,10 @@ function GameRow({ game, today, showZone, onEdit, onDuplicate, onDelete }: GameR
   const zone = showZone ? venueZone(game) : null;
 
   return (
-    // Figma 2.2: an opened row gets a second 4% fill over its cells, and its details panel under it.
-    <div className={cn(expanded && "bg-[#ffffff0a]")}>
-      <div className={cn(COLUMNS, "bg-[#ffffff0a]", RULE)}>
+    // Figma 2.2: an opened row gets a second 4% fill over its cells (4% twice is #ffffff14); its details panel
+    // under it keeps its own single 4% fill.
+    <div>
+      <div className={cn(COLUMNS, expanded ? "bg-[#ffffff14]" : "bg-[#ffffff0a]", RULE)}>
         {/* DATE */}
         <div className="pl-4 pr-2 py-4 flex items-center gap-2">
           <ExpandToggle expanded={expanded} onToggle={() => setExpanded((v) => !v)} label="game details" />
@@ -78,19 +79,20 @@ function GameRow({ game, today, showZone, onEdit, onDuplicate, onDelete }: GameR
           ) : (
             <span className="size-10 shrink-0 rounded-full bg-white/10" />
           )}
-          <p className="flex-1 min-w-0 text-xs font-semibold leading-[18px] text-white break-words">
-            {game.opponent ? `vs. ${game.opponent}` : game.title}
+          {/* Figma: "vs. Ballers" at home, "at Ballers" away. */}
+          <p className="flex-1 min-w-0 text-xs font-medium leading-4 text-white break-words">
+            {game.opponent ? `${game.homeAway === "away" ? "at" : "vs."} ${game.opponent}` : game.title}
           </p>
         </div>
         {/* TEAM */}
         <div className="min-w-0 px-2 py-4 flex items-center">
           {team ? (
-            <p className="text-xs leading-5 text-white break-words">
+            <p className="text-xs leading-[19px] text-white break-words">
               {team.name}
               {team.level && <span className="block text-[#a8a8b2]">{team.level}</span>}
             </p>
           ) : (
-            <span className="text-xs leading-5 text-white/40">—</span>
+            <span className="text-xs leading-[19px] text-white/40">—</span>
           )}
         </div>
         {/* LOCATION — Home / Away shows once, as the coloured dot */}
@@ -116,20 +118,22 @@ function GameRow({ game, today, showZone, onEdit, onDuplicate, onDelete }: GameR
         <div className="pr-4 py-4 flex items-center justify-end">
           <RowActionsMenu
             ariaLabel="Game actions"
+            // Figma 2.2: the open menu's button turns to a 12% fill with a white border.
+            className="aria-expanded:border-white aria-expanded:bg-[#ffffff1f]"
             items={[
               {
                 label: "Edit game",
-                icon: <Image src="/icons/menu/edit.svg" alt="" width={16} height={16} className="size-4" />,
+                icon: <Image src="/icons/menu/edit.svg" alt="" width={18} height={18} className="size-[18px]" />,
                 onSelect: () => onEdit(game),
               },
               {
                 label: "Duplicate game",
-                icon: <Image src="/icons/menu/copy.svg" alt="" width={16} height={16} className="size-4" />,
+                icon: <Image src="/icons/menu/copy.svg" alt="" width={18} height={18} className="size-[18px]" />,
                 onSelect: () => onDuplicate(game),
               },
               {
                 label: "Delete game",
-                icon: <Image src="/icons/menu/trash.svg" alt="" width={16} height={16} className="size-4" />,
+                icon: <Image src="/icons/menu/trash.svg" alt="" width={18} height={18} className="size-[18px]" />,
                 onSelect: () => onDelete(game),
                 variant: "destructive",
               },
@@ -195,7 +199,8 @@ export default function GamesTable({
                 label="Date"
                 aria-label={`Sort by date, ${sortOrder === "asc" ? "earliest" : "latest"} first`}
                 onClick={onToggleSort}
-                className={cn("h-auto gap-1 rounded-none", HEAD_TEXT, "hover:text-white/80")}
+                // Not shrunk to the 46px cell: "DATE" and the arrow run past it, as in Figma.
+                className={cn("h-auto shrink-0 gap-1 rounded-none", HEAD_TEXT, "hover:text-white/80")}
               >
                 <Image src="/icons/icon-sort.svg" alt="" width={18} height={18} className="size-[18px]" />
               </Button>

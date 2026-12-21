@@ -83,7 +83,7 @@ export default function IcsCard({
   onConnect,
 }: IcsCardProps) {
   return (
-    <SectionCard badge={badge} title={title} description={description}>
+    <SectionCard badge={badge} title={title} description={description} relaxed>
       {rows.map((row) =>
         mode === "picker" ? (
           <div key={row.key} className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">

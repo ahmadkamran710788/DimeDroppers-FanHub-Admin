@@ -23,7 +23,8 @@ export default function GameDetailsCard({ form, errors, onChange }: GameDetailsC
     onChange(field, e.target.value);
 
   return (
-    <SectionCard title="Game details">
+    // Figma's "H2 - Subtitle": 28/36.
+    <SectionCard title="Game details" relaxed>
       <div className="flex flex-col gap-6">
         <Input
           label="Title"

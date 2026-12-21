@@ -9,9 +9,20 @@ interface SectionCardProps {
   description?: string;
   children: React.ReactNode;
   className?: string;
+  // The redesign's text styles (Schedule's Edit game and Import schedule): the 28/36 "H2 - Subtitle" title and
+  // a 24px description line. Other pages keep the 34 / 26px lines until they're redesigned.
+  relaxed?: boolean;
 }
 
-export default function SectionCard({ badge, title, action, description, children, className }: SectionCardProps) {
+export default function SectionCard({
+  badge,
+  title,
+  action,
+  description,
+  children,
+  className,
+  relaxed = false,
+}: SectionCardProps) {
   return (
     <div
       className={cn(
@@ -27,18 +38,25 @@ export default function SectionCard({ badge, title, action, description, childre
           {title && (
             <div className="flex items-center gap-2">
               {badge && (
-                <span className="w-[34px] h-[34px] shrink-0 rounded-full bg-border-subtle flex items-center justify-center text-base font-semibold text-white leading-none">
+                // Figma (Import schedule's A / B / C): the circle at the top of the title row and its letter's
+                // 24px line 7.5px down, a little below the centre.
+                <span className="w-[34px] h-[34px] shrink-0 self-start rounded-full bg-border-subtle flex justify-center pt-[7.5px] text-base font-semibold text-white leading-6">
                   {badge}
                 </span>
               )}
-              <h3 className="flex-1 min-w-0 font-display font-extrabold text-xl lg:text-[28px] uppercase text-white leading-[normal] lg:leading-[34px]">
+              <h3
+                className={cn(
+                  "flex-1 min-w-0 font-display font-extrabold text-xl lg:text-[28px] uppercase text-white leading-[normal]",
+                  relaxed ? "lg:leading-9" : "lg:leading-[34px]"
+                )}
+              >
                 {title}
               </h3>
               {action && <div className="shrink-0">{action}</div>}
             </div>
           )}
           {description && (
-            <p className="text-base leading-[26px] text-white">{description}</p>
+            <p className={cn("text-base text-white", relaxed ? "leading-6" : "leading-[26px]")}>{description}</p>
           )}
         </div>
       )}

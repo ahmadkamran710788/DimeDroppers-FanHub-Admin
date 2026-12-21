@@ -12,7 +12,7 @@ interface ExpandToggleProps {
 }
 
 // Figma "Row expand": the 24px chevron box at the start of a table row that opens its details under it.
-// Closed: a grey down chevron on a 6% fill. Open (Schedule 2.2): a white up chevron on a 16% fill.
+// Closed: a white 18px down chevron on a 6% fill. Open (Schedule 2.2): a white up chevron on a 16% fill.
 export default function ExpandToggle({ expanded, onToggle, label, className }: ExpandToggleProps) {
   return (
     <button
@@ -29,9 +29,9 @@ export default function ExpandToggle({ expanded, onToggle, label, className }: E
       <Image
         src={expanded ? "/icons/icon-row-collapse.svg" : "/icons/icon-row-expand.svg"}
         alt=""
-        width={16}
-        height={16}
-        className="size-4"
+        width={18}
+        height={18}
+        className="size-[18px]"
       />
     </button>
   );

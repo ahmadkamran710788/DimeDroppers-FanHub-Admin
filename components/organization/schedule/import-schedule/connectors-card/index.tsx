@@ -12,6 +12,7 @@ export default function ConnectorsCard({ badge }: { badge: string }) {
   return (
     <SectionCard
       badge={badge}
+      relaxed
       title="Connect other platforms"
       description="Connect the athletic platform your school already uses. Games sync automatically."
     >

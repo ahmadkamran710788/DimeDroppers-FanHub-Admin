@@ -60,9 +60,10 @@ export default function WizardFooter({
           <Button
             variant="text"
             label={destructiveLabel}
-            icon={<Image src="/icons/icon-trash-red.svg" alt="" width={20} height={20} className="size-5" />}
+            icon={<Image src="/icons/icon-trash-red-24.svg" alt="" width={24} height={24} className="size-6" />}
             onClick={onDestructive}
-            className="h-11 p-3 text-base font-medium leading-[1.21] text-[#ff5c5c] hover:text-[#ff7a7a]"
+            // Figma: a 48px frame (12px padding round the 24px icon and line) drawn 2px below the centre line.
+            className="h-12 p-3 translate-y-0.5 text-base font-medium leading-6 text-[#ff5c5c] hover:text-[#ff7a7a]"
           />
         )}
       </div>

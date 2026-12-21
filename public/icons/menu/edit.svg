@@ -1,10 +1,10 @@
-<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g id="fi:edit" clip-path="url(#clip0_0_49)">
-<path id="Vector" d="M11.3333 2C11.5084 1.8249 11.7163 1.68601 11.9451 1.59125C12.1738 1.49649 12.419 1.44772 12.6667 1.44772C12.9143 1.44772 13.1595 1.49649 13.3883 1.59125C13.617 1.68601 13.8249 1.8249 14 2C14.1751 2.1751 14.314 2.38296 14.4088 2.61174C14.5035 2.84051 14.5523 3.08571 14.5523 3.33333C14.5523 3.58096 14.5035 3.82615 14.4088 4.05493C14.314 4.2837 14.1751 4.49157 14 4.66667L5 13.6667L1.33333 14.6667L2.33333 11L11.3333 2Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path id="Vector" d="M12.75 2.25C12.9469 2.053 13.1808 1.8968 13.4382 1.7902C13.6955 1.6836 13.9714 1.6287 14.25 1.6287C14.5286 1.6287 14.8044 1.6836 15.0618 1.7902C15.3191 1.8968 15.553 2.053 15.75 2.25C15.947 2.447 16.1032 2.6808 16.2099 2.9382C16.3164 3.1956 16.3713 3.4714 16.3713 3.75C16.3713 4.0286 16.3164 4.3044 16.2099 4.5618C16.1032 4.8192 15.947 5.053 15.75 5.25L5.625 15.375L1.5 16.5L2.625 12.375L12.75 2.25Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
 </g>
 <defs>
 <clipPath id="clip0_0_49">
-<rect width="16" height="16" fill="white"/>
+<rect width="18" height="18" fill="white"/>
 </clipPath>
 </defs>
 </svg>

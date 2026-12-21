@@ -20,9 +20,8 @@ export default function GamePreview({ form, orgName, orgLogoUrl, opponentLogoUrl
 
   return (
     // Figma's preview card is a touch lighter (8% white) than the form cards.
-    <SectionCard title="Preview" className="bg-white/[0.08]">
-      {/* Figma's "normal" line height for Inter 16, rounded to 19px as it draws it (two lines, 38px). */}
-      <p className="text-base leading-[19px] text-white">How the game will look on the Schedule and in the Fan Hub app.</p>
+    <SectionCard title="Preview" className="bg-white/[0.08]" relaxed>
+      <p className="text-base leading-6 text-white">How the game will look on the Schedule and in the Fan Hub app.</p>
       <FanGameCard
         left={{ name: orgName, logoUrl: orgLogoUrl, tag: orgTag }}
         right={{ name: form.opponent.trim() || "Opponent", logoUrl: opponentLogoUrl, tag: opponentTag }}

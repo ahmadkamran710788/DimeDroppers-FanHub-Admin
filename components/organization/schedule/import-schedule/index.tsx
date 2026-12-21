@@ -310,7 +310,9 @@ export default function ImportScheduleContent({ variant }: { variant: ImportVari
 
   return (
     <>
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,736fr)_minmax(0,348fr)] gap-6 xl:gap-10 items-start">
+      {/* At 1440px (90rem, in rem so it sorts after `xl`) Figma keeps the 736px and 348px columns, 4px more than
+          the content width: the side column runs past the edge rather than narrow the form. */}
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,736fr)_minmax(0,348fr)] min-[90rem]:grid-cols-[736px_348px] gap-6 xl:gap-10 items-start">
         <div className="flex min-w-0 flex-col gap-6 lg:gap-10">
           {variant === "school" && (
             <>

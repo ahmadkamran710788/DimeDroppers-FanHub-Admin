@@ -14,7 +14,7 @@ interface InfoCardProps {
 
 const ICON = { info: "/icons/icon-info.svg", tip: "/icons/icon-bulb.svg" };
 
-// Figma side-column note card: a 24px icon beside a bold 24px title and 16px body text.
+// Figma side-column note card: a 24px icon beside the 28/36 display title and 16px body text.
 export default function InfoCard({ title, children, variant = "info", className }: InfoCardProps) {
   return (
     <div
@@ -26,7 +26,7 @@ export default function InfoCard({ title, children, variant = "info", className 
     >
       <Image src={ICON[variant]} alt="" width={24} height={24} className="size-6 shrink-0" />
       <div className="flex-1 min-w-0 flex flex-col gap-2 text-white leading-6">
-        <h3 className="text-2xl font-bold leading-6">{title}</h3>
+        <h3 className="font-display font-extrabold text-[28px] leading-9 uppercase">{title}</h3>
         <div className="text-base">{children}</div>
       </div>
     </div>
