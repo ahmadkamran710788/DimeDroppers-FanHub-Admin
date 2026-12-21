@@ -33,6 +33,8 @@ interface HeaderProps {
 export default function Header({ className, title = "Setup Wizard", onMenuClick }: HeaderProps) {
   const { org, clearAuth } = useAuth();
   const pathname = usePathname();
+  // FanHub AI opens only from here (it has no sidebar item); on its page the button is filled.
+  const onFanhubAi = pathname === routes.ui.fanhubAi;
   // The organisation's logo on the avatar (the user icon until it loads, or when it has none).
   const { savedSchool } = useSetup();
   const [open, setOpen] = useState(false);
@@ -75,12 +77,26 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
           {title}
         </h1>
 
+        {/* Figma "Ask FanHub AI": a 42px pill with a pink rim; on FanHub AI itself (Figma 8.1–8.5) filled with the CTA
+            gradient and a white 24px zap. On phones only the icon shows, in a 40px circle. */}
         <Link
           href={routes.ui.fanhubAi}
-          className="hidden sm:inline-flex shrink-0 items-center gap-2 px-4 py-2 rounded-[99px] border border-[#ff34bf] bg-[#ffffff0f] text-base font-semibold leading-6 text-white"
+          aria-label="Ask FanHub AI"
+          aria-current={onFanhubAi ? "page" : undefined}
+          className={cn(
+            "shrink-0 inline-flex items-center justify-center gap-2 size-10 sm:size-auto sm:px-4 sm:py-2 rounded-[99px] border text-base font-semibold leading-6 text-white",
+            // Filled, the rim doesn't show in Figma: the gradient runs under a clear 1px border (same 180×42 size).
+            onFanhubAi
+              ? "border-transparent bg-origin-border bg-[linear-gradient(197.5deg,#ff34bf_12.48%,#638bfe_100.02%)]"
+              : "border-[#ff34bf] bg-[#ffffff0f]"
+          )}
         >
-          <Image src="/icons/icon-sparkles.svg" alt="" width={20} height={20} className="shrink-0" />
-          Ask FanHub AI
+          {onFanhubAi ? (
+            <Image src="/icons/icon-zap.svg" alt="" width={24} height={24} className="shrink-0 size-5 sm:size-6" />
+          ) : (
+            <Image src="/icons/icon-sparkles.svg" alt="" width={20} height={20} className="shrink-0" />
+          )}
+          <span className="hidden sm:inline">Ask FanHub AI</span>
         </Link>
 
         {/* Nothing sends notifications yet, so the design's unread dot isn't shown. */}

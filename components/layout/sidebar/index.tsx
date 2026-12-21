@@ -48,7 +48,6 @@ const NAV_SECTIONS: NavSection[] = [
       { icon: "/icons/nav/video.svg", label: "Videographer Requests", href: routes.ui.videographerRequests },
       { icon: "/icons/nav/link.svg", label: "External Links", href: routes.ui.externalLinks },
       { icon: "/icons/nav/message-square.svg", label: "Communications", href: routes.ui.communications },
-      { icon: "/icons/nav/zap.svg", label: "FanHub AI", href: routes.ui.fanhubAi },
     ],
   },
   {
