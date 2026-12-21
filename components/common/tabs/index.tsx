@@ -21,7 +21,9 @@ interface TabsProps<T extends string> {
   // "item": the same bar drawn with Figma's "Tab item" component (Volunteer Requests): labels 10px under the top
   // and #a8a8a8 when not open. "sm": the tighter bar inside a panel (an expanded game's Insights / Shop items /
   // Recap / Highlights): Regular 14/20 tabs, the open one Medium 12/16 as Figma 2.2 draws it, all top-aligned.
-  size?: "md" | "item" | "sm";
+  // "panel": the "Tab item" with 12px between label and underline (Communications' Players / Parents / Staff /
+  // Followers, Figma 7.3): labels 6px under the bar's top.
+  size?: "md" | "item" | "sm" | "panel";
   className?: string;
 }
 
@@ -29,6 +31,7 @@ interface TabsProps<T extends string> {
 const UNDERLINE = {
   md: "linear-gradient(181.35769819940924deg, rgb(255, 52, 191) 12.48%, rgb(99, 139, 254) 100.02%)",
   item: "linear-gradient(185.32279187471642deg, rgb(255, 52, 191) 12.48%, rgb(99, 139, 254) 100.02%)",
+  panel: "linear-gradient(185.32279187471642deg, rgb(255, 52, 191) 12.48%, rgb(99, 139, 254) 100.02%)",
   sm: "linear-gradient(to right, #ff34bf, #638bfe)",
 };
 
@@ -45,8 +48,8 @@ export default function Tabs<T extends string>({
   size = "md",
   className,
 }: TabsProps<T>) {
-  const md = size === "md" || size === "item";
-  const item = size === "item";
+  const md = size === "md" || size === "item" || size === "panel";
+  const item = size === "item" || size === "panel";
   return (
     <div
       role="tablist"
@@ -75,7 +78,7 @@ export default function Tabs<T extends string>({
             className={cn(
               "relative shrink-0 flex flex-col transition-colors disabled:opacity-40 disabled:cursor-not-allowed",
               md
-                ? cn(item ? "h-[34px]" : "h-9", "justify-between px-2 text-base font-medium leading-6")
+                ? cn(size === "panel" ? "h-[38px]" : item ? "h-[34px]" : "h-9", "justify-between px-2 text-base font-medium leading-6")
                 : cn("gap-2 pt-2", isActive ? "text-xs font-medium leading-4" : "text-sm font-normal leading-5"),
               "whitespace-nowrap",
               isActive

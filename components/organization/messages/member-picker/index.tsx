@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronRight, Megaphone } from "lucide-react";
+import Image from "next/image";
 import Button from "@/components/common/button";
 import Checkbox from "@/components/common/checkbox";
+import EmptyState from "@/components/common/empty-state";
 import Loader from "@/components/common/loader";
 import SearchInput from "@/components/common/search-input";
 import Tabs from "@/components/common/tabs";
 import { fetchMembers } from "@/components/organization/messages/chat-api";
 import ContactAvatar from "@/components/organization/messages/contact-avatar";
+import { CHAT_AVATAR } from "@/components/organization/messages/helpers";
 import {
   MEMBER_TABS,
   TAB_AUDIENCE,
@@ -22,25 +24,26 @@ import {
 } from "@/components/organization/messages/types";
 import { cn } from "@/utils/cn";
 
-const ROW = "cursor-pointer w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-left transition-colors disabled:opacity-50 disabled:cursor-wait";
-const TEXT_BUTTON = "cursor-pointer flex items-center gap-2 text-sm font-medium text-white/70 hover:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed";
+// Figma 7.4's text actions over the list: Medium 16/24, "Message all …" white, Cancel at 70%.
+const TEXT_ACTION = "cursor-pointer min-w-0 text-base font-medium leading-6 transition-opacity hover:opacity-80";
 
 interface MemberPickerProps {
   team: ChatTeam;
   tab: MemberTab;
   onTabChange: (tab: MemberTab) => void;
-  // Fans picked for a group, kept across tabs.
+  // Fans picked for a group, from the open tab.
   selected: string[];
   onSelectedChange: (next: string[]) => void;
-  // The fan whose chat is being opened; their row is disabled meanwhile.
+  // The fan whose chat is being opened; the rows wait meanwhile.
   openingFanId: string | null;
   // Picking someone outside select mode opens the direct chat with them.
   onOpenDirect: (member: TeamMember) => void;
-  // "Message all <tab>" (that tab) or "New group" (CUSTOM, the selected fans).
+  // "Message all <tab>" (that tab) or "Message selected" (CUSTOM, the selected fans).
   onNewGroup: (audience: ChatAudience) => void;
 }
 
-// The people of a team the org can message, on Players / Parents / Staff / Followers tabs.
+// The people of a team the org can message (Figma 7.3–7.4): Players / Parents / Staff / Followers tabs with
+// counts, an empty state that says why a tab is empty, and select mode with a count and one clear action.
 export default function MemberPicker({
   team,
   tab,
@@ -54,6 +57,7 @@ export default function MemberPicker({
   const [members, setMembers] = useState<TeamMembers | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  // Back from the group form with people still picked: still selecting.
   const [selecting, setSelecting] = useState(selected.length > 0);
   // Bumped by Retry after a failed load.
   const [attempt, setAttempt] = useState(0);
@@ -79,12 +83,22 @@ export default function MemberPicker({
     setAttempt((n) => n + 1);
   };
 
+  const people = members?.tabs[tab] ?? [];
   // The response holds the whole team, so search filters here instead of refetching.
   const query = search.trim().toLowerCase();
-  const rows = (members?.tabs[tab] ?? []).filter(
+  const rows = people.filter(
     (m) => !query || m.fan.name.toLowerCase().includes(query) || m.fan.email.toLowerCase().includes(query)
   );
-  const tabCount = members?.counts[tab] ?? 0;
+  const label = TAB_LABEL[tab].toLowerCase();
+  // Select mode only means something on a tab with people (an empty tab shows 7.3's disabled "Pick people").
+  const picking = selecting && people.length > 0;
+
+  // A selection belongs to one tab, so "2 of 5 selected" counts that tab's people.
+  const changeTab = (next: MemberTab) => {
+    onSelectedChange([]);
+    setSearch("");
+    onTabChange(next);
+  };
 
   const toggle = (fanId: string) =>
     onSelectedChange(selected.includes(fanId) ? selected.filter((id) => id !== fanId) : [...selected, fanId]);
@@ -96,100 +110,119 @@ export default function MemberPicker({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      <div className="px-5 pt-5 flex flex-col gap-3">
-        {/* Four tabs with counts are wider than the drawer, so the bar scrolls sideways. */}
-        <div className="overflow-x-auto">
+      <div className="flex-1 min-h-0 flex flex-col gap-4 pt-4 px-6">
+        {/* Four tabs with counts can be wider than a phone, so the bar scrolls sideways there. */}
+        <div className="shrink-0 overflow-x-auto">
           <Tabs
+            size="panel"
             tabs={MEMBER_TABS}
+            labels={TAB_LABEL}
             active={tab}
-            onChange={onTabChange}
+            onChange={changeTab}
             counts={members?.counts}
-            // Tab values are the API's lowercase keys; buttons don't inherit text-transform.
-            className="w-max min-w-full *:capitalize"
+            className="w-max min-w-full"
           />
         </div>
-        <SearchInput
-          variant="dark"
-          placeholder="Search by name or email"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          aria-label="Search members"
-        />
-        <div className="flex items-center justify-between gap-3">
-          <Button
-            variant="text"
-            size="sm"
-            label={`Message all ${TAB_LABEL[tab]}`}
-            icon={<Megaphone className="size-4" strokeWidth={2} />}
-            onClick={() => onNewGroup(TAB_AUDIENCE[tab])}
-            disabled={loading || failed || tabCount === 0}
-            className={TEXT_BUTTON}
-          />
-          <Button
-            variant="text"
-            size="sm"
-            label={selecting ? "Cancel" : "Select"}
-            onClick={selecting ? stopSelecting : () => setSelecting(true)}
-            className={TEXT_BUTTON}
-          />
-        </div>
-      </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-5 py-3 flex flex-col gap-3">
         {loading ? (
-          <Loader />
+          <Loader className="m-auto" />
         ) : failed ? (
-          <div className="py-12 flex flex-col items-center gap-3 text-center">
-            <p className="text-sm text-white/50">Couldn&apos;t load this team&apos;s members.</p>
-            <Button variant="text" size="sm" label="Try again" onClick={retry} className={TEXT_BUTTON} />
+          <div className="m-auto flex flex-col items-center gap-3 pb-6 text-center">
+            <p className="text-sm leading-5 text-[#ffffff99]">Couldn&apos;t load this team&apos;s members.</p>
+            <Button variant="text" label="Try again" onClick={retry} className={cn(TEXT_ACTION, "text-white")} />
           </div>
-        ) : rows.length === 0 ? (
-          <p className="py-12 text-center text-sm text-white/50">
-            {query ? "Nobody matches that search." : `No ${TAB_LABEL[tab].toLowerCase()} with a Fan Hub account yet.`}
-          </p>
+        ) : people.length === 0 ? (
+          <div className="flex-1 min-h-0 flex flex-col justify-center pb-6">
+            <EmptyState
+              size="sm"
+              icon="/icons/icon-users.svg"
+              iconSize={24}
+              title={`No ${label} with a Fan Hub account yet`}
+              description="Only people who joined this team in the Fan Hub app can get messages."
+            />
+          </div>
         ) : (
-          rows.map((m) => {
-            const checked = selected.includes(m.fan.id);
-            // Staff tags differ (Coach, Scorekeeper…); on the other tabs the email tells people apart.
-            const detail = tab === "staff" ? [...m.tags.map(tagLabel), m.fan.email].join(" · ") : m.fan.email;
-            return (
-              <button
-                key={m.fan.id}
-                type="button"
-                onClick={() => (selecting ? toggle(m.fan.id) : onOpenDirect(m))}
-                disabled={openingFanId !== null}
-                aria-pressed={selecting ? checked : undefined}
-                className={cn(ROW, selecting && checked && "bg-white/15")}
-              >
-                {selecting && <Checkbox checked={checked} />}
-                <ContactAvatar name={m.fan.name} src={m.fan.avatarUrl} />
-                <span className="flex-1 flex flex-col min-w-0">
-                  <span className="text-sm font-semibold text-white truncate">{m.fan.name}</span>
-                  <span className="text-xs text-white/50 truncate">{detail}</span>
-                </span>
-                {!selecting &&
-                  (openingFanId === m.fan.id ? (
-                    <span className="size-4 rounded-full border-2 border-white/20 border-t-white/60 animate-spin" />
-                  ) : (
-                    <ChevronRight className="size-4 text-white/50" />
-                  ))}
-              </button>
-            );
-          })
+          <>
+            <SearchInput
+              placeholder="Search by name or email"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Search people"
+              className="shrink-0"
+            />
+            <div className="shrink-0 flex items-center justify-between gap-4">
+              <Button
+                variant="text"
+                label={`Message all ${label}`}
+                icon={<Image src="/icons/icon-users.svg" alt="" width={24} height={24} />}
+                onClick={() => onNewGroup(TAB_AUDIENCE[tab])}
+                className={cn(TEXT_ACTION, "text-white hover:text-white")}
+              />
+              {selecting && (
+                <Button
+                  variant="text"
+                  label="Cancel"
+                  onClick={stopSelecting}
+                  className={cn(TEXT_ACTION, "text-[#ffffffb3]")}
+                />
+              )}
+            </div>
+            {/* Out to the pane's edge, so the 12px scrollbar sits in the 24px margin and the rows stay full width. */}
+            <div className="-mr-6 pr-3 flex-1 min-h-0 overflow-y-auto panel-scroll [scrollbar-gutter:stable] pb-6 flex flex-col gap-2">
+              {rows.length === 0 ? (
+                <p className="py-12 text-center text-sm leading-5 text-[#ffffff99]">Nobody matches that search.</p>
+              ) : (
+                rows.map((m) => {
+                  const checked = selected.includes(m.fan.id);
+                  // Staff tags differ (Coach, Scorekeeper…); on the other tabs the email tells people apart.
+                  const detail = tab === "staff" ? [...m.tags.map(tagLabel), m.fan.email].join(" · ") : m.fan.email;
+                  return (
+                    // A whole clickable row (checkbox, avatar, two lines), not an action button.
+                    <button
+                      key={m.fan.id}
+                      type="button"
+                      onClick={() => (selecting ? toggle(m.fan.id) : onOpenDirect(m))}
+                      disabled={openingFanId !== null}
+                      aria-pressed={selecting ? checked : undefined}
+                      className={cn(
+                        "cursor-pointer w-full shrink-0 flex items-center gap-4 px-4 py-3 rounded-[8px] text-left transition-colors disabled:cursor-wait",
+                        selecting && checked ? "bg-[#ffffff14]" : "bg-[#ffffff0a] enabled:hover:bg-[#ffffff14]"
+                      )}
+                    >
+                      {selecting && <Checkbox variant="gradient" checked={checked} />}
+                      <ContactAvatar name={m.fan.name} src={m.fan.avatarUrl} className={CHAT_AVATAR} />
+                      <span className="flex-1 min-w-0 flex flex-col">
+                        <span className="truncate text-base font-semibold leading-6 text-white">{m.fan.name}</span>
+                        <span className="truncate text-xs leading-[19px] text-[#ffffff99]">{detail}</span>
+                      </span>
+                      {!selecting &&
+                        (openingFanId === m.fan.id ? (
+                          <span className="size-5 shrink-0 rounded-full border-2 border-white/20 border-t-white/60 animate-spin" />
+                        ) : (
+                          <Image src="/icons/icon-chevron-right-24.svg" alt="" width={24} height={24} className="shrink-0" />
+                        ))}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </>
         )}
       </div>
 
-      {selecting && (
-        <div className="px-5 py-4 border-t border-white/10">
-          <Button
-            variant="cta"
-            label={selected.length > 0 ? `New Group (${selected.length})` : "Pick people for a group"}
-            onClick={() => onNewGroup("CUSTOM")}
-            disabled={selected.length === 0}
-            fullWidth
-          />
-        </div>
-      )}
+      {/* Footer: how many are picked, and the one primary action. Disabled while nobody can be picked. */}
+      <div className="shrink-0 flex items-center justify-between gap-4 px-6 py-4 border-t border-[#ffffff14]">
+        <p className="min-w-0 truncate text-sm leading-5 text-[#ffffffb3]">
+          {picking ? `${selected.length} of ${people.length} selected` : ""}
+        </p>
+        <Button
+          variant="cta"
+          label={picking ? `Message selected (${selected.length})` : "Pick people for a group"}
+          onClick={picking ? () => onNewGroup("CUSTOM") : () => setSelecting(true)}
+          disabled={picking ? selected.length === 0 : loading || failed || people.length === 0}
+          className="cursor-pointer shrink-0 whitespace-nowrap disabled:opacity-40"
+        />
+      </div>
     </div>
   );
 }

@@ -1,13 +1,20 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { ArrowLeft, Paperclip, SendHorizontal } from "lucide-react";
+import { ArrowLeft, Paperclip } from "lucide-react";
 import Button from "@/components/common/button";
 import Loader from "@/components/common/loader";
 import { fetchMessages, markRead, MESSAGES_PAGE_SIZE, sendMessage } from "@/components/organization/messages/chat-api";
 import ContactAvatar from "@/components/organization/messages/contact-avatar";
-import { attachmentPreview, conversationName, formatBubbleTime } from "@/components/organization/messages/helpers";
+import {
+  attachmentPreview,
+  CHAT_AVATAR,
+  conversationName,
+  formatDayLabel,
+  formatTime,
+  sameDay,
+} from "@/components/organization/messages/helpers";
 import type { OrgChatMessage, OrgConversation } from "@/components/organization/messages/types";
 import { cn } from "@/utils/cn";
 
@@ -79,13 +86,14 @@ function MessageContent({ message: m }: { message: OrgChatMessage }) {
 
 interface ChatBoxProps {
   conversation: OrgConversation;
-  // Back to the chats list.
+  // Back to the chats list (phones only: from lg up the list stays beside the chat).
   onBack: () => void;
   // Refetches the chats list, after a send or a read receipt.
   onActivity: () => void;
 }
 
-// One conversation: header, the messages (both sides) and a composer. The org sends text only.
+// One conversation (Figma 7.1): a header with the avatar, name and team, the messages under day separators with
+// "time · Sent" under the org's own, and the composer with its send button. The org sends text only.
 export default function ChatBox({ conversation, onBack, onActivity }: ChatBoxProps) {
   const { id, lastMessageAt } = conversation;
   const isGroup = conversation.type === "GROUP";
@@ -183,33 +191,33 @@ export default function ChatBox({ conversation, onBack, onActivity }: ChatBoxPro
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      {/* Recipient */}
-      <div className="flex items-center gap-3 px-5 py-4 border-b border-white/10">
+      {/* Conversation header */}
+      <div className="shrink-0 flex items-center gap-3 px-6 py-4 border-b border-[#ffffff14]">
         <button
           type="button"
           onClick={onBack}
           aria-label="Back to chats"
-          className="cursor-pointer size-9 shrink-0 rounded-full flex items-center justify-center text-white hover:bg-white/10 transition-colors"
+          className="lg:hidden cursor-pointer size-9 -ml-2 shrink-0 rounded-full flex items-center justify-center text-white hover:bg-white/10 transition-colors"
         >
           <ArrowLeft className="size-5" strokeWidth={2} />
         </button>
-        <ContactAvatar name={name} src={isGroup ? null : fan?.avatarUrl} group={isGroup} />
-        <div className="flex flex-col min-w-0 flex-1">
-          <span className="text-sm font-semibold text-white truncate">{name}</span>
-          <span className="text-xs text-white/50 truncate">{subtitle}</span>
+        <ContactAvatar name={name} src={isGroup ? null : fan?.avatarUrl} group={isGroup} className={CHAT_AVATAR} />
+        <div className="flex-1 min-w-0 flex flex-col">
+          <span className="truncate text-base font-semibold leading-6 text-white">{name}</span>
+          {subtitle && <span className="truncate text-xs leading-[19px] text-[#ffffff99]">{subtitle}</span>}
         </div>
       </div>
 
-      {/* Messages */}
-      <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto px-5 py-4 flex flex-col gap-3">
+      {/* Messages: pinned to the bottom while they fit, scrolling once they don't. */}
+      <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto panel-scroll p-6 flex flex-col">
         {loading ? (
           <Loader className="m-auto" />
         ) : messages.length === 0 ? (
-          <p className="m-auto text-center text-sm text-white/50">
+          <p className="m-auto text-center text-sm leading-5 text-[#ffffff80]">
             {isGroup ? "Send the first message to the group." : `Say hello to ${name}.`}
           </p>
         ) : (
-          <>
+          <div className="mt-auto flex flex-col gap-2">
             {hasOlder && (
               <Button
                 size="sm"
@@ -219,41 +227,48 @@ export default function ChatBox({ conversation, onBack, onActivity }: ChatBoxPro
                 className="cursor-pointer self-center text-white/70 bg-white/5 hover:bg-white/10"
               />
             )}
-            {messages.map((m) =>
-              m.senderIsOrg ? (
-                <div key={m.id} className="self-end max-w-[80%] flex flex-col items-end gap-1">
-                  <div
-                    className={cn(
-                      "px-4 py-2.5 rounded-2xl rounded-br-sm text-sm text-white flex flex-col gap-2",
-                      m.pending && "opacity-70"
+            {messages.map((m, i) => (
+              <Fragment key={m.id}>
+                {(i === 0 || !sameDay(messages[i - 1].createdAt, m.createdAt)) && (
+                  <p className="self-center text-xs leading-[19px] text-[#ffffff80]">{formatDayLabel(m.createdAt)}</p>
+                )}
+                {m.senderIsOrg ? (
+                  <div className="self-end max-w-[80%] flex flex-col items-end gap-1">
+                    <div
+                      className={cn(
+                        "px-4 py-2 rounded-[16px] rounded-br-[4px] text-base leading-6 text-white flex flex-col gap-2",
+                        m.pending && "opacity-70"
+                      )}
+                      style={{ backgroundImage: "var(--gradient-cta-button)", backgroundSize: "100% 100%" }}
+                    >
+                      <MessageContent message={m} />
+                    </div>
+                    <span className="text-xs leading-[19px] text-[#ffffff80]">{`${formatTime(m.createdAt)} · ${statusLabel(m)}`}</span>
+                  </div>
+                ) : (
+                  <div className="self-start max-w-[80%] flex flex-col items-start gap-1">
+                    {isGroup && m.sender && (
+                      <span className="text-xs font-semibold leading-[19px] text-[#ffffff99]">{m.sender.name}</span>
                     )}
-                    style={{ background: "var(--gradient-cta)" }}
-                  >
-                    <MessageContent message={m} />
+                    <div className="px-4 py-2 rounded-[16px] rounded-bl-[4px] bg-[#ffffff14] text-base leading-6 text-white flex flex-col gap-2">
+                      <MessageContent message={m} />
+                    </div>
+                    <span className="text-xs leading-[19px] text-[#ffffff80]">{formatTime(m.createdAt)}</span>
                   </div>
-                  <span className="text-[11px] text-white/40">{`${formatBubbleTime(m.createdAt)} · ${statusLabel(m)}`}</span>
-                </div>
-              ) : (
-                <div key={m.id} className="self-start max-w-[80%] flex flex-col items-start gap-1">
-                  {isGroup && m.sender && <span className="px-1 text-xs font-semibold text-white/60">{m.sender.name}</span>}
-                  <div className="px-4 py-2.5 rounded-2xl rounded-bl-sm bg-white/10 text-sm text-white flex flex-col gap-2">
-                    <MessageContent message={m} />
-                  </div>
-                  <span className="text-[11px] text-white/40">{formatBubbleTime(m.createdAt)}</span>
-                </div>
-              )
-            )}
-          </>
+                )}
+              </Fragment>
+            ))}
+          </div>
         )}
       </div>
 
-      {/* Composer */}
+      {/* Composer: Figma's white 48px field and the square send button, 16px apart. */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void send();
         }}
-        className="flex items-end gap-2 px-4 py-4 border-t border-white/10"
+        className="shrink-0 flex items-end gap-4 px-6 py-4 border-t border-[#ffffff14]"
       >
         <textarea
           value={draft}
@@ -269,17 +284,17 @@ export default function ChatBox({ conversation, onBack, onActivity }: ChatBoxPro
           maxLength={4000}
           placeholder="Type a message"
           aria-label="Message"
-          className="flex-1 max-h-32 resize-none rounded-2xl bg-white/10 px-4 py-3 text-sm text-white placeholder:text-white/40 outline-none focus:bg-white/15"
+          // Grows with its lines (field-sizing) up to five, from Figma's single 48px line.
+          className="flex-1 min-w-0 min-h-12 max-h-[136px] field-sizing-content resize-none rounded-[8px] border-2 border-[#0b1c2d1c] bg-white px-[14px] py-[10px] text-base font-medium leading-6 text-midnight-navy shadow-[inset_0px_1px_0px_0px_#ffffff29] placeholder:text-midnight-navy/60 focus:outline-none focus:ring-2 focus:ring-steel-blue"
         />
-        <button
+        {/* Never faded: Figma 7.1 shows it at full strength over the empty field; an empty send does nothing. */}
+        <Button
           type="submit"
-          disabled={!draft.trim()}
+          variant="cta"
+          icon={<Image src="/icons/icon-send-24.svg" alt="" width={24} height={24} />}
           aria-label="Send message"
-          className="cursor-pointer size-11 shrink-0 rounded-full flex items-center justify-center text-white disabled:opacity-40 disabled:cursor-not-allowed"
-          style={{ background: "var(--gradient-cta)" }}
-        >
-          <SendHorizontal className="size-5" strokeWidth={2} />
-        </button>
+          className="cursor-pointer shrink-0 w-12 px-0"
+        />
       </form>
     </div>
   );
