@@ -9,7 +9,7 @@ export interface RowAction {
   label: string;
   onSelect: () => void;
   variant?: "default" | "destructive";
-  // 16px icon before the label (Figma's menu uses /icons/menu/edit.svg, copy.svg, trash.svg).
+  // 18px icon before the label (Figma's menu uses /icons/menu/edit.svg, copy.svg, trash.svg).
   icon?: ReactNode;
 }
 
@@ -19,9 +19,11 @@ interface RowActionsMenuProps {
   className?: string;
   // Replaces the default kebab icon, e.g. a labelled "3 Campaigns" trigger.
   trigger?: ReactNode;
+  // Extra classes for the open menu, e.g. a wider minimum where Figma draws it wider than 200px.
+  menuClassName?: string;
 }
 
-export default function RowActionsMenu({ items, ariaLabel, className, trigger }: RowActionsMenuProps) {
+export default function RowActionsMenu({ items, ariaLabel, className, trigger, menuClassName }: RowActionsMenuProps) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -38,20 +40,22 @@ export default function RowActionsMenu({ items, ariaLabel, className, trigger }:
         aria-label={ariaLabel}
         onClick={() => (open ? close() : setOpen(true))}
         className={cn(
-          // Figma "Row actions": 40px, 1px border inside, 10px corners, 16px kebab at 70% white.
-          "size-10 shrink-0 px-2 bg-[#ffffff0f] border border-[#ffffff1f] rounded-[10px] isolate flex items-center justify-center hover:bg-white/[0.12] transition-colors",
+          // Figma "Row actions": 40px, 1px border inside, 10px corners, a 1px bottom rule and an 18px kebab.
+          "size-10 shrink-0 px-2 bg-[#ffffff0f] border border-[#ffffff1f] rounded-[10px] shadow-[inset_0px_-1px_0px_0px_#ffffff33] isolate flex items-center justify-center hover:bg-white/[0.12] transition-colors",
           className
         )}
       >
-        {trigger ?? <Image src="/icons/icon-kebab.svg" alt="" width={16} height={16} className="size-4" />}
+        {trigger ?? <Image src="/icons/icon-kebab.svg" alt="" width={18} height={18} className="size-[18px]" />}
       </button>
       {open && (
         // A long menu (e.g. a sponsor's many store locations) scrolls inside the panel instead of running off
         // the screen, and a long label is cut with "…" (full text on hover), as in the Select and MultiSelect.
+        // Figma "Actions menu": 200px wide, 8px under the trigger, right edges lined up.
         <FloatingPanel
           anchorRef={triggerRef}
           onClose={close}
-          className="min-w-[200px] max-w-[min(420px,calc(100vw-16px))]"
+          offset={8}
+          className={cn("min-w-[200px] max-w-[min(420px,calc(100vw-16px))]", menuClassName)}
         >
           <div role="menu" aria-label={ariaLabel} className="flex flex-col gap-1 max-h-[320px] overflow-y-auto">
             {items.map((item, i) => (
@@ -72,7 +76,10 @@ export default function RowActionsMenu({ items, ariaLabel, className, trigger }:
                     item.variant === "destructive" && "text-[#f05c5c]"
                   )}
                 >
-                  {item.icon && <span className="size-4 shrink-0 flex items-center justify-center">{item.icon}</span>}
+                  {item.icon && (
+                    // 18px icons (Figma redrew every menu's icons at 18px); a smaller icon is centred in the slot.
+                    <span className="size-[18px] shrink-0 flex items-center justify-center">{item.icon}</span>
+                  )}
                   <span className="min-w-0 truncate">{item.label}</span>
                 </button>
               </Fragment>

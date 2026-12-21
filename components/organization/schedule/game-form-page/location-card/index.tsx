@@ -16,7 +16,7 @@ interface LocationCardProps {
 // "Location": Venue (with Figma's navy map pin) and the optional Court / Field.
 export default function LocationCard({ form, errors, onChange }: LocationCardProps) {
   return (
-    <SectionCard title="Location">
+    <SectionCard title="Location" relaxed>
       <div className="flex flex-col gap-6">
         <Input
           label="Venue"
@@ -25,7 +25,7 @@ export default function LocationCard({ form, errors, onChange }: LocationCardPro
           value={form.location}
           onChange={(e) => onChange("location", e.target.value)}
           placeholder="Twin Lakes Academy Middle, Jacksonville, FL"
-          icon={<Image src="/icons/icon-venue-pin.svg" alt="" width={20} height={20} className="size-5" />}
+          icon={<Image src="/icons/icon-venue-pin-24.svg" alt="" width={24} height={24} className="size-6" />}
           error={errors.location}
           labelClassName="text-white"
         />

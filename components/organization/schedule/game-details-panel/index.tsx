@@ -68,15 +68,15 @@ export default function GameDetailsPanel({ gameId, completed }: GameDetailsPanel
         <Button
           variant="text"
           label="Preview in Fan Hub"
-          icon={<Image src="/icons/icon-external-link-sm.svg" alt="" width={16} height={16} className="size-4" />}
+          icon={<Image src="/icons/icon-external-link-sm.svg" alt="" width={18} height={18} className="size-[18px]" />}
           iconPosition="end"
           // The Fan Hub app has no web preview link yet.
           onClick={() => toast("Fan Hub preview is coming soon.")}
-          className="h-auto min-w-0 shrink-0 text-sm font-medium leading-[normal] text-[#c9c9d1] hover:text-white [&>span]:min-w-4 [&>span]:min-h-4"
+          className="h-auto min-w-0 shrink-0 text-sm font-normal leading-5 text-[#c9c9d1] hover:text-white [&>span]:min-w-[18px] [&>span]:min-h-[18px]"
         />
       </div>
       {!completed && (
-        <p className="text-xs leading-[normal] text-[#8a8a94]">Recap and Highlights unlock after the game is completed.</p>
+        <p className="text-xs leading-[19px] text-[#8a8a94]">Recap and Highlights unlock after the game is completed.</p>
       )}
       <div className="rounded-[12px] p-4 flex flex-col sm:flex-row sm:items-center gap-4 bg-[#ffffff0a] border border-[#ffffff14] overflow-hidden">
         <div
@@ -85,9 +85,9 @@ export default function GameDetailsPanel({ gameId, completed }: GameDetailsPanel
         >
           <Image src="/icons/icon-zap.svg" alt="" width={24} height={24} className="size-6" />
         </div>
-        <div className="flex-1 min-w-0 flex flex-col gap-1 leading-[normal]">
-          <span className="text-base font-semibold text-white">{copy.title}</span>
-          <span className="text-sm text-[#a8a8b3]">{copy.description}</span>
+        <div className="flex-1 min-w-0 flex flex-col gap-1">
+          <span className="text-base font-semibold leading-6 text-white">{copy.title}</span>
+          <span className="text-sm leading-5 text-[#a8a8b3]">{copy.description}</span>
         </div>
         <Button
           variant="glass"

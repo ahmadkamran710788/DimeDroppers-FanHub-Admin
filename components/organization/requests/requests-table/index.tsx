@@ -14,14 +14,14 @@ import { cn } from "@/utils/cn";
 import { knownGender } from "@/utils/helper";
 import type { GameRequest, GameRequestStatus } from "@/utils/types/game-request";
 
-// Figma 4.1 column widths at the 1072px table: Fan 262, Game 272, Team 160, Requested 120, Status 104 and
-// Actions 154. The three text columns share any extra width in the same proportions.
-const COLUMNS = "grid grid-cols-[minmax(262px,262fr)_minmax(272px,272fr)_minmax(160px,160fr)_120px_104px_154px]";
+// Figma 4.1 column widths at the 1072px table: Fan 260, Game 272, Team 160, Requested 120, Status 104 and
+// Actions 156. The three text columns share any extra width in the same proportions.
+const COLUMNS = "grid grid-cols-[minmax(260px,260fr)_minmax(272px,272fr)_minmax(160px,160fr)_120px_104px_156px]";
 
 // Each row and the header sit on a 1px bottom rule (Figma's inset shadow).
 const RULE = "shadow-[inset_0px_-1px_0px_0px_#ffffff33]";
 
-const HEAD_TEXT = "text-xs font-semibold leading-4 uppercase text-white whitespace-nowrap";
+const HEAD_TEXT = "text-xs font-medium leading-4 uppercase text-white whitespace-nowrap";
 const CELL_TEXT = "text-xs font-medium leading-4 text-white";
 
 // Tab names: the API's ACCEPTED reads "Approved" (designer note 2).
@@ -38,16 +38,15 @@ const STATUS_TINT: Record<GameRequestStatus, { fill: string; text: string }> = {
   REJECTED: { fill: "bg-[#f05c5c33]", text: "text-[#ff9494]" },
 };
 
-// The date column: when the fan asked (pending), else when the org decided.
+// The fourth column: when the fan asked (pending), else when the org decided; approved videographers show
+// their uploads instead (Figma 5.2).
 const DATE_HEADER: Record<GameRequestStatus, string> = {
   PENDING: "Requested",
   ACCEPTED: "Approved",
   REJECTED: "Rejected",
 };
 
-const capitalize = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
-
-const menuIcon = (name: string) => <Image src={`/icons/menu/${name}.svg`} alt="" width={16} height={16} className="size-4" />;
+const menuIcon = (name: string) => <Image src={`/icons/menu/${name}.svg`} alt="" width={18} height={18} className="size-[18px]" />;
 
 const HALF_YEAR = 182 * 24 * 3600000;
 
@@ -117,18 +116,18 @@ function RequestRow({ request: r, config, context, ...actions }: RowProps) {
     r.status === "ACCEPTED"
       ? [
           videographer
-            ? { label: "View Uploads In Media", icon: menuIcon("image"), onSelect: () => actions.onViewUploads(r) }
-            : { label: "View Fan Profile", icon: menuIcon("eye"), onSelect: () => actions.onViewProfile(r) },
-          { label: `Message ${capitalize(config.approvedNoun)}`, icon: menuIcon("message"), onSelect: () => actions.onMessage(r) },
+            ? { label: "View uploads in Media", icon: menuIcon("image"), onSelect: () => actions.onViewUploads(r) }
+            : { label: "View fan profile", icon: menuIcon("eye"), onSelect: () => actions.onViewProfile(r) },
+          { label: `Message ${config.approvedNoun}`, icon: menuIcon("message"), onSelect: () => actions.onMessage(r) },
           ...(canAnswer
-            ? [{ label: "Revoke Approval", icon: menuIcon("x-circle"), variant: "destructive" as const, onSelect: () => actions.onRevoke(r) }]
+            ? [{ label: "Revoke approval", icon: menuIcon("x-circle"), variant: "destructive" as const, onSelect: () => actions.onRevoke(r) }]
             : []),
         ]
       : [
-          { label: "View Fan Profile", icon: menuIcon("eye"), onSelect: () => actions.onViewProfile(r) },
-          { label: "Message Fan", icon: menuIcon("message"), onSelect: () => actions.onMessage(r) },
+          { label: "View fan profile", icon: menuIcon("eye"), onSelect: () => actions.onViewProfile(r) },
+          { label: "Message fan", icon: menuIcon("message"), onSelect: () => actions.onMessage(r) },
           ...(canAnswer && r.status === "PENDING"
-            ? [{ label: "Reject Request", icon: menuIcon("x-circle"), variant: "destructive" as const, onSelect: () => actions.onReject(r) }]
+            ? [{ label: "Reject request", icon: menuIcon("x-circle"), variant: "destructive" as const, onSelect: () => actions.onReject(r) }]
             : []),
         ];
 
@@ -139,10 +138,11 @@ function RequestRow({ request: r, config, context, ...actions }: RowProps) {
         <ContactAvatar
           name={name}
           src={context?.avatarUrl}
-          className="bg-[#ffffff1f] shadow-[inset_0px_-1px_0px_0px_#ffffff33] leading-normal"
+          // Figma sets the initials 1.5px left of centre (10px in for "DK"), so they centre in the first 37px.
+          className="bg-[#ffffff1f] shadow-[inset_0px_-1px_0px_0px_#ffffff33] text-xs font-medium leading-4 pr-[3px]"
         />
         <div className="flex-1 min-w-0 flex flex-col gap-1 text-xs text-white">
-          <p className="font-semibold leading-[18px] truncate" title={r.fan.email ?? undefined}>
+          <p className="font-medium leading-4 truncate" title={r.fan.email ?? undefined}>
             {name}
           </p>
           {/* Kept one line tall while the fan's link to the team loads, so the row doesn't jump. */}
@@ -151,16 +151,22 @@ function RequestRow({ request: r, config, context, ...actions }: RowProps) {
       </div>
       {/* GAME */}
       <div className="min-w-0 px-2 py-4 flex flex-col justify-center gap-1 text-xs text-white">
-        <p className="font-semibold leading-[18px] truncate">{gameWhen(r.game)}</p>
+        <p className="font-medium leading-4 truncate">{gameWhen(r.game)}</p>
         <p className="leading-[19px] opacity-40 truncate">{r.game.opponent ? `vs. ${r.game.opponent}` : r.game.title}</p>
       </div>
       {/* TEAM */}
       <div className="min-w-0 px-2 py-4 flex items-center">
         <p className={cn(CELL_TEXT, "truncate")}>{teamLabel(r.game) || "—"}</p>
       </div>
-      {/* REQUESTED / APPROVED / REJECTED */}
+      {/* REQUESTED / APPROVED / REJECTED, or UPLOADS for an approved videographer */}
       <div className="px-2 py-4 flex items-center">
-        <p className={cn(CELL_TEXT, "whitespace-nowrap")}>{r.status === "PENDING" ? timeAgo(r.createdAt) : decidedOn(r.reviewedAt)}</p>
+        {videographer && r.status === "ACCEPTED" ? (
+          <p className={cn(CELL_TEXT, "whitespace-nowrap", typeof r.uploadCount === "number" && "text-[#c78cff]")}>
+            {typeof r.uploadCount === "number" ? `${r.uploadCount} ${r.uploadCount === 1 ? "clip" : "clips"}` : "—"}
+          </p>
+        ) : (
+          <p className={cn(CELL_TEXT, "whitespace-nowrap")}>{r.status === "PENDING" ? timeAgo(r.createdAt) : decidedOn(r.reviewedAt)}</p>
+        )}
       </div>
       {/* STATUS */}
       <div className="px-2 py-4 flex items-center">
@@ -169,9 +175,23 @@ function RequestRow({ request: r, config, context, ...actions }: RowProps) {
       {/* ACTIONS: Figma lets the Approve button run 5px into the status column, so the cell overflows to the left. */}
       <div className="pr-4 py-4 flex items-center justify-end gap-2">
         {canAnswer && r.status !== "ACCEPTED" && (
-          <Button variant="glass" size="compact" label="Approve" onClick={() => actions.onApprove(r)} className="shrink-0" />
+          // Figma "Button / Secondary small": 16px sides and a 1px bottom rule.
+          <Button
+            variant="glass"
+            size="compact"
+            label="Approve"
+            onClick={() => actions.onApprove(r)}
+            className="shrink-0 px-4 shadow-[inset_0px_-1px_0px_0px_#ffffff33]"
+          />
         )}
-        <RowActionsMenu ariaLabel={`Actions for ${name}'s request`} items={items} className="aria-expanded:border-white" />
+        {/* Figma 4.2 / 4.3 / 5.2 draw this menu 248px wide. */}
+        <RowActionsMenu
+          ariaLabel={`Actions for ${name}'s request`}
+          items={items}
+          // Figma's open "Row actions": white border, 12% fill.
+          className="aria-expanded:border-white aria-expanded:bg-[#ffffff1f]"
+          menuClassName="min-w-[248px]"
+        />
       </div>
     </div>
   );
@@ -225,7 +245,9 @@ export default function RequestsTable({
               <span className={HEAD_TEXT}>Team</span>
             </div>
             <div className="px-2 flex items-center">
-              <span className={HEAD_TEXT}>{DATE_HEADER[status]}</span>
+              <span className={HEAD_TEXT}>
+                {config.role === "Videographer" && status === "ACCEPTED" ? "Uploads" : DATE_HEADER[status]}
+              </span>
             </div>
             <div className="px-2 flex items-center">
               <span className={HEAD_TEXT}>Status</span>

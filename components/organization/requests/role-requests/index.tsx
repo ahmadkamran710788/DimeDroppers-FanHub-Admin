@@ -12,8 +12,8 @@ export default function RoleRequestsPage({ role }: { role: keyof typeof ROLES })
   const config = ROLES[role];
   return (
     <div className="flex flex-col gap-6 lg:gap-10">
-      {/* The line runs past PageHeading's usual 720px cap in the design. */}
-      <PageHeading title={config.title} description={config.description} descriptionClassName="max-w-none" />
+      {/* Figma keeps the heading block 94px tall, with the 92px of text centred in it. */}
+      <PageHeading title={config.title} description={config.description} className="min-h-[94px]" descriptionClassName="max-w-none" />
       <GameRequests config={config} />
     </div>
   );

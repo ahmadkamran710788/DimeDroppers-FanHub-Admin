@@ -299,13 +299,14 @@ export default function SchedulePage() {
   return (
     <div className="flex flex-col gap-6 lg:gap-10">
       <DeleteGameModal game={deleteTarget} onClose={() => setDeleteTarget(null)} onDeleted={refresh} />
-      {/* Page header: the actions beside the title (redesign 2.1). */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6">
+      {/* Page header: the actions beside the title (redesign 2.1). Figma keeps the block 94px tall, with the 92px of
+          title and description at its top. */}
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6 lg:min-h-[94px]">
         <div className="flex-1 min-w-0 flex flex-col text-white">
           <h2 className="font-display font-extrabold text-[32px] sm:text-[40px] lg:text-[56px] leading-none lg:leading-[68px] uppercase">
             Schedule
           </h2>
-          <p className="text-base leading-[26px]">Manage your games, events, and schedule information.</p>
+          <p className="text-base leading-6">Manage your games, events, and schedule information.</p>
         </div>
         <div className="flex flex-wrap items-start gap-4">
           {/* Tournament: one event at a time (the newest at first), to drill into its divisions and teams. */}
@@ -332,13 +333,14 @@ export default function SchedulePage() {
       {/* KPI cards: one row of four. */}
       <div className={cn("grid grid-cols-1 gap-6 lg:gap-10", !isTournament && "sm:grid-cols-2 xl:grid-cols-4")}>
         {stats.map((stat) => (
-          <StatCard key={stat.label} {...stat} />
+          <StatCard key={stat.label} {...stat} tall />
         ))}
       </div>
 
       <div className="flex flex-col xl:flex-row items-start gap-6 lg:gap-10">
-        {/* Games panel */}
-        <section className="w-full flex-1 min-w-0 rounded-[8px] bg-[#ffffff14] p-4 lg:p-6 flex flex-col gap-6 isolate">
+        {/* Games panel: 6% white. At 1440px Figma gives it 736px (the 688px table and its padding) and lets the
+            348px right column run 4px past the content edge, so it keeps that width there. */}
+        <section className="w-full flex-1 min-w-0 min-[1440px]:min-w-[736px] rounded-[8px] bg-[#ffffff0f] p-4 lg:p-6 flex flex-col gap-6 isolate">
           {isTournament ? (
             <Tabs tabs={["Events"] as const} active="Events" onChange={() => {}} labels={{ Events: "Schedule" }} />
           ) : (

@@ -205,6 +205,7 @@ export default function GameRequests({ config }: GameRequestsProps) {
         active={tab}
         labels={STATUS_LABEL}
         counts={counts}
+        size="item"
         onChange={(t) => {
           setTab(t);
           setPage(1);

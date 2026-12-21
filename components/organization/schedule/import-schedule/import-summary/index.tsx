@@ -54,6 +54,7 @@ export default function ImportSummary({ data }: ImportSummaryProps) {
       title="Import summary"
       description="Here’s what we found from your schedule."
       className="bg-white/[0.08]"
+      relaxed
     >
       <SummaryTile
         icon={icon("/icons/icon-database.svg")}

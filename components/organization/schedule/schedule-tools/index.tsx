@@ -22,7 +22,7 @@ export default function ScheduleTools({ onAddGame }: { onAddGame: () => void }) 
   return (
     <SideCard>
       <div className="flex items-center justify-between gap-4">
-        <h3 className="font-display font-extrabold text-[28px] leading-[normal] uppercase text-white whitespace-nowrap">
+        <h3 className="font-display font-extrabold text-[28px] leading-9 uppercase text-white whitespace-nowrap">
           Schedule tools
         </h3>
         <Button

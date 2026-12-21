@@ -153,17 +153,17 @@ export default function MiniCalendar({ initialDate, refreshKey = 0 }: MiniCalend
           />
         </div>
 
-        <div className="p-[10px] flex flex-col">
-          {/* 42px cells overlapping by 2.33px fill the 280px row, as in Figma. */}
+        <div className="p-2 flex flex-col">
+          {/* 42px cells overlapping by 1.67px fill the 284px row, as in Figma. */}
           <div className="flex opacity-70">
             {WEEKDAYS.map((d, i) => (
-              <div key={d} className={cn("w-[42px] shrink-0 p-1 flex items-center justify-center", i < 6 && "-mr-[2.333px]")}>
-                <span className="w-[26px] p-[5px] flex justify-center text-xs leading-4 text-white uppercase">{d}</span>
+              <div key={d} className={cn("w-[42px] shrink-0 p-1 flex items-center justify-center", i < 6 && "-mr-[1.667px]")}>
+                <span className="w-[26px] p-2 flex justify-center text-xs leading-[19px] text-white uppercase">{d}</span>
               </div>
             ))}
           </div>
           {Array.from({ length: 6 }, (_, week) => (
-            <div key={week} className="flex">
+            <div key={week} className="flex items-start">
               {cells.slice(week * 7, week * 7 + 7).map((cell, i) => {
                 const isToday = cell.key === today;
                 const kinds = cell.inMonth ? dots.get(cell.key) : undefined;
@@ -173,16 +173,18 @@ export default function MiniCalendar({ initialDate, refreshKey = 0 }: MiniCalend
                     aria-current={isToday ? "date" : undefined}
                     className={cn(
                       "w-[42px] shrink-0 p-1 flex items-center justify-center rounded-full",
-                      i < 6 && "-mr-[2.333px]",
+                      i < 6 && "-mr-[1.667px]",
                       !cell.inMonth && "opacity-30"
                     )}
                     style={
                       isToday
-                        ? { backgroundImage: "linear-gradient(233.49deg, rgb(255, 52, 191) 12.48%, rgb(99, 139, 254) 100.02%)" }
+                        ? { backgroundImage: "linear-gradient(237.06902671910697deg, rgb(255, 52, 191) 12.48%, rgb(99, 139, 254) 100.02%)" }
                         : undefined
                     }
                   >
-                    <div className="relative w-[22px] h-[34px] pt-[5px] flex justify-center">
+                    {/* Figma: a plain day is 48px (8px around a 24px line); a day with games keeps the older 42px cell,
+                        its number 5px down and the dots 32px down, so its number sits 3px higher. */}
+                    <div className={cn("relative w-[22px] flex justify-center", kinds ? "h-[34px] pt-[5px]" : "py-2")}>
                       <span className="text-base leading-6 text-white whitespace-nowrap">{cell.label}</span>
                       {kinds && (
                         <span className="absolute top-8 left-1/2 -translate-x-1/2 flex gap-0.5">
@@ -199,7 +201,8 @@ export default function MiniCalendar({ initialDate, refreshKey = 0 }: MiniCalend
           ))}
         </div>
 
-        <div className="h-px bg-white/10" />
+        {/* Figma's divider takes no height: a 1px line centred on the 8px gaps. */}
+        <div className="h-px -my-[0.5px] bg-white/10" />
 
         <div className="grid grid-cols-3 gap-x-2 gap-y-1">
           {LEGEND.map(({ kind, label }) => (

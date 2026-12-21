@@ -37,6 +37,8 @@ export interface GameRequest {
   school: { id: string; name: string; logoUrl: string | null };
   // Fan is already an ACTIVE member of that role's pool; false means accepting will add them.
   inPool: boolean;
+  // Approved videographers: clips they uploaded for this game (Figma 5.2 "Uploads"). Not sent by the API yet.
+  uploadCount?: number | null;
 }
 
 export interface GameRequestsResponse {

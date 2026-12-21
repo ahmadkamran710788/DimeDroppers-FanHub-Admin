@@ -57,6 +57,7 @@ export default function ExposureCard({ badge, sync }: ExposureCardProps) {
   return (
     <SectionCard
       badge={badge}
+      relaxed
       title="Connect your tournament platform"
       description="Bring in tournament schedules, divisions and results through the platform API. Each tournament has its own API key."
     >

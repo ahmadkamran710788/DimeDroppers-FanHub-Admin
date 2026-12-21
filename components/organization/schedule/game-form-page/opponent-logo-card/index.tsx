@@ -14,9 +14,10 @@ interface OpponentLogoCardProps {
 // PNG, JPG, WEBP or SVG up to 25 MB.
 export default function OpponentLogoCard({ existingUrl, onFile, onClear }: OpponentLogoCardProps) {
   return (
-    <SectionCard title="Opponent logo">
+    <SectionCard title="Opponent logo" relaxed>
       <FileUpload
         helperText="PNG or JPG · up to 25 MB · square works best"
+        relaxed
         prompt="Drag & Drop the opponent logo here."
         accept=".png,.jpg,.jpeg,.webp,.svg"
         existingUrl={existingUrl ?? undefined}

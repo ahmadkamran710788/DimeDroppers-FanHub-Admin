@@ -22,7 +22,16 @@ export default function DateTimeCard({ form, errors, onChange, onAllDayChange, h
   return (
     <SectionCard
       title="Date & time"
-      action={<Toggle label="All-day event" labelPosition="right" checked={form.isAllDay} onChange={onAllDayChange} />}
+      relaxed
+      action={
+        <Toggle
+          label="All-day event"
+          labelPosition="right"
+          labelClassName="leading-6"
+          checked={form.isAllDay}
+          onChange={onAllDayChange}
+        />
+      }
     >
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
         <DateField
@@ -34,6 +43,7 @@ export default function DateTimeCard({ form, errors, onChange, onAllDayChange, h
           placeholder="Select a date"
           attention={highlightDate && !form.date}
           error={errors.date}
+          iconSize={24}
         />
         <DateField
           type="time"
@@ -45,6 +55,7 @@ export default function DateTimeCard({ form, errors, onChange, onAllDayChange, h
           placeholder="Select a time"
           disabled={form.isAllDay}
           error={errors.startTime}
+          iconSize={24}
         />
         <DateField
           type="time"
@@ -55,6 +66,7 @@ export default function DateTimeCard({ form, errors, onChange, onAllDayChange, h
           onChange={(value) => onChange("endTime", value)}
           disabled={form.isAllDay}
           error={errors.endTime}
+          iconSize={24}
         />
       </div>
     </SectionCard>

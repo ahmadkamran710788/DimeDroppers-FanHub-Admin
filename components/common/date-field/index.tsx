@@ -26,6 +26,8 @@ interface DateFieldProps {
   // Marks a field the user still has to fill, e.g. Duplicate game's cleared Date: Figma's purple border and a
   // navy 50% placeholder ("Select a date") instead of the grey "Not set".
   attention?: boolean;
+  // Icon size: 20 (default) or the redesign's 24 (Edit game → Date & time), text 8px after it either way.
+  iconSize?: 20 | 24;
 }
 
 // "2027-01-11" → "Sat, Jan 11, 2027" (design format), parsed as a local date.
@@ -38,10 +40,13 @@ const formatTime = (hhmm: string) => {
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 };
 
-const ICONS = { date: "/icons/icon-calendar-days.svg", time: "/icons/icon-clock.svg" };
+const ICONS = {
+  20: { date: "/icons/icon-calendar-days.svg", time: "/icons/icon-clock.svg" },
+  24: { date: "/icons/icon-calendar-days-24.svg", time: "/icons/icon-clock-24.svg" },
+};
 
 /**
- * Figma "input-base" date / time field (Edit game → Date & time): white, a 20px calendar or clock icon,
+ * Figma "input-base" date / time field (Edit game → Date & time): white, a 20px (or 24px) calendar or clock icon,
  * then the formatted value ("Sat, Jan 11, 2027" / "8:00 PM") or a grey "Not set". Opens the browser's
  * native picker; the native input stays in the DOM for keyboard/a11y.
  */
@@ -61,6 +66,7 @@ export default function DateField({
   labelClassName,
   disabled = false,
   attention = false,
+  iconSize = 20,
 }: DateFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -93,7 +99,13 @@ export default function DateField({
           disabled && "opacity-50 cursor-not-allowed"
         )}
       >
-        <Image src={ICONS[type]} alt="" width={20} height={20} className="size-5 shrink-0" />
+        <Image
+          src={ICONS[iconSize][type]}
+          alt=""
+          width={iconSize}
+          height={iconSize}
+          className={cn("shrink-0", iconSize === 24 ? "size-6" : "size-5")}
+        />
         <span
           className={cn(
             "text-base font-medium leading-6 truncate",

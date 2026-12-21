@@ -32,9 +32,10 @@ const VIEWPORT_PADDING = 8;
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 // One row in the panel (a menu item or a select option).
-// Figma "Actions menu" item: 40px tall (Inter Medium 14 + 11.5px each side), 12px side padding, 8px corners.
+// Figma "Actions menu" item: 40px tall (Inter Regular 14/20, "Small Body", + 10px each side), 12px side padding,
+// 8px corners.
 export const MENU_ITEM =
-  "w-full min-h-10 px-3 py-[11.5px] rounded-[8px] text-left text-sm font-medium leading-[1.21] text-white whitespace-nowrap transition-colors";
+  "w-full min-h-10 px-3 py-2.5 rounded-[8px] text-left text-sm font-normal leading-5 text-white whitespace-nowrap transition-colors";
 
 interface FloatingPanelProps extends HTMLAttributes<HTMLDivElement> {
   anchorRef: RefObject<HTMLElement | null>;
@@ -92,7 +93,8 @@ export default function FloatingPanel({
     let left = align === "start" ? t.left : t.right - panelW;
     left = Math.max(VIEWPORT_PADDING, Math.min(left, vw - panelW - VIEWPORT_PADDING));
 
-    setCoords({ top, left, minWidth });
+    // Whole pixels, as Figma places its menus (8px under a trigger that sits on a half pixel lands on the next one).
+    setCoords({ top: Math.round(top), left: Math.round(left), minWidth });
   }, [anchorRef, align, offset]);
 
   // Close on scroll/resize rather than tracking the anchor: the panel is

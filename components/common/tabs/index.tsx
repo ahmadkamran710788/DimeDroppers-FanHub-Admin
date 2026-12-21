@@ -17,15 +17,18 @@ interface TabsProps<T extends string> {
   icons?: Partial<Record<T, ReactNode>>;
   // Tabs that can't be opened yet (shown faded, e.g. a recap before the game is played).
   disabled?: Partial<Record<T, boolean>>;
-  // "md": the page tab bar (Schedule's Upcoming / Past / All games). "sm": the tighter bar inside a panel
-  // (an expanded game's Insights / Shop items / Recap / Highlights).
-  size?: "md" | "sm";
+  // "md": the page tab bar (Schedule's Upcoming / Past / All games): 24px label lines 8px under the bar's top.
+  // "item": the same bar drawn with Figma's "Tab item" component (Volunteer Requests): labels 10px under the top
+  // and #a8a8a8 when not open. "sm": the tighter bar inside a panel (an expanded game's Insights / Shop items /
+  // Recap / Highlights): Regular 14/20 tabs, the open one Medium 12/16 as Figma 2.2 draws it, all top-aligned.
+  size?: "md" | "item" | "sm";
   className?: string;
 }
 
 // Figma's gradient underline under the open tab.
 const UNDERLINE = {
   md: "linear-gradient(181.35769819940924deg, rgb(255, 52, 191) 12.48%, rgb(99, 139, 254) 100.02%)",
+  item: "linear-gradient(185.32279187471642deg, rgb(255, 52, 191) 12.48%, rgb(99, 139, 254) 100.02%)",
   sm: "linear-gradient(to right, #ff34bf, #638bfe)",
 };
 
@@ -42,7 +45,8 @@ export default function Tabs<T extends string>({
   size = "md",
   className,
 }: TabsProps<T>) {
-  const md = size === "md";
+  const md = size === "md" || size === "item";
+  const item = size === "item";
   return (
     <div
       role="tablist"
@@ -50,7 +54,7 @@ export default function Tabs<T extends string>({
         "relative flex items-end",
         // md: 44px bar, a 2px rule along its bottom that the open tab's underline covers.
         // sm: tabs 24px apart over a 1px rule.
-        md ? "h-11 gap-2" : "gap-6 border-b border-[#ffffff14]",
+        md ? "h-11 gap-2" : "items-start gap-6 border-b border-[#ffffff14]",
         className
       )}
     >
@@ -70,9 +74,13 @@ export default function Tabs<T extends string>({
             onClick={() => onChange(tab)}
             className={cn(
               "relative shrink-0 flex flex-col transition-colors disabled:opacity-40 disabled:cursor-not-allowed",
-              md ? "h-[34px] justify-between px-2 text-base" : "gap-2 pt-2 text-sm",
-              "font-medium leading-[1.21] whitespace-nowrap",
-              isActive ? cn("text-white", !md && "font-semibold") : cn(md ? "text-[#a8a8b2]" : "text-[#a8a8b3]", "enabled:hover:text-white")
+              md
+                ? cn(item ? "h-[34px]" : "h-9", "justify-between px-2 text-base font-medium leading-6")
+                : cn("gap-2 pt-2", isActive ? "text-xs font-medium leading-4" : "text-sm font-normal leading-5"),
+              "whitespace-nowrap",
+              isActive
+                ? "text-white"
+                : cn(item ? "text-[#a8a8a8]" : md ? "text-[#a8a8b2]" : "text-[#a8a8b3]", "enabled:hover:text-white")
             )}
           >
             <span className="flex items-center gap-2">

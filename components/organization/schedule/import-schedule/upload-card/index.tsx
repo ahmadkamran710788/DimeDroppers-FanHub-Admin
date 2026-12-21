@@ -23,7 +23,7 @@ interface UploadCardProps {
 // Preview Data.
 export default function UploadCard({ badge, resetKey, reading, onFile, onClear, canPreview, onPreview }: UploadCardProps) {
   return (
-    <SectionCard badge={badge} title="Upload your file" description="You can upload CSV, PDF, JPG or PNG.">
+    <SectionCard badge={badge} title="Upload your file" description="You can upload CSV, PDF, JPG or PNG." relaxed>
       <FileUpload key={resetKey} variant="csv" accept={UPLOAD_ACCEPT} onFile={(file) => onFile(file)} onClear={onClear} />
       {reading && (
         <div role="status" className="-mt-2 flex items-center gap-2 text-sm leading-5 text-white/60">
