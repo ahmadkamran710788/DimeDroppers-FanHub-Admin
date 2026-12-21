@@ -205,3 +205,12 @@ body {
     scrollbar-color: #ffffff4d #ffffff0f;
   }
 }
+
+/* A row that scrolls sideways on narrow screens (e.g. a tab bar) without showing a scrollbar: Windows draws
+   a 17px one that would cover the row. It still scrolls by touch, trackpad and shift+wheel. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

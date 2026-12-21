@@ -3,7 +3,7 @@ export type InvitationStatus = "NONE" | "INVITED" | "ACTIVE" | "DECLINED" | "REV
 
 // Shown in the Status column.
 export const INVITATION_LABEL: Record<InvitationStatus, string> = {
-  NONE: "Not Invited",
+  NONE: "Not invited",
   INVITED: "Invited",
   ACTIVE: "Active",
   DECLINED: "Declined",

@@ -19,6 +19,8 @@ interface GenericTableProps<T> {
   empty: string;
   /** When true, replaces the body with a centered spinner. */
   loading?: boolean;
+  /** Extra utilities for the header row (e.g. "border-b-0" when the cells draw their own rule). */
+  headerClassName?: string;
   /** Extra utilities for every header cell (e.g. a different fill). */
   headerCellClassName?: string;
   /** Extra utilities for every body cell (e.g. a different fill or padding). */
@@ -40,6 +42,7 @@ export default function GenericTable<T>({
   getKey,
   empty,
   loading = false,
+  headerClassName,
   headerCellClassName,
   cellClassName,
   onRowClick,
@@ -49,7 +52,7 @@ export default function GenericTable<T>({
   return (
     <div className={cn("overflow-x-auto", className)}>
       {/* Header */}
-      <div className="flex items-center border-b border-white/20">
+      <div className={cn("flex items-center border-b border-white/20", headerClassName)}>
         {columns.map((col) => (
           <div
             key={col.header}

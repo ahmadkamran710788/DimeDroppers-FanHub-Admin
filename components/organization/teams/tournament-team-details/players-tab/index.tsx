@@ -54,7 +54,7 @@ export default function PlayersTab({ fanHubTeamId, players, members, loading, on
     {
       header: "Player",
       cls: "flex-1 min-w-[200px] py-5",
-      cell: (p) => <PersonCell name={playerName(p)} email={statusOf(p, members).email ?? p.email ?? ""} />,
+      cell: (p) => <PersonCell name={playerName(p)} subtitle={statusOf(p, members).email ?? p.email ?? ""} />,
     },
     { header: "No.", cls: "w-16 shrink-0 py-5", cell: (p) => dash(p.number) },
     { header: "Position", cls: "w-24 shrink-0 py-5", cell: (p) => dash(p.position) },

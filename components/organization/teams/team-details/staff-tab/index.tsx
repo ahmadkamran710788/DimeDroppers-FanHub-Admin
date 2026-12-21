@@ -1,17 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import Button from "@/components/common/button";
 import ConfirmModal from "@/components/common/confirm-modal";
 import type { Column } from "@/components/common/generic-table";
 import RowActionsMenu, { type RowAction } from "@/components/common/row-actions-menu";
-import StatusPill from "@/components/common/status-pill";
 import AddStaffModal from "@/components/organization/teams/team-details/add-staff-modal";
-import { invitationColor } from "@/components/organization/teams/team-details/invitation-status";
-import PeopleList from "@/components/organization/teams/team-details/people-list";
+import { ACTIONS_COL, PERSON_COL, Text } from "@/components/organization/teams/team-details/columns";
+import PeopleList, { type PeopleFilter } from "@/components/organization/teams/team-details/people-list";
 import PersonCell from "@/components/organization/teams/team-details/person-cell";
+import TeamStatusPill from "@/components/organization/teams/team-details/team-status-pill";
 import type { TeamStaffMember } from "@/components/organization/teams/team-details/use-team-staff";
 import apiCall from "@/utils/api-call";
 import { routes } from "@/utils/routes";
@@ -19,6 +19,11 @@ import { routes } from "@/utils/routes";
 type Confirm = { kind: "withdraw" | "remove"; member: TeamStaffMember };
 
 const staffSearch = (s: TeamStaffMember) => [s.name, s.email, s.role];
+
+const STAFF_FILTERS: PeopleFilter<TeamStaffMember>[] = [
+  { label: "Role", value: (s) => s.role },
+  { label: "Status", value: (s) => s.status },
+];
 
 // Inviting is allowed until the first invitation, and again after a decline, a withdrawal
 // or the 7-day expiry. A pending (unexpired) invitation can be withdrawn instead.
@@ -35,6 +40,7 @@ interface StaffTabProps {
 
 // The Staff tab: the team's coaches with Invite / Withdraw / Edit / Remove on each row.
 export default function StaffTab({ teamId, staff, loading, reload }: StaffTabProps) {
+  const router = useRouter();
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<TeamStaffMember | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
@@ -81,17 +87,15 @@ export default function StaffTab({ teamId, staff, loading, reload }: StaffTabPro
       { label: "Remove", variant: "destructive", onSelect: () => setConfirm({ kind: "remove", member: s }) },
     ];
     return [
-      { header: "Name", cls: "flex-1 min-w-[200px] py-5", cell: (s) => <PersonCell name={s.name} email={s.email} /> },
-      { header: "Role", cls: "w-40 shrink-0 py-5", cell: (s) => <span className="leading-5">{s.role}</span> },
-      { header: "Phone", cls: "w-36 shrink-0 py-5", cell: (s) => s.phone || "—" },
+      // Figma 3.5: Staff member, Role (152), Access (88), Status (96), Actions (64). Access levels aren't in the
+      // roster API yet.
+      { header: "Staff member", cls: PERSON_COL, cell: (s) => <PersonCell name={s.name} subtitle={s.email} /> },
+      { header: "Role", cls: "w-38 shrink-0", cell: (s) => <Text tall>{s.role}</Text> },
+      { header: "Access", cls: "w-22 shrink-0", cell: () => <Text>—</Text> },
+      { header: "Status", cls: "w-24 shrink-0", cell: (s) => <TeamStatusPill label={s.status} /> },
       {
-        header: "Status",
-        cls: "w-28 shrink-0 py-5",
-        cell: (s) => <StatusPill label={s.status} color={invitationColor(s.status)} className="whitespace-nowrap" />,
-      },
-      {
-        header: "",
-        cls: "w-14 shrink-0 py-5 flex justify-end",
+        header: "Actions",
+        cls: ACTIONS_COL,
         cell: (s) => <RowActionsMenu items={actionsFor(s)} ariaLabel={`Actions for ${s.name}`} />,
       },
     ];
@@ -110,13 +114,13 @@ export default function StaffTab({ teamId, staff, loading, reload }: StaffTabPro
         getKey={(s) => s.id}
         searchFields={staffSearch}
         noun="staff"
+        filters={STAFF_FILTERS}
         action={
           <Button
             variant="cta"
             label="Add Staff"
-            icon={<Plus className="size-5" strokeWidth={2} />}
-            className="shrink-0"
-            onClick={() => openForm(null)}
+            className="w-[177px]"
+            onClick={() => router.push(routes.ui.addTeamStaff(teamId))}
           />
         }
       />
