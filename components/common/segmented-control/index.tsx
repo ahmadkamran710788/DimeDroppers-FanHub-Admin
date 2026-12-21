@@ -8,7 +8,8 @@ interface SegmentedControlProps<T extends string> {
   onChange: (option: T) => void;
   ariaLabel: string;
   // "gradient" (default): CTA-gradient active pill. "light": white active pill with dark text.
-  variant?: "gradient" | "light";
+  // "pills": Figma's "Segment item"s 8px apart with no track: 40px, 16px in, the open one white with #0d0d12 text.
+  variant?: "gradient" | "light" | "pills";
   // Stretch to the container with equal-width segments.
   fullWidth?: boolean;
   // "lg": taller segments with larger, semibold labels (e.g. primary content switches).
@@ -28,6 +29,30 @@ export default function SegmentedControl<T extends string>({
   className,
 }: SegmentedControlProps<T>) {
   const light = variant === "light";
+  if (variant === "pills") {
+    return (
+      <div role="tablist" aria-label={ariaLabel} className={cn("flex flex-wrap gap-2", className)}>
+        {options.map((option) => {
+          const isActive = option === active;
+          return (
+            <button
+              key={option}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => onChange(option)}
+              className={cn(
+                "h-10 px-4 rounded-[20px] text-base font-medium leading-6 whitespace-nowrap transition-colors",
+                isActive ? "bg-white text-[#0d0d12]" : "text-white hover:bg-white/10"
+              )}
+            >
+              {option}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
   return (
     <div
       role="tablist"

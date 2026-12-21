@@ -20,6 +20,8 @@ interface FilterDropdownProps {
   // selector beside a search field (Buy Tickets' "All tickets" / "All statuses", Figma 10.1): no stroke, its pick
   // shown as its label.
   variant?: "pill" | "accent" | "glass";
+  // The glass trigger's height: "md" 48px (default), "sm" 40px (Media's games filter).
+  size?: "md" | "sm";
   // Picking the active option again clears it (unless the filter always needs a value).
   clearable?: boolean;
   align?: "left" | "right";
@@ -40,6 +42,7 @@ export default function FilterDropdown({
   onChange,
   icon,
   variant = "pill",
+  size = "md",
   clearable = true,
   align = "left",
   className,
@@ -76,7 +79,10 @@ export default function FilterDropdown({
         className={cn(
           "cursor-pointer flex items-center text-white transition-colors whitespace-nowrap",
           variant === "glass"
-            ? "h-12 px-3 gap-1 rounded-[8px] bg-[#ebebeb40] hover:bg-[#ebebeb52] text-base font-medium leading-6"
+            ? cn(
+                size === "sm" ? "h-10" : "h-12",
+                "px-3 gap-1 rounded-[8px] bg-[#ebebeb40] hover:bg-[#ebebeb52] text-base font-medium leading-6"
+              )
             : cn(
                 "h-10 px-4 rounded-[10px] border gap-2 text-[15px] font-medium leading-[1.21]",
                 variant === "accent"
