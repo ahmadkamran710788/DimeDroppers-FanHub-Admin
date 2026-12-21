@@ -25,6 +25,10 @@ export const routes = {
     gameRecap: (gameId: string) => `/schedule/games/${gameId}/recap`,
     gameHighlights: (gameId: string) => `/schedule/games/${gameId}/highlights`,
     gameShop: (gameId: string) => `/schedule/games/${gameId}/shop`,
+    // Full-page game form (redesign 2.4 / 2.6): add a game, edit one, or duplicate one into a new game.
+    addGame: "/schedule/games/new",
+    editGame: (gameId: string) => `/schedule/games/${gameId}/edit`,
+    duplicateGame: (gameId: string) => `/schedule/games/${gameId}/duplicate`,
     externalLinks: "/external-links",
     inventory: "/inventory",
     teams: "/teams",

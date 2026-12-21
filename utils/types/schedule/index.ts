@@ -10,6 +10,9 @@ export interface ScheduleItem {
   start: string;
   // The real UTC start; missing on older rows.
   utcTime?: string | null;
+  // The venue's time zone abbreviation (e.g. "ET") when the backend sends it; otherwise it's worked out from
+  // `start` - `utcTime` (see venueZone in schedule/game-date).
+  timezone?: string | null;
   end: string | null;
   isAllDay: boolean;
   homeAway: "home" | "away" | "neutral" | null;

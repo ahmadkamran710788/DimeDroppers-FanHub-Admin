@@ -12,6 +12,7 @@ interface ExpandToggleProps {
 }
 
 // Figma "Row expand": the 24px chevron box at the start of a table row that opens its details under it.
+// Closed: a grey down chevron on a 6% fill. Open (Schedule 2.2): a white up chevron on a 16% fill.
 export default function ExpandToggle({ expanded, onToggle, label, className }: ExpandToggleProps) {
   return (
     <button
@@ -20,16 +21,17 @@ export default function ExpandToggle({ expanded, onToggle, label, className }: E
       aria-label={expanded ? `Hide ${label}` : `Show ${label}`}
       onClick={onToggle}
       className={cn(
-        "size-6 shrink-0 rounded-[6px] bg-[#ffffff0f] border border-[#ffffff1f] flex items-center justify-center hover:bg-white/[0.12] transition-colors",
+        "size-6 shrink-0 rounded-[6px] border border-[#ffffff1f] flex items-center justify-center transition-colors",
+        expanded ? "bg-[#ffffff29]" : "bg-[#ffffff0f] hover:bg-white/[0.12]",
         className
       )}
     >
       <Image
-        src="/icons/icon-row-expand.svg"
+        src={expanded ? "/icons/icon-row-collapse.svg" : "/icons/icon-row-expand.svg"}
         alt=""
         width={16}
         height={16}
-        className={cn("size-4 transition-transform", expanded && "rotate-180")}
+        className="size-4"
       />
     </button>
   );

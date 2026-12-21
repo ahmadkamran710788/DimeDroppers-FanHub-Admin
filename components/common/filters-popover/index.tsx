@@ -17,6 +17,8 @@ interface FiltersPopoverProps {
   onApply: () => void;
   // Cancel closes the popover; pass this to also undo unsaved choices.
   onCancel?: () => void;
+  // Called as the popover opens, e.g. to start the fields from the applied filters.
+  onOpen?: () => void;
   // Which edge of the trigger the panel lines up with.
   align?: "left" | "right";
   className?: string;
@@ -31,6 +33,7 @@ export default function FiltersPopover({
   applyLabel,
   onApply,
   onCancel,
+  onOpen,
   align = "right",
   className,
 }: FiltersPopoverProps) {
@@ -70,7 +73,10 @@ export default function FiltersPopover({
         icon={<Image src="/icons/icon-filter.svg" alt="" width={24} height={24} className="size-6" />}
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          if (!open) onOpen?.();
+          setOpen(!open);
+        }}
         // Figma: 112px wide, icon and label from the left; a 1px pink stroke while open or filtering, drawn
         // inside the box (a ring, not a border) so the icon stays 12px from the edge.
         className={cn("w-[112px] justify-start", (open || activeCount > 0) && "ring-1 ring-inset ring-[#ff34bf]")}
