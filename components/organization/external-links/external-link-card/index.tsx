@@ -62,24 +62,25 @@ export default function ExternalLinkCard({ config }: ExternalLinkCardProps) {
   const result = check.kind !== "idle" && check.url === current ? check : null;
   const failed = result?.kind === "failed" ? result : null;
 
-  const status: LinkStatus = dirty
-    ? "unsaved"
-    : !current
-      ? "not-set"
-      : !config.testable || result?.kind === "untestable"
-        ? "not-testable"
-        : result?.kind === "ok"
-          ? "connected"
-          : failed
-            ? "failed"
-            : // Being tested, or the saved link's first check is still on its way.
-              "checking";
+  const checking = result?.kind === "checking";
+  // A test of the link in the field shows its outcome, saved or not; an unsaved link nobody tested says so.
+  const status: LinkStatus = checking
+    ? "checking"
+    : result?.kind === "ok"
+      ? "connected"
+      : failed
+        ? "failed"
+        : dirty
+          ? "unsaved"
+          : !current
+            ? "not-set"
+            : !config.testable || result?.kind === "untestable"
+              ? "not-testable"
+              : // The saved link's first check is still on its way.
+                "checking";
 
-  const footer = dirty
-    ? "Not saved yet"
-    : result?.kind === "ok" || result?.kind === "failed"
-      ? lastCheckedLabel(result.checkedAt)
-      : "";
+  const checked = result?.kind === "ok" || result?.kind === "failed" ? lastCheckedLabel(result.checkedAt) : "";
+  const footer = dirty ? (checked ? `${checked} · Not saved yet` : "Not saved yet") : checked;
 
   const validate = (): string | null => {
     // An optional link may be saved empty (clears it).
@@ -112,6 +113,8 @@ export default function ExternalLinkCard({ config }: ExternalLinkCardProps) {
         ? { kind: "ok", url: tested, checkedAt }
         : { kind: "failed", url: tested, checkedAt, status: res.status }
     );
+    // A failed test shows its alert under the field; a working one says so here too.
+    if (res.kind === "ok") toast.success(`Connected: your ${config.providerName} link works.`);
   };
 
   const save = async () => {
@@ -184,10 +187,10 @@ export default function ExternalLinkCard({ config }: ExternalLinkCardProps) {
         {config.testable && (
           <Button
             variant="glass"
-            label="Test connection"
+            label={checking ? "Testing…" : "Test connection"}
             onClick={testConnection}
             // Nothing to test in an empty field.
-            disabled={!current || result?.kind === "checking"}
+            disabled={!current || checking}
             className="shrink-0 self-start sm:mt-8 px-6 whitespace-nowrap disabled:opacity-40"
           />
         )}
