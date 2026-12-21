@@ -20,6 +20,8 @@ interface WizardFooterProps {
   onSecondary?: () => void;
   primaryIcon?: ReactNode;
   primaryIconPosition?: "start" | "end";
+  // Extra utilities for the primary button, e.g. Edit game's fixed 177px "Save changes".
+  primaryClassName?: string;
   // Red text action beside the left-hand button, e.g. Edit game's "Delete game" (with Figma's trash icon).
   destructiveLabel?: string;
   onDestructive?: () => void;
@@ -39,6 +41,7 @@ export default function WizardFooter({
   onSecondary,
   primaryIcon,
   primaryIconPosition,
+  primaryClassName,
   destructiveLabel,
   onDestructive,
   withSidebar = true,
@@ -76,6 +79,7 @@ export default function WizardFooter({
             iconPosition={primaryIconPosition}
             onClick={onPrimary}
             disabled={primaryDisabled}
+            className={primaryClassName}
           />
         )}
       </div>

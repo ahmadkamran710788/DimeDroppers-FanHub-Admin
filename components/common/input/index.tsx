@@ -24,6 +24,8 @@ interface InputProps {
   disabled?: boolean;
   // Adds an asterisk after the label.
   required?: boolean;
+  // Adds a muted "(optional)" after the label, as in Figma's "Court / Field (optional)" (same as DateField).
+  optional?: boolean;
   className?: string;
   labelClassName?: string;
   // Extra utilities for the <input> itself (e.g. a white fill or right-aligned text).
@@ -58,6 +60,7 @@ export default function Input({
   type = "text",
   disabled = false,
   required,
+  optional,
   className,
   labelClassName,
   inputClassName,
@@ -77,6 +80,7 @@ export default function Input({
       {label}
       {/* In the label's own colour, as in the redesign (e.g. "Organization name *"). */}
       {required && <span> *</span>}
+      {optional && <span className="text-[#a8a8b2]"> (optional)</span>}
     </label>
   );
 

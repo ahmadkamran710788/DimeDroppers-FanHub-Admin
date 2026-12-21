@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Users } from "lucide-react";
+import { cn } from "@/utils/cn";
 
 const initials = (name: string) =>
   name
@@ -14,13 +15,15 @@ interface ContactAvatarProps {
   src?: string | null;
   // A group chat: a people icon instead of a photo or initials.
   group?: boolean;
+  // Extra utilities, e.g. the requests table's 12% fill with a bottom rule.
+  className?: string;
 }
 
 // 40px round avatar: the member's photo, or their initials when there is none.
-export default function ContactAvatar({ name, src, group = false }: ContactAvatarProps) {
+export default function ContactAvatar({ name, src, group = false, className }: ContactAvatarProps) {
   if (group) {
     return (
-      <span className="size-10 shrink-0 rounded-full bg-white/15 flex items-center justify-center text-white">
+      <span className={cn("size-10 shrink-0 rounded-full bg-white/15 flex items-center justify-center text-white", className)}>
         <Users className="size-5" strokeWidth={2} />
       </span>
     );
@@ -34,12 +37,17 @@ export default function ContactAvatar({ name, src, group = false }: ContactAvata
         height={40}
         // Fan avatars are presigned S3 URLs, and no remote image host is configured.
         unoptimized={src.startsWith("http")}
-        className="size-10 shrink-0 rounded-full object-cover bg-white/10"
+        className={cn("size-10 shrink-0 rounded-full object-cover bg-white/10", className)}
       />
     );
   }
   return (
-    <span className="size-10 shrink-0 rounded-full bg-white/15 flex items-center justify-center text-sm font-semibold text-white">
+    <span
+      className={cn(
+        "size-10 shrink-0 rounded-full bg-white/15 flex items-center justify-center text-sm font-semibold text-white",
+        className
+      )}
+    >
       {initials(name)}
     </span>
   );

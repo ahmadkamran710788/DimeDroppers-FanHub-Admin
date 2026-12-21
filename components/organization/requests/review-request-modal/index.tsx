@@ -10,25 +10,33 @@ import apiCall from "@/utils/api-call";
 import type { GameRequest } from "@/utils/types/game-request";
 import { validateAndSetErrors } from "@/utils/validation";
 
-export type ReviewAction = "accept" | "reject";
+// "revoke" undoes an approval: the API's reject on an ACCEPTED request clears the fan from the game.
+export type ReviewAction = "accept" | "reject" | "revoke";
+
+const WORDING: Record<ReviewAction, { title: string; confirm: string; busy: string; done: string }> = {
+  accept: { title: "Approve Request", confirm: "Approve", busy: "Approving…", done: "Request approved" },
+  reject: { title: "Reject Request", confirm: "Reject", busy: "Rejecting…", done: "Request rejected" },
+  revoke: { title: "Revoke Approval", confirm: "Revoke", busy: "Revoking…", done: "Approval revoked" },
+};
 
 interface ReviewRequestModalProps {
   config: GameRequestConfig;
-  /** The PENDING request being reviewed; null = closed. */
+  /** The request being approved, rejected or revoked; null = closed. */
   target: GameRequest | null;
   action: ReviewAction;
   onClose: () => void;
   onDone: () => void;
 }
 
-// Accept or reject a per-game scorekeeper / videographer request, with an optional note
-// (shown to the fan).
+// Approve or reject a per-game scorekeeper / videographer request, or revoke an approval, with an optional
+// note (shown to the fan).
 export default function ReviewRequestModal({ config, target, action, onClose, onDone }: ReviewRequestModalProps) {
   const role = config.role.toLowerCase();
   const [note, setNote] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const isAccept = action === "accept";
+  const wording = WORDING[action];
 
   const handleClose = () => {
     if (loading) return;
@@ -47,7 +55,7 @@ export default function ReviewRequestModal({ config, target, action, onClose, on
       method: "POST",
       data: note.trim() ? { reviewNote: note.trim() } : {},
       showSuccessToast: true,
-      successMessage: isAccept ? "Request accepted" : "Request rejected",
+      successMessage: wording.done,
     });
     setLoading(false);
 
@@ -63,7 +71,7 @@ export default function ReviewRequestModal({ config, target, action, onClose, on
   const game = target?.game.title ?? "this game";
 
   return (
-    <Modal isOpen={!!target} onClose={handleClose} title={isAccept ? "Accept Request" : "Reject Request"}>
+    <Modal isOpen={!!target} onClose={handleClose} title={wording.title}>
       <div className="w-full flex flex-col gap-6">
         <p className="text-midnight-navy/80 text-base leading-6">
           {isAccept ? (
@@ -72,6 +80,12 @@ export default function ReviewRequestModal({ config, target, action, onClose, on
               <span className="font-semibold">{game}</span>?
               {target && !target.inPool && ` They'll also be added to your ${role} pool.`} This replaces any {role}{" "}
               already assigned to the game.
+            </>
+          ) : action === "revoke" ? (
+            <>
+              Remove <span className="font-semibold">{name}</span> as the official {role} for{" "}
+              <span className="font-semibold">{game}</span>? Their request moves to Rejected, and you can approve
+              someone else.
             </>
           ) : (
             <>
@@ -97,7 +111,7 @@ export default function ReviewRequestModal({ config, target, action, onClose, on
         <div className="flex gap-3">
           <Button label="Cancel" variant="secondary" onClick={handleClose} disabled={loading} fullWidth />
           <Button
-            label={loading ? (isAccept ? "Accepting…" : "Rejecting…") : isAccept ? "Accept" : "Reject"}
+            label={loading ? wording.busy : wording.confirm}
             variant={isAccept ? "cta" : "danger"}
             onClick={handleConfirm}
             disabled={loading}

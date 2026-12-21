@@ -23,6 +23,9 @@ interface DateFieldProps {
   className?: string;
   labelClassName?: string;
   disabled?: boolean;
+  // Marks a field the user still has to fill, e.g. Duplicate game's cleared Date: Figma's purple border and a
+  // navy 50% placeholder ("Select a date") instead of the grey "Not set".
+  attention?: boolean;
 }
 
 // "2027-01-11" → "Sat, Jan 11, 2027" (design format), parsed as a local date.
@@ -57,6 +60,7 @@ export default function DateField({
   className,
   labelClassName,
   disabled = false,
+  attention = false,
 }: DateFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -84,12 +88,18 @@ export default function DateField({
           // 2px border inside the 48px height; icon 16px from the outer edge, text 8px after it.
           "relative h-12 w-full px-[14px] rounded-[8px] bg-white border-2 border-[#0b1c2d1c] shadow-[inset_0px_1px_0px_0px_#ffffff29] cursor-pointer",
           "flex items-center gap-2 focus-within:border-steel-blue transition-colors",
+          attention && "border-[#c78cff]",
           error && "border-error focus-within:border-error",
           disabled && "opacity-50 cursor-not-allowed"
         )}
       >
         <Image src={ICONS[type]} alt="" width={20} height={20} className="size-5 shrink-0" />
-        <span className={cn("text-base font-medium leading-6 truncate", value ? "text-midnight-navy" : "text-[#8a8f99]")}>
+        <span
+          className={cn(
+            "text-base font-medium leading-6 truncate",
+            value ? "text-midnight-navy" : attention ? "text-midnight-navy/50" : "text-[#8a8f99]"
+          )}
+        >
           {value ? (type === "time" ? formatTime(value) : formatDate(value)) : placeholder}
         </span>
         <input
