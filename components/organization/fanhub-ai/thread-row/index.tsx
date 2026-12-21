@@ -1,10 +1,7 @@
 "use client";
 
+import Image from "next/image";
 import RowActionsMenu from "@/components/common/row-actions-menu";
-import StatusPill from "@/components/common/status-pill";
-import { STATE_STYLE } from "@/components/organization/fanhub-ai/data";
-import { plainText } from "@/components/organization/fanhub-ai/rich-text";
-import { formatListTime } from "@/components/organization/messages/helpers";
 import { cn } from "@/utils/cn";
 import type { ThreadSummary } from "@/utils/types/organiser-agent";
 
@@ -16,47 +13,37 @@ interface ThreadRowProps {
   onDelete: () => void;
 }
 
-// One chat in the list: its first message as the title, when it was last active and how its last reply ended,
-// with a ⋮ menu to delete it.
+// Figma "Chat · …": one chat in the list, its title only (16px across, 8px down, a 16/24 line cut with "…").
+// The open chat and the one under the pointer get a #ffffff0f fill and their ⋮ menu (to delete it); otherwise
+// the menu takes no room, so the title runs to the row's end.
 export default function ThreadRow({ thread, selected, onSelect, onDelete }: ThreadRowProps) {
-  const style = thread.lastState ? STATE_STYLE[thread.lastState] : null;
-  // A one-line preview of the last message, without the agent's Markdown; the organiser's own gets a "You:" prefix.
-  const lastText = thread.lastMessage?.text ? plainText(thread.lastMessage.text) : "";
-  const preview = lastText ? (thread.lastMessage?.role === "USER" ? `You: ${lastText}` : lastText) : null;
+  const title = thread.title || "New chat";
   return (
     <div
       className={cn(
-        "flex items-start gap-1 rounded-[8px] border transition-colors",
-        selected ? "bg-white/10 border-[#8b6dff]" : "border-transparent hover:bg-white/5"
+        "group shrink-0 w-full flex items-center gap-3 pl-4 pr-2 rounded-[8px] transition-colors",
+        selected ? "bg-[#ffffff0f]" : "hover:bg-[#ffffff0f]"
       )}
     >
-      {/* A clickable row (title, state badge, time and a preview), not an action button. */}
+      {/* A clickable row (the chat's title), not an action button: it covers the row's padding too. */}
       <button
         type="button"
         onClick={onSelect}
         aria-current={selected ? "true" : undefined}
-        className="cursor-pointer min-w-0 flex-1 flex flex-col gap-1 pl-3 py-3 text-left"
+        title={title}
+        className="cursor-pointer min-w-0 flex-1 -ml-4 pl-4 py-2 text-left text-base leading-6 text-white truncate"
       >
-        <span className="flex items-center justify-between gap-2">
-          <span className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate text-sm font-semibold text-white">{thread.title || "New chat"}</span>
-            {style && (
-              <StatusPill
-                label={style.label}
-                color={style.color}
-                className="shrink-0 h-auto px-1.5 py-0.5"
-                textClassName={cn("text-[10px] font-semibold", style.text)}
-              />
-            )}
-          </span>
-          <span className="shrink-0 text-[11px] text-white/40">{formatListTime(thread.updatedAt)}</span>
-        </span>
-        {preview && <span className="block truncate text-xs text-white/50">{preview}</span>}
+        {title}
       </button>
       <RowActionsMenu
         items={[{ label: "Delete chat", variant: "destructive", onSelect: onDelete }]}
-        ariaLabel={`Actions for ${thread.title || "this chat"}`}
-        className="mt-2 mr-1 shrink-0"
+        ariaLabel={`Actions for ${title}`}
+        trigger={<Image src="/icons/icon-more.svg" alt="" width={24} height={24} className="size-6" />}
+        className={cn(
+          "size-6 p-0 rounded-[4px] border-0 bg-transparent shadow-none hover:bg-white/10",
+          // Kept while its menu is open, and for the keyboard once the row has focus.
+          !selected && "hidden group-hover:flex group-focus-within:flex aria-expanded:flex"
+        )}
       />
     </div>
   );

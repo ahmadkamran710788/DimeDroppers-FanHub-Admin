@@ -22,8 +22,22 @@ export const AREAS: Record<AgentArea, { label: string; hint: string }> = {
   },
 };
 
-// Over the message box once a chat has started, until the organiser types.
-export const QUICK_PROMPTS = ["What’s on this weekend?", "Any requests waiting?", "How’s fundraising going?"];
+/// The stamp over every message, with its day even when it is today: "Dec 8, 5:08 PM".
+export const formatStamp = (iso: string) => {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const day = date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return `${day}, ${date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+};
+
+// The new chat's suggestions (Figma 8.1): each sends its prompt as the first message.
+export const STARTERS: { label: string; prompt: string }[] = [
+  { label: "Upcoming games", prompt: "Show my upcoming games" },
+  { label: "Add a team", prompt: "I want to add a team" },
+  { label: "Move a game", prompt: "I want to move a game" },
+  { label: "Invite a coach", prompt: "I want to invite a coach" },
+  { label: "Donation campaigns", prompt: "Show my donation campaigns" },
+];
 
 // The API's limit on one message.
 export const MESSAGE_MAX_CHARS = 1000;

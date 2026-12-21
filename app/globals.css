@@ -183,6 +183,29 @@ body {
   }
 }
 
+/* Figma "Scrollbar" inside a panel (FanHub AI chats and messages, Agent settings): a 4px bar, #ffffff0f track with a
+   #ffffff4d thumb, 4px from the panel's right edge and 8px from its top and bottom. The gutter is 8px and always kept,
+   so the content is as wide whether or not the list scrolls: the bar fills its left 4px (the 4px right border is
+   transparent), and the 8px right radius leaves the painted bar a 4px one. */
+@utility panel-scrollbar {
+  scrollbar-gutter: stable;
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+  &::-webkit-scrollbar-track {
+    margin-block: 8px;
+    background: #ffffff0f;
+    background-clip: padding-box;
+    border-right: 4px solid transparent;
+    border-radius: 4px 8px 8px 4px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: #ffffff4d;
+    background-clip: padding-box;
+    border-right: 4px solid transparent;
+    border-radius: 4px 8px 8px 4px;
+  }
+}
 /* A list inside a card (Communications' chats, teams and people): Figma's thin bar, a 4px #ffffff4d thumb on a
    #ffffff0f track 4px in from the edge and 8px from the top and bottom (the 12px bar's 4px clear borders). */
 .panel-scroll::-webkit-scrollbar {
@@ -200,6 +223,7 @@ body {
   background: #ffffff4d padding-box;
 }
 @supports not selector(::-webkit-scrollbar) {
+  .panel-scrollbar,
   .panel-scroll {
     scrollbar-width: thin;
     scrollbar-color: #ffffff4d #ffffff0f;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Clock, X } from "lucide-react";
+import { Clock } from "lucide-react";
 import Button from "@/components/common/button";
 import type { ConfirmBlock as ConfirmBlockData } from "@/utils/types/organiser-agent";
 
@@ -16,22 +16,22 @@ interface ConfirmBlockProps {
   hideSummary?: boolean;
 }
 
-// Confirm / Cancel for a change the agent previewed. Nothing changes until Confirm; the buttons go after
-// expiresAt (10 minutes).
+// Confirm / Cancel for a change the agent previewed (Figma 8.3: on the preview card, 48px buttons 16px apart).
+// Nothing changes until Confirm; the buttons go at expiresAt (10 minutes; Figma shows no countdown). The card around
+// it is the caller's.
 export default function ConfirmBlock({ block, active, expired, onAnswer, hideSummary = false }: ConfirmBlockProps) {
   const [now, setNow] = useState(() => Date.now());
   const [sending, setSending] = useState<"CONFIRM" | "CANCEL" | null>(null);
 
-  // Ticks each second while it can be answered, for the countdown and to take the buttons away at expiresAt.
-  useEffect(() => {
-    if (!active) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [active]);
-
   const left = Date.parse(block.expiresAt) - now;
   const timedOut = Number.isNaN(left) || left <= 0;
-  const countdown = timedOut ? "" : `${Math.floor(left / 60_000)}:${String(Math.floor((left % 60_000) / 1000)).padStart(2, "0")}`;
+
+  // Re-renders once at expiresAt, to take the buttons away.
+  useEffect(() => {
+    if (!active || timedOut) return;
+    const timer = setTimeout(() => setNow(Date.now()), left + 50);
+    return () => clearTimeout(timer);
+  }, [active, timedOut, left]);
 
   // Set at once (state lags a render), so a double click answers only once.
   const lockRef = useRef(false);
@@ -51,37 +51,32 @@ export default function ConfirmBlock({ block, active, expired, onAnswer, hideSum
   const gone = expired || timedOut;
   const live = active && !gone;
 
+  // An older reply's confirmation on a card that already lists the change: nothing left to show.
+  if (hideSummary && !live && !(active && gone)) return null;
+
   return (
-    <div className="w-full rounded-[8px] border border-[#8b6dff]/40 bg-[#2a2148]/60 p-3 flex flex-col gap-3">
-      {!hideSummary && <p className="text-sm text-white break-words">{block.summary}</p>}
+    <div className="w-full flex flex-col gap-4">
+      {!hideSummary && <p className="text-sm leading-5 text-white break-words">{block.summary}</p>}
       {live ? (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-4">
           <Button
             variant="cta"
-            size="sm"
             label={sending === "CONFIRM" ? "Confirming…" : "Confirm"}
-            icon={<Check className="size-4" />}
             onClick={() => void answer("CONFIRM")}
             disabled={sending !== null}
-            className="h-9 px-4 text-sm"
           />
           <Button
-            size="sm"
+            variant="glass"
             label={sending === "CANCEL" ? "Cancelling…" : "Cancel"}
-            icon={<X className="size-4" />}
             onClick={() => void answer("CANCEL")}
             disabled={sending !== null}
-            className="h-9 px-4 text-sm"
+            className="px-6"
           />
-          <span className="ml-1 flex items-center gap-1 text-xs text-white/60 tabular-nums">
-            <Clock className="size-3.5" aria-hidden="true" />
-            {`Expires in ${countdown}`}
-          </span>
         </div>
       ) : (
         active &&
         gone && (
-          <p className="flex items-center gap-1.5 text-xs text-white/60">
+          <p className="flex items-center gap-1.5 text-xs leading-[19px] text-[#ffffff80]">
             <Clock className="size-3.5" aria-hidden="true" />
             This confirmation expired. Ask again to make the change.
           </p>

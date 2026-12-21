@@ -113,10 +113,35 @@ const isContact = (record: Values) =>
   Object.keys(record).every((key) => CONTACT_KEYS.includes(key)) &&
   ("email" in record || "phone" in record);
 
-// One value: a status as its chip, a link as a short link, a colour as a swatch, money as money, a list (ticket
+// A change the confirm card shows as before → after ("$745 → $1,000"): { from, to } (or old / new, before / after).
+const CHANGE_KEYS: [string, string][] = [
+  ["from", "to"],
+  ["old", "new"],
+  ["before", "after"],
+];
+const changeOf = (value: unknown): [unknown, unknown] | null => {
+  if (!isRecord(value)) return null;
+  const keys = Object.keys(value);
+  const pair = CHANGE_KEYS.find(([a, b]) => keys.length === 2 && a in value && b in value);
+  return pair ? [value[pair[0]], value[pair[1]]] : null;
+};
+
+// One value: a change as before → after (the old one struck through, the new one in Semi Bold 16/24), a status as its chip, a link as a short link, a colour as a swatch, money as money, a list (ticket
 // types, teams) as chips, an address or a contact as one line, social links as link chips (empty ones as
 // "not added"), anything else as text.
 function FieldValue({ name, value, zone }: { name: string; value: unknown; zone: string | null }) {
+  const change = changeOf(value);
+  if (change) {
+    return (
+      <span className="flex flex-wrap items-center gap-2">
+        <span className="line-through text-[#ffffff80]">{formatField(name, change[0], zone)}</span>
+        <span className="text-[#ffffff80]" aria-label="changes to">
+          →
+        </span>
+        <span className="text-base font-semibold leading-6 text-white">{formatField(name, change[1], zone)}</span>
+      </span>
+    );
+  }
   if (STATUS_FIELD_KEYS.has(name) && typeof value === "string" && value) return <StatusChip status={value} />;
   if (isUrl(value)) return <ExternalLink href={value}>{shortUrl(value)}</ExternalLink>;
   if (isColor(value)) return <Swatch color={value} />;
@@ -192,13 +217,14 @@ export default function KeyValueList({ values, zone = null, hideEmpty = false, s
     .map(([key, value]): [string, unknown] =>
       key === "timezone" && typeof value === "string" && value ? [key, zoneLabel(value)] : [key, value]
     );
-  if (entries.length === 0) return <p className="text-xs text-white/50">No details.</p>;
+  if (entries.length === 0) return <p className="text-xs leading-[19px] text-[#ffffff80]">No details.</p>;
+  // Figma "Field · …": a 128px #ffffff99 label and the value 16px after it, Regular 14/20, 16px between rows.
   return (
-    <dl className={cn("grid grid-cols-[minmax(0,150px)_minmax(0,1fr)] text-[13px]", className)}>
+    <dl className={cn("grid grid-cols-[minmax(0,128px)_minmax(0,1fr)] gap-4 text-sm leading-5", className)}>
       {entries.map(([key, value]) => (
-        <div key={key} className="contents [&:not(:last-child)>*]:border-b [&>*]:border-white/5">
-          <dt className="py-2 pr-4 text-white/55 break-words">{fieldLabel(key)}</dt>
-          <dd className="py-2 text-white break-words">
+        <div key={key} className="contents">
+          <dt className="text-[#ffffff99] break-words">{fieldLabel(key)}</dt>
+          <dd className="min-w-0 text-white break-words">
             <FieldValue name={key} value={value} zone={own} />
           </dd>
         </div>

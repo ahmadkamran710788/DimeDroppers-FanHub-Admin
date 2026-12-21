@@ -9,10 +9,10 @@ import { orgKindOf, useAuth } from "@/context/auth";
 // Figma External Links (6.1–6.3): one card per link in the 736px column and the "Where fans see links" note beside
 // them.
 export default function ExternalLinksPage() {
-  // A tournament only links its team store; GoFan and NFHS Network are for schools.
+  // A tournament only links its team store; a school only its GoFan ticketing and NFHS Network streaming.
   const { org } = useAuth();
   const isTournament = orgKindOf(org) === "tournament";
-  const links = isTournament ? EXTERNAL_LINKS.filter((l) => !l.schoolOnly) : EXTERNAL_LINKS;
+  const links = EXTERNAL_LINKS.filter((l) => (isTournament ? !l.schoolOnly : !l.tournamentOnly));
   const copy = PAGE_COPY[isTournament ? "tournament" : "school"];
 
   return (
