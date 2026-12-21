@@ -5,10 +5,10 @@ import { EXTERNAL_LINKS } from "@/components/organization/external-links/data";
 import { orgKindOf, useAuth } from "@/context/auth";
 
 export default function ExternalLinksPage() {
-  // A tournament only links its team store; GoFan and NFHS Network are for schools.
+  // A tournament only links its team store; a school only its GoFan ticketing and NFHS Network streaming.
   const { org } = useAuth();
   const isTournament = orgKindOf(org) === "tournament";
-  const links = isTournament ? EXTERNAL_LINKS.filter((l) => !l.schoolOnly) : EXTERNAL_LINKS;
+  const links = EXTERNAL_LINKS.filter((l) => (isTournament ? !l.schoolOnly : !l.tournamentOnly));
 
   return (
     <div className="flex flex-col gap-8">
@@ -19,7 +19,7 @@ export default function ExternalLinksPage() {
         <p className="text-base lg:text-xl text-white/85">
           {isTournament
             ? "Add your team store link so fans can easily shop your official gear."
-            : "Add external links for ticketing, live streaming and your team store so fans can easily access your games and gear."}
+            : "Add external links for ticketing and live streaming so fans can easily access your games."}
         </p>
       </div>
 

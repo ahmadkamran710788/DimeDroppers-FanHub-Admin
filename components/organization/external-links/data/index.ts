@@ -27,6 +27,8 @@ export interface ExternalLinkConfig {
   optional?: boolean;
   // Shown to schools only (GoFan ticketing, NFHS Network streaming), not to tournaments.
   schoolOnly?: boolean;
+  // Shown to tournaments only (the T5 Sportswear team store), not to schools.
+  tournamentOnly?: boolean;
 }
 
 export const EXTERNAL_LINKS: ExternalLinkConfig[] = [
@@ -87,6 +89,7 @@ export const EXTERNAL_LINKS: ExternalLinkConfig[] = [
     // Same feature link the Activations "Team Stores" toggle uses.
     payloadKey: "teamStores",
     savedField: "teamStoresLink",
+    tournamentOnly: true,
   },
 ];
 
