@@ -206,8 +206,25 @@ body {
     border-radius: 4px 8px 8px 4px;
   }
 }
+/* A list inside a card (Communications' chats, teams and people): Figma's thin bar, a 4px #ffffff4d thumb on a
+   #ffffff0f track 4px in from the edge and 8px from the top and bottom (the 12px bar's 4px clear borders). */
+.panel-scroll::-webkit-scrollbar {
+  width: 12px;
+}
+.panel-scroll::-webkit-scrollbar-track {
+  margin-block: 8px;
+  border: 4px solid transparent;
+  border-radius: 9999px;
+  background: #ffffff0f padding-box;
+}
+.panel-scroll::-webkit-scrollbar-thumb {
+  border: 4px solid transparent;
+  border-radius: 9999px;
+  background: #ffffff4d padding-box;
+}
 @supports not selector(::-webkit-scrollbar) {
-  .panel-scrollbar {
+  .panel-scrollbar,
+  .panel-scroll {
     scrollbar-width: thin;
     scrollbar-color: #ffffff4d #ffffff0f;
   }

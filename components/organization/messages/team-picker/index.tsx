@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import OrgCrest from "@/components/common/org-crest";
-import { ChevronRight } from "lucide-react";
 import Loader from "@/components/common/loader";
 import SearchInput from "@/components/common/search-input";
 import TeamAvatar from "@/components/common/team-avatar";
@@ -15,8 +15,10 @@ import apiCall from "@/utils/api-call";
 import { routes } from "@/utils/routes";
 import type { DivisionTeamsTreeResponse, TreeEvent } from "@/utils/types/exposure-event";
 
-// Clickable team rows (crest, two lines of text): native <button>s, not action buttons.
-const ROW = "cursor-pointer w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-left transition-colors";
+// Clickable team rows (logo, two lines of text): native <button>s, not action buttons. Figma 7.2: a 4% card with
+// a 8% outline, 16px padding and gaps.
+const ROW =
+  "cursor-pointer w-full shrink-0 flex items-center gap-4 p-4 rounded-[8px] border border-[#ffffff14] bg-[#ffffff0a] hover:bg-[#ffffff14] text-left transition-colors";
 
 interface TeamPickerProps {
   onPick: (team: ChatTeam) => void;
@@ -27,17 +29,19 @@ function Row({ onClick, avatar, title, subtitle }: { onClick: () => void; avatar
     <button type="button" onClick={onClick} className={ROW}>
       {avatar}
       <span className="flex-1 flex flex-col min-w-0">
-        <span className="text-sm font-semibold text-white truncate">{title}</span>
-        <span className="text-xs text-white/50 truncate">{subtitle}</span>
+        <span className="truncate text-base font-semibold leading-6 text-white">{title}</span>
+        <span className="truncate text-xs leading-[19px] text-[#ffffff99]">{subtitle}</span>
       </span>
-      <ChevronRight className="size-4 text-white/50" />
+      <Image src="/icons/icon-chevron-right-24.svg" alt="" width={24} height={24} className="shrink-0" />
     </button>
   );
 }
 
-// A school's own teams (its sport departments).
+// A school's own teams (its sport departments): the team's logo, else the school's, as Figma 7.2 shows it (square,
+// no ring), and "Basketball · Middle School" under the name.
 function SchoolTeams({ onPick }: TeamPickerProps) {
-  const { teams, loading } = useOrgTeams();
+  const { departments, loading } = useOrgTeams();
+  const teams = departments.flatMap((d) => d.teams.map((t) => ({ ...t, sport: d.name })));
 
   if (loading) return <Loader />;
   if (teams.length === 0) return <p className="py-12 text-center text-sm text-white/50">No teams yet. Add a team to message its people.</p>;
@@ -47,11 +51,9 @@ function SchoolTeams({ onPick }: TeamPickerProps) {
         <Row
           key={t.id}
           onClick={() => onPick({ id: t.id, name: t.name, kind: "SCHOOL_TEAM" })}
-          avatar={
-            <OrgCrest size={40} className="p-0.5" style={{ borderColor: t.ring }} />
-          }
+          avatar={<OrgCrest size={40} logoUrl={t.logoUrl} className="rounded-none border-0 bg-transparent object-contain" />}
           title={t.name}
-          subtitle={`${t.sport} · ${t.level}`}
+          subtitle={[t.sport, t.level].filter(Boolean).join(" · ")}
         />
       ))}
     </>
@@ -132,7 +134,7 @@ function TournamentTeams({ onPick }: TeamPickerProps) {
   );
 }
 
-// "Choose a Team" for a new message: a school's teams, or a tournament's event teams.
+// "Choose a team" for a new message (Figma 7.2): a school's teams, or a tournament's event teams.
 export default function TeamPicker({ onPick }: TeamPickerProps) {
   const { org } = useAuth();
   return orgKindOf(org) === "tournament" ? <TournamentTeams onPick={onPick} /> : <SchoolTeams onPick={onPick} />;

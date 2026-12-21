@@ -21,8 +21,9 @@ export default function WelcomeScreen({ onPick, disabled }: WelcomeScreenProps) 
         iconSize={24}
         title="Ask your agent"
         description="It looks up, adds and changes your games, teams, campaigns and tickets, only in your organization. Nothing changes until you confirm."
-        titleClassName="text-base"
-        descriptionClassName="max-w-[522px] leading-6"
+        // 16/24 title and line, the line wrapping at Figma's 522px.
+        size="sm"
+        className="max-w-[522px]"
       />
       <SuggestionChips
         suggestions={STARTERS.map((s) => s.label)}
