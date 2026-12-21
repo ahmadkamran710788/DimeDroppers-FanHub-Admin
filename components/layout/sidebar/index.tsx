@@ -20,6 +20,7 @@ import {
   MapPin,
   MessageCircle,
   Package,
+  ShieldCheck,
   Trophy,
   type LucideProps,
 } from "lucide-react";
@@ -46,6 +47,8 @@ const NAV_SECTIONS: NavSection[] = [
       { icon: "/icons/nav/users.svg", label: "Teams", href: routes.ui.teams },
       { icon: "/icons/nav/clipboard.svg", label: "Scorekeeper Requests", href: routes.ui.scorekeeperRequests },
       { icon: "/icons/nav/video.svg", label: "Videographer Requests", href: routes.ui.videographerRequests },
+      // What Fan Hub moderation hid or removed on the Fan Wall and pools (FANHUB_MODERATION_ADMIN.md §8–9).
+      { icon: <ShieldCheck {...LUCIDE} />, label: "Moderation", href: routes.ui.moderation },
       { icon: "/icons/nav/link.svg", label: "External Links", href: routes.ui.externalLinks },
       { icon: "/icons/nav/message-square.svg", label: "Communications", href: routes.ui.communications },
     ],

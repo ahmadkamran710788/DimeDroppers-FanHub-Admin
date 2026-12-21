@@ -21,6 +21,8 @@ export const routes = {
     videographers: "/videographers",
     scorekeeperRequests: "/scorekeeper-requests",
     videographerRequests: "/videographer-requests",
+    // What Fan Hub moderation hid or removed on the org's Fan Wall and pools (FANHUB_MODERATION_ADMIN.md §8–9).
+    moderation: "/moderation",
     importSchedule: "/schedule/import",
     gameRecap: (gameId: string) => `/schedule/games/${gameId}/recap`,
     gameHighlights: (gameId: string) => `/schedule/games/${gameId}/highlights`,

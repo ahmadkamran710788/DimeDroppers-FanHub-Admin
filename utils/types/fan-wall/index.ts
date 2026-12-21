@@ -47,6 +47,11 @@ export interface PhotoboothGallery {
   summary: { totalJobs: number; completedCount: number; failedCount: number; queuedCount: number };
 }
 
+// Fan Hub moderation's say on a photo (FANHUB_MODERATION_ADMIN.md §8): VISIBLE (fans see it once approved), PENDING
+// (waiting for the automatic photo check), HIDDEN (hidden after reports, waiting for a moderator) or REMOVED (taken down
+// by a moderator; its image URL is null). Only Fan Hub moderation brings a HIDDEN or REMOVED photo back.
+export type FanWallModerationStatus = "VISIBLE" | "PENDING" | "HIDDEN" | "REMOVED";
+
 export interface FanWallFan {
   id: string;
   name: string;
@@ -60,7 +65,10 @@ export interface FanWallDraft {
   // A tournament submission's event; null for a school.
   eventId: string | null;
   status: PhotoboothReviewStatus;
-  imageUrl: string;
+  // null once Fan Hub moderation removed the photo.
+  imageUrl: string | null;
+  // Sent once the moderation backend is live; absent before.
+  moderationStatus?: FanWallModerationStatus;
   // null when the uploader's account was removed.
   fan: FanWallFan | null;
   reviewedAt: string | null;
@@ -79,12 +87,14 @@ export interface FanWallItem {
   sortOrder: number;
   createdAt: string;
   source?: "PHOTOBOOTH" | "UPLOAD";
+  // Sent once the moderation backend is live; absent before. A REMOVED item's image URLs are null.
+  moderationStatus?: FanWallModerationStatus;
   photoboothJob:
     | (Omit<PhotoboothJob, "progress" | "fan" | "reviewStatus"> & {
         fan: FanWallFan;
       })
     | null;
-  upload?: { imageUrl: string; fan: FanWallFan | null } | null;
+  upload?: { imageUrl: string | null; fan: FanWallFan | null } | null;
 }
 
 export interface FanWallPage {
