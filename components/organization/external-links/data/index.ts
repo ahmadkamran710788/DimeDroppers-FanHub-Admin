@@ -1,22 +1,15 @@
-import { Play, ShoppingBag, Ticket, type LucideIcon } from "lucide-react";
 import type { SavedSchool } from "@/utils/types/school";
-
-export type LinkTheme = "blue" | "purple" | "teal";
 
 export interface ExternalLinkConfig {
   id: "ticketing" | "streaming" | "store";
-  theme: LinkTheme;
-  // Header badge icon and its tweak (e.g. tilted ticket, filled play).
-  icon: LucideIcon;
-  iconClassName: string;
   title: string;
   description: string;
-  info: string;
   logo: string;
   logoAlt: string;
+  // Where Figma draws the logo inside its 96×64 box (an `inset-[…]` utility).
+  logoInset: string;
   label: string;
   placeholder: string;
-  hint: string;
   providerName: string;
   saveLabel: string;
   // Key in the feature-links PATCH payload.
@@ -27,90 +20,74 @@ export interface ExternalLinkConfig {
   optional?: boolean;
   // Shown to schools only (GoFan ticketing, NFHS Network streaming), not to tournaments.
   schoolOnly?: boolean;
+  // "Test connection" can check it (GoFan and NFHS Network pages). The T5 store can't be tested, so it has no
+  // Test button and reads "Not testable" (Figma 6.1).
+  testable: boolean;
 }
 
 export const EXTERNAL_LINKS: ExternalLinkConfig[] = [
   {
     id: "ticketing",
-    theme: "blue",
-    icon: Ticket,
-    iconClassName: "-rotate-45",
     title: "Ticketing",
-    description: "Add your GoFan link so fans can purchase tickets for your games.",
-    info: "This link will be shown on your team and game pages for fans to buy tickets.",
+    description: "Add your GoFan link so fans can buy tickets for your games.",
     logo: "/images/external-links/gofan-logo.png",
     logoAlt: "GoFan",
-    label: "GoFan Link",
+    logoInset: "inset-[calc(33.55%-0.33px)_calc(12.5%-0.75px)]",
+    label: "GoFan link",
     placeholder: "https://gofan.co/your-organization",
-    hint: "Enter your GoFan organization, team or event page link.",
     providerName: "GoFan",
-    saveLabel: "Save Ticketing Link",
+    saveLabel: "Save ticketing link",
     payloadKey: "buyTickets",
     savedField: "gofanSchoolPage",
     optional: true,
     schoolOnly: true,
+    testable: true,
   },
   {
     id: "streaming",
-    theme: "purple",
-    icon: Play,
-    iconClassName: "fill-white ml-1",
     title: "Streaming",
     description: "Add your NFHS Network link so fans can watch your games live and on-demand.",
-    info: "This link will be shown on your team and game pages for fans to watch the games online.",
     logo: "/images/external-links/nfhs-logo.png",
     logoAlt: "NFHS Network",
-    label: "NFHS Network Link",
+    logoInset: "inset-[calc(19.91%-0.6px)_calc(12.5%-0.75px)]",
+    label: "NFHS Network link",
     placeholder: "https://www.nfhsnetwork.com/your-organization",
-    hint: "Enter your NFHS Network organization, team or event page link.",
     providerName: "NFHS Network",
-    saveLabel: "Save Streaming Link",
+    saveLabel: "Save streaming link",
     payloadKey: "watchGame",
     savedField: "nfhsNetworkLink",
     schoolOnly: true,
+    testable: true,
   },
   {
     id: "store",
-    theme: "teal",
-    icon: ShoppingBag,
-    iconClassName: "",
-    title: "Team Store",
+    title: "Team store",
     description: "Add your T5 Sportswear online store link so fans can buy team apparel and fan wear.",
-    info: "This link will be shown on your team pages for fans to shop your official team store.",
     logo: "/images/external-links/t5-sportswear-logo.png",
     logoAlt: "T5 Sportswear",
-    label: "T5 Store Link",
+    logoInset: "inset-[calc(18.75%-0.63px)_calc(24.1%-0.52px)]",
+    label: "T5 Store link",
     placeholder: "https://www.t5sportswear.com/your-store",
-    hint: "Enter your T5 Sportswear online store link.",
     providerName: "T5 Sportswear",
-    saveLabel: "Save Store Link",
+    saveLabel: "Save team store link",
     // Same feature link the Activations "Team Stores" toggle uses.
     payloadKey: "teamStores",
     savedField: "teamStoresLink",
+    testable: false,
   },
 ];
 
-// Per-theme colours for the card, header strip, icon badge and info box.
-export const THEME = {
-  blue: {
-    card: "border-[#3B6FD9]/40 bg-[rgba(38,86,170,0.10)]",
-    strip: "bg-[rgba(38,86,170,0.16)]",
-    badge: "bg-[radial-gradient(circle_at_30%_30%,#3F8BF0,#1848B8)] shadow-[0_0_0_4px_rgba(63,139,240,0.25)]",
-    infoBox: "border-[#3B6FD9]/60 bg-[rgba(38,86,170,0.18)]",
-    infoIcon: "text-[#5B8DFF]",
+// The page's line under the title and the "Where fans see links" note, per organisation kind.
+export const PAGE_COPY = {
+  school: {
+    description:
+      "Add links for ticketing, live streaming and your team store so fans can easily access your games and gear.",
+    whereFansSee:
+      "Ticketing and streaming links show on your team and game pages so fans can buy tickets and watch. The store link shows on your team pages. Changes go live as soon as you save.",
   },
-  purple: {
-    card: "border-[#7B3FC0]/40 bg-[rgba(110,50,170,0.10)]",
-    strip: "bg-[rgba(110,50,170,0.16)]",
-    badge: "bg-[radial-gradient(circle_at_30%_30%,#A45BEA,#5E1FA8)] shadow-[0_0_0_4px_rgba(164,91,234,0.25)]",
-    infoBox: "border-[#7B3FC0]/60 bg-[rgba(110,50,170,0.18)]",
-    infoIcon: "text-[#B57BF0]",
+  // A tournament only links its team store.
+  tournament: {
+    description: "Add your team store link so fans can easily shop your official gear.",
+    whereFansSee: "The store link shows on your team pages. Changes go live as soon as you save.",
   },
-  teal: {
-    card: "border-[#1A9BD7]/40 bg-[rgba(20,140,200,0.10)]",
-    strip: "bg-[rgba(20,140,200,0.16)]",
-    badge: "bg-[radial-gradient(circle_at_30%_30%,#3CC3F2,#0B6FA8)] shadow-[0_0_0_4px_rgba(60,195,242,0.25)]",
-    infoBox: "border-[#1A9BD7]/60 bg-[rgba(20,140,200,0.18)]",
-    infoIcon: "text-[#4CC4F0]",
-  },
-} as const;
+};

@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
-import { Info, Link2, RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
 import Button from "@/components/common/button";
 import Input from "@/components/common/input";
-import ConnectionStatus, { type ConnectionState } from "@/components/organization/external-links/connection-status";
-import { THEME, type ExternalLinkConfig } from "@/components/organization/external-links/data";
+import FailedAlert from "@/components/organization/external-links/failed-alert";
+import { checkLink, lastCheckedLabel, type LinkCheck } from "@/components/organization/external-links/link-check";
+import StatusChip, { type LinkStatus } from "@/components/organization/external-links/status-chip";
+import type { ExternalLinkConfig } from "@/components/organization/external-links/data";
 import { useSetup } from "@/context/setup";
 import { cn } from "@/utils/cn";
 import apiCall from "@/utils/api-call";
@@ -17,17 +18,15 @@ interface ExternalLinkCardProps {
   config: ExternalLinkConfig;
 }
 
-// One provider section (Ticketing / Streaming / Team Store): header strip, logo, link field,
-// Test Connection, result box and Save.
+// Figma External Links card (6.1–6.3): the provider logo, title and status chip, the link field with "Test
+// connection" (testable providers only), the failed-test alert, and "Last checked" / "Not saved yet" beside Save.
 export default function ExternalLinkCard({ config }: ExternalLinkCardProps) {
   const { savedSchool, refreshSchool } = useSetup();
-  const theme = THEME[config.theme];
-  const Icon = config.icon;
 
-  const savedUrl = (savedSchool?.[config.savedField] as string | null | undefined) ?? "";
+  const savedUrl = ((savedSchool?.[config.savedField] as string | null | undefined) ?? "").trim();
   const [url, setUrl] = useState(savedUrl);
   const [error, setError] = useState("");
-  const [connection, setConnection] = useState<ConnectionState>({ kind: "idle" });
+  const [check, setCheck] = useState<LinkCheck>({ kind: "idle" });
   const [saving, setSaving] = useState(false);
 
   // Prefill once the saved school arrives (React's "adjust state on prop change" pattern).
@@ -37,50 +36,82 @@ export default function ExternalLinkCard({ config }: ExternalLinkCardProps) {
     if (!url) setUrl(savedUrl);
   }
 
-  const validate = (forTest = false): string | null => {
-    const value = url.trim();
-    // An optional link may be saved empty (clears it), but there is nothing to test.
-    if (!value) {
-      if (!config.optional) return `${config.label} is required.`;
-      return forTest ? "Enter a link to test it." : null;
-    }
+  // Check a saved link as soon as it's known (and again after each save), so the chip says Connected or Connection
+  // failed without pressing Test. The backend doesn't keep link health yet, so nothing is stored.
+  useEffect(() => {
+    if (!config.testable || !savedUrl) return;
+    const controller = new AbortController();
+    checkLink(savedUrl, controller.signal)
+      .then((result) => {
+        const checkedAt = new Date();
+        setCheck(
+          result.kind === "ok"
+            ? { kind: "ok", url: savedUrl, checkedAt }
+            : result.kind === "failed"
+              ? { kind: "failed", url: savedUrl, checkedAt, status: result.status }
+              : { kind: "untestable", url: savedUrl }
+        );
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [config.testable, savedUrl]);
+
+  const current = url.trim();
+  const dirty = current !== savedUrl;
+  // A test result only counts for the link it was run on.
+  const result = check.kind !== "idle" && check.url === current ? check : null;
+  const failed = result?.kind === "failed" ? result : null;
+
+  const status: LinkStatus = dirty
+    ? "unsaved"
+    : !current
+      ? "not-set"
+      : !config.testable || result?.kind === "untestable"
+        ? "not-testable"
+        : result?.kind === "ok"
+          ? "connected"
+          : failed
+            ? "failed"
+            : // Being tested, or the saved link's first check is still on its way.
+              "checking";
+
+  const footer = dirty
+    ? "Not saved yet"
+    : result?.kind === "ok" || result?.kind === "failed"
+      ? lastCheckedLabel(result.checkedAt)
+      : "";
+
+  const validate = (): string | null => {
+    // An optional link may be saved empty (clears it).
+    if (!current) return config.optional ? null : `${config.label} is required.`;
     try {
-      const parsed = new URL(value);
-      if (parsed.protocol !== "https:") return "Link must start with https://";
+      if (new URL(current).protocol !== "https:") return "Link must start with https://";
     } catch {
-      return "Enter a valid URL, e.g. " + config.placeholder;
+      return `Enter a valid link, e.g. ${config.placeholder}`;
     }
     return null;
   };
 
   const testConnection = async () => {
-    const problem = validate(true);
+    const problem = validate();
     if (problem) {
       setError(problem);
       return;
     }
-    setConnection({ kind: "checking" });
-    try {
-      const res = await fetch(routes.api.proxyCheckExternalLink, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: url.trim() }),
-      });
-      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; status?: number; message?: string };
-      setConnection(
-        json.ok
-          ? { kind: "success", checkedAt: new Date() }
-          : {
-              kind: "error",
-              checkedAt: new Date(),
-              message:
-                json.message ??
-                `Your ${config.providerName} link returned an error${json.status ? ` (${json.status})` : ""}.`,
-            }
-      );
-    } catch {
-      setConnection({ kind: "error", checkedAt: new Date(), message: "Couldn't test the link. Please try again." });
+    const tested = current;
+    setCheck({ kind: "checking", url: tested });
+    const res = await checkLink(tested);
+    const checkedAt = new Date();
+    if (res.kind === "invalid") {
+      setCheck({ kind: "untestable", url: tested });
+      setError(res.message);
+      return;
     }
+    setCheck(
+      res.kind === "ok"
+        ? { kind: "ok", url: tested, checkedAt }
+        : { kind: "failed", url: tested, checkedAt, status: res.status }
+    );
   };
 
   const save = async () => {
@@ -100,84 +131,87 @@ export default function ExternalLinkCard({ config }: ExternalLinkCardProps) {
       const { success } = await apiCall({
         endpoint: routes.api.featureLinks(schoolId),
         method: "PATCH",
-        data: { [config.payloadKey]: url.trim() },
+        data: { [config.payloadKey]: current },
         showSuccessToast: true,
-        successMessage: url.trim() ? `${config.title} link saved.` : `${config.title} link removed.`,
+        successMessage: current ? `${config.title} link saved.` : `${config.title} link removed.`,
       });
-      if (success) await refreshSchool();
+      if (success) {
+        setUrl(current);
+        await refreshSchool();
+      }
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <section className={cn("rounded-xl border p-3 lg:p-4 flex flex-col gap-6 isolate", theme.card)}>
-      {/* Header strip */}
-      <div className={cn("rounded-[8px] p-3 lg:p-4 flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-6", theme.strip)}>
-        <div className="flex items-center gap-6 flex-1 min-w-0">
-          <span className={cn("size-[90px] shrink-0 rounded-full flex items-center justify-center", theme.badge)}>
-            <Icon
-              className={cn("size-11 text-white", config.iconClassName)}
-              strokeWidth={2}
-            />
-          </span>
-          <div className="flex flex-col gap-2 min-w-0">
-            <h2 className="font-display font-black text-[28px] lg:text-[36px] text-white leading-none">{config.title}</h2>
-            <p className="text-base lg:text-lg text-white/85">{config.description}</p>
+    <section className="w-full rounded-[8px] bg-[#ffffff0f] p-6 flex flex-col gap-6 overflow-hidden isolate">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+        <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-[8px] border border-[#ffffff1a] bg-[#ffffff0f]">
+          <div className={cn("absolute", config.logoInset)}>
+            <Image src={config.logo} alt={config.logoAlt} fill sizes="72px" className="object-fill" />
           </div>
         </div>
-        <div className={cn("lg:w-[370px] shrink-0 rounded-[8px] border px-4 py-4 flex items-center gap-4", theme.infoBox)}>
-          <Info className={cn("size-8 shrink-0", theme.infoIcon)} strokeWidth={1.75} />
-          <p className="text-base text-white/80 leading-relaxed">{config.info}</p>
+        <div className="flex-1 min-w-0 flex flex-col gap-1">
+          <h2 className="font-display font-extrabold text-[28px] leading-9 uppercase text-white">{config.title}</h2>
+          <p className="text-base leading-6 text-[#ffffffb3]">{config.description}</p>
         </div>
+        <StatusChip status={status} />
       </div>
 
-      {/* Body */}
-      <div className="grid grid-cols-1 lg:grid-cols-[226px_minmax(0,1fr)_253px] gap-x-6 gap-y-4 px-1 lg:px-3 pb-2">
-        <div className="lg:row-span-2 self-start h-[120px] rounded-[8px] border border-white/15 bg-black/60 flex items-center justify-center">
-          <Image
-            src={config.logo}
-            alt={config.logoAlt}
-            width={190}
-            height={92}
-            className="max-h-[92px] max-w-[190px] w-auto h-auto object-contain"
-          />
-        </div>
-
+      <div className="flex flex-col sm:flex-row gap-4">
         <Input
-          variant="dark"
           label={config.label}
-          name={config.id}
+          name={`external-link-${config.id}`}
           value={url}
           onChange={(e) => {
             setUrl(e.target.value);
             if (error) setError("");
-            if (connection.kind !== "idle") setConnection({ kind: "idle" });
           }}
           placeholder={config.placeholder}
-          icon={<Link2 className="size-6 -rotate-45" strokeWidth={1.75} />}
           error={error}
-          hint={config.hint}
-          labelClassName="text-lg font-medium text-white"
+          className="flex-1 min-w-0"
+          labelClassName="leading-6 text-white"
+          inputClassName={cn(
+            "truncate placeholder:text-[rgba(11,28,45,0.5)]",
+            // Figma: red while the tested link fails (6.2), purple while it differs from the saved one (6.3).
+            failed
+              ? "border-[#f24d4d] focus:border-[#f24d4d]"
+              : dirty && "border-[#c78cff] focus:border-[#c78cff]"
+          )}
+          autoComplete="url"
         />
+        {config.testable && (
+          <Button
+            variant="glass"
+            label="Test connection"
+            onClick={testConnection}
+            // Nothing to test in an empty field.
+            disabled={!current || result?.kind === "checking"}
+            className="shrink-0 self-start sm:mt-8 px-6 whitespace-nowrap disabled:opacity-40"
+          />
+        )}
+      </div>
 
-        <Button
-          variant="outline"
-          label="Test Connection"
-          icon={<RefreshCw className="size-5" strokeWidth={2} />}
-          onClick={testConnection}
-          disabled={connection.kind === "checking"}
-          className="lg:mt-[36px] h-[52px] w-full"
+      {failed && (
+        <FailedAlert
+          providerName={config.providerName}
+          status={failed.status}
+          onOpenLink={() => window.open(current, "_blank", "noopener,noreferrer")}
         />
+      )}
 
-        <ConnectionStatus state={connection} providerName={config.providerName} className="lg:col-start-2" />
-
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <p className="text-sm leading-5 text-[#ffffff80]" aria-live="polite">
+          {footer}
+        </p>
         <Button
           variant="cta"
           label={saving ? "Saving…" : config.saveLabel}
           onClick={save}
-          disabled={saving}
-          className="lg:col-start-3 h-[60px] w-full text-lg"
+          // Only once the link has changed (Figma 6.3).
+          disabled={!dirty || saving}
+          className="whitespace-nowrap disabled:opacity-40"
         />
       </div>
     </section>
