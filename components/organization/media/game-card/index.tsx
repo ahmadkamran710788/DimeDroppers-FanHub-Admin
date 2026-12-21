@@ -1,8 +1,8 @@
-import { ChevronRight, Play } from "lucide-react";
+import GameMatchup, { type GameMatchupSide } from "@/components/common/game-matchup";
 import type { MediaGame, MediaTeam } from "@/components/organization/media/data";
-import TeamAvatar from "@/components/common/team-avatar";
 import { useLiveSides } from "@/components/organization/media/use-live-sides";
-import { dayOfMonth, monthShort, timeOfDay, weekdayShort } from "@/components/organization/media/format";
+import { monthShort, timeOfDay } from "@/components/organization/media/format";
+import { sportRowIcon } from "@/components/organization/teams/sport-icons";
 import { cn } from "@/utils/cn";
 
 interface GameCardProps {
@@ -11,73 +11,58 @@ interface GameCardProps {
   onSelect: () => void;
 }
 
-function Team({ team }: { team: MediaTeam }) {
-  return (
-    <div className="flex flex-col items-center gap-2 min-w-0 text-center">
-      <TeamAvatar name={team.name} logo={team.logo} size={56} className="size-14" />
-      <span className="text-[15px] leading-[22px] font-medium text-white">{team.shortName}</span>
-    </div>
-  );
-}
+// Figma names the school by its initials ("Twin Lakes Academy Middle School" → "TLAM"), the opponent in full.
+const initialsOf = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter((w) => /^[a-z0-9]/i.test(w) && !/^school$/i.test(w))
+    .map((w) => w[0].toUpperCase())
+    .join("") || name;
 
-// Status pill above the score: Final / Live Now / tip-off time.
-function StatusPill({ game }: { game: MediaGame }) {
-  if (game.status === "live") {
-    return (
-      <span className="h-8 px-2.5 rounded-[6px] flex items-center gap-1.5 bg-[#C0182B] text-sm text-white whitespace-nowrap">
-        <span className="size-4 rounded-full bg-white flex items-center justify-center">
-          <Play className="size-2.5 text-[#C0182B] fill-[#C0182B] ml-px" strokeWidth={0} />
-        </span>
-        Live Now
-      </span>
-    );
-  }
-  return (
-    <span className="h-9 px-3.5 rounded-[6px] flex items-center bg-white/10 text-[15px] text-white whitespace-nowrap">
-      {game.status === "final" ? "Final" : timeOfDay(game.start)}
-    </span>
-  );
-}
+const sideOf = (team: MediaTeam, tag: "H" | "A", school = false): GameMatchupSide => ({
+  name: school ? initialsOf(team.shortName) : team.shortName,
+  title: team.name,
+  logoUrl: team.logo,
+  tag,
+});
 
-// One game in the Media list: date, both teams, status and score.
+// One game in the Media list (Figma "Game card · Upcoming"): the school on the left and the opponent on the right,
+// each with (H)/(A), the sport icon, the date chip and the start time (a played game's score in its place).
 export default function GameCard({ game: listed, selected, onSelect }: GameCardProps) {
-  // A game's score comes from its scorekeeping when the list has none: the selected card shares the hero's
-  // read, the others make one small read each.
+  // A game's score comes from its scorekeeping when the list has none: the selected card shares the Game Thread
+  // tab's read, the others make one small read each.
   const game = useLiveSides(listed, selected);
+  const home = sideOf(game.home, "H", game.schoolSide === "home");
+  const away = sideOf(game.away, "A", game.schoolSide === "away");
+  // A school game puts the school first; a tournament game is home then away.
+  const [left, right] = game.schoolSide === "away" ? [away, home] : [home, away];
   const hasScore = game.homeScore !== undefined && game.awayScore !== undefined;
+  const score = game.schoolSide === "away" ? `${game.awayScore} - ${game.homeScore}` : `${game.homeScore} - ${game.awayScore}`;
+  const date = `${monthShort(game.start)} ${new Date(game.start).getDate()}`;
+
   return (
+    // A clickable card (selects the game), not an action button.
     <button
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
       className={cn(
-        "w-full rounded-[10px] p-[1.5px] text-left transition-colors",
-        selected ? "bg-[linear-gradient(135deg,#FF34BF,#8B5CF6)]" : "bg-transparent"
+        "w-full shrink-0 text-left overflow-hidden transition-colors",
+        // Figma: the open game is 114px with a 2px white stroke drawn inside its 16px padding; the others are 112px,
+        // 12px top and bottom.
+        selected
+          ? "h-[114px] p-[14px] rounded-[12px] border-2 border-white bg-[#ffffff0f]"
+          : "px-4 py-3 rounded-[8px] bg-[#ffffff08] hover:bg-[#ffffff0f]"
       )}
     >
-      <div
-        className={cn(
-          "grid grid-cols-[44px_minmax(0,1fr)_96px_minmax(0,1fr)_20px] items-center gap-3 px-4 py-5 rounded-[9px]",
-          selected ? "bg-[#1A1530]" : "bg-white/[0.06] hover:bg-white/[0.09]"
-        )}
-      >
-        <div className="flex flex-col items-center text-white">
-          <span className="text-sm leading-5">{monthShort(game.start)}</span>
-          <span className="font-display font-extrabold text-[32px] leading-9">{dayOfMonth(game.start)}</span>
-          <span className="text-sm leading-5">{weekdayShort(game.start)}</span>
-        </div>
-        <Team team={game.home} />
-        <div className={cn("flex flex-col items-center gap-3", !hasScore && "self-start mt-2")}>
-          <StatusPill game={game} />
-          {hasScore && (
-            <span className="font-display font-extrabold text-[32px] leading-none text-white whitespace-nowrap">
-              {`${game.homeScore} - ${game.awayScore}`}
-            </span>
-          )}
-        </div>
-        <Team team={game.away} />
-        <ChevronRight className="size-6 text-white" strokeWidth={1.5} />
-      </div>
+      <GameMatchup
+        variant="list"
+        left={left}
+        right={right}
+        dateLabel={game.status === "live" ? "Live" : date}
+        timeLabel={hasScore ? score : timeOfDay(game.start)}
+        sportIcon={game.sport ? sportRowIcon(game.sport) : undefined}
+      />
     </button>
   );
 }

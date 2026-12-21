@@ -1,0 +1,118 @@
+import Image from "next/image";
+import TeamAvatar from "@/components/common/team-avatar";
+import { cn } from "@/utils/cn";
+
+export interface GameMatchupSide {
+  name: string;
+  // The full name on hover, when  is shortened (e.g. a school's initials).
+  title?: string;
+  logoUrl?: string | null;
+  // "(H)" / "(A)" beside the logo; left out for a neutral game.
+  tag?: "H" | "A" | null;
+}
+
+interface GameMatchupProps {
+  // Left: the organisation's team. Right: the opponent.
+  left: GameMatchupSide;
+  right: GameMatchupSide;
+  // Already formatted, e.g. "JAN 11".
+  dateLabel: string;
+  // Under the chip: the start time ("8:00 PM"), or a played game's score.
+  timeLabel: string;
+  // 24px sport icon over the date chip.
+  sportIcon?: string;
+  // "card" (default): the Fan Hub game card's, both crests in the glass ring and two-line 80px names.
+  // "list": Figma's Media "Game card · Upcoming": the opponent's logo bare in its 48px circle, one-line 106px names.
+  variant?: "card" | "list";
+}
+
+// Figma: a 48px glass ring (15% white, 1.5px 50% white border) with the crest inside it.
+function RingLogo({ name, logoUrl }: Pick<GameMatchupSide, "name" | "logoUrl">) {
+  return (
+    <div className="relative size-12 shrink-0 rounded-full overflow-hidden bg-white/15 border-[1.5px] border-white/50">
+      {logoUrl ? (
+        // Team crests come from external hosts that aren't set up for the image optimizer.
+        <Image
+          src={logoUrl}
+          alt={name}
+          width={34}
+          height={34}
+          unoptimized
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 size-[34px] object-contain"
+        />
+      ) : (
+        <span className="absolute inset-0 flex items-center justify-center text-xs font-bold text-white uppercase">
+          {name.slice(0, 2)}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function Side({ side, align, list }: { side: GameMatchupSide; align: "left" | "right"; list: boolean }) {
+  return (
+    <div className={cn("relative w-[108px] shrink-0 flex flex-col items-center gap-3", align === "left" && "-mr-0.5")}>
+      {list && align === "right" ? (
+        // Figma "Opponent logo": the logo fills its 48px circle, no ring.
+        <TeamAvatar name={side.name} logo={side.logoUrl} size={48} className="size-12" />
+      ) : (
+        <RingLogo name={side.name} logoUrl={side.logoUrl} />
+      )}
+      <div className="flex items-center">
+        {/* Figma: the organisation's name (left) Bold, the opponent's (right) Medium. In the card, 80px, not Figma's
+            106px box: the browser's Inter sets "Landmark Eagles" on one line at 106px, which runs past a 300px card's
+            edge, while 80px wraps it onto two lines as Figma does. In the list, one 106px line. */}
+        <p
+          title={side.title ?? side.name}
+          className={cn(
+            "text-xs leading-4 text-center text-white",
+            list ? "w-[106px] truncate" : "w-[80px] line-clamp-2 break-words",
+            align === "left" ? "font-bold" : "font-medium"
+          )}
+        >
+          {side.name}
+        </p>
+      </div>
+      {side.tag && (
+        // The tag sits beside the crest, toward the middle of the card.
+        <span
+          className={cn(
+            "absolute top-[23px] -translate-x-1/2 text-xs font-bold leading-4 text-white whitespace-nowrap",
+            align === "left" ? "left-[98.5px]" : "left-[9.5px]"
+          )}
+        >
+          {`(${side.tag})`}
+        </span>
+      )}
+    </div>
+  );
+}
+
+// The Fan Hub game card's matchup row: both crests with (H)/(A), the sport icon, a date chip and the start time.
+// Figma lays the three columns out on a fixed 322px row centred in the card, so the crests sit at the same spots at
+// any card width (the row runs past a narrow card's padding, clipped by the card).
+export default function GameMatchup({
+  left,
+  right,
+  dateLabel,
+  timeLabel,
+  sportIcon = "/icons/icon-baseball.svg",
+  variant = "card",
+}: GameMatchupProps) {
+  const list = variant === "list";
+  return (
+    <div className="flex justify-center">
+      <div className="w-[322px] shrink-0 flex items-start justify-between">
+        <Side side={left} align="left" list={list} />
+        <div className="w-[110px] shrink-0 -mr-0.5 flex flex-col items-center gap-2">
+          <Image src={sportIcon} alt="" width={24} height={24} className="size-6" />
+          <span className="h-6 px-2 rounded-[70px] bg-[#0e11374d] flex items-center text-xs font-medium leading-4 text-white whitespace-nowrap uppercase">
+            {dateLabel}
+          </span>
+          <span className="text-base font-semibold leading-6 text-center text-white whitespace-nowrap">{timeLabel}</span>
+        </div>
+        <Side side={right} align="right" list={list} />
+      </div>
+    </div>
+  );
+}

@@ -222,7 +222,26 @@ body {
   border-radius: 9999px;
   background: #ffffff4d padding-box;
 }
+/* Figma "Scrollbar" on the Media games list: a 4px #ffffff4d thumb on a #ffffff0f track, flush with the list's right
+   edge, 4px under the list's top and 36px above the panel's bottom. */
+.edge-scrollbar {
+  scrollbar-gutter: stable;
+}
+.edge-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+.edge-scrollbar::-webkit-scrollbar-track {
+  margin-top: 4px;
+  margin-bottom: 36px;
+  border-radius: 4px;
+  background: #ffffff0f;
+}
+.edge-scrollbar::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: #ffffff4d;
+}
 @supports not selector(::-webkit-scrollbar) {
+  .edge-scrollbar,
   .panel-scrollbar,
   .panel-scroll {
     scrollbar-width: thin;
