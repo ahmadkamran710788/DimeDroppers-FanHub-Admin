@@ -5,6 +5,7 @@ import { Eye } from "lucide-react";
 import Button from "@/components/common/button";
 import Loader from "@/components/common/loader";
 import type { MediaGame } from "@/components/organization/media/data";
+import MediaEmpty from "@/components/organization/media/media-empty";
 import { useEngageChat, type EngageMessage } from "@/components/organization/media/use-engage-chat";
 
 const initials = (name: string) =>
@@ -22,15 +23,15 @@ function MessageRow({ message }: { message: EngageMessage }) {
   const name = message.fan?.name || "Fan";
   return (
     <li className="flex gap-3">
-      <span className="size-10 shrink-0 rounded-full bg-white/15 flex items-center justify-center text-sm font-semibold text-white">
+      <span className="size-10 shrink-0 rounded-full bg-[#ffffff1f] flex items-center justify-center text-xs font-medium leading-4 text-white">
         {initials(name)}
       </span>
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex flex-wrap items-baseline gap-x-2">
-          <span className="text-sm font-semibold text-white">{name}</span>
-          <span className="text-xs text-white/50">{when(message.createdAt)}</span>
+          <span className="text-sm font-semibold leading-5 text-white">{name}</span>
+          <span className="text-xs leading-[19px] text-[#ffffff99]">{when(message.createdAt)}</span>
         </div>
-        <p className="rounded-2xl rounded-tl-sm bg-white/8 px-4 py-2 text-base leading-6 text-white whitespace-pre-wrap break-words">
+        <p className="rounded-[12px] rounded-tl-[4px] bg-[#ffffff0a] px-4 py-3 text-sm leading-5 text-white whitespace-pre-wrap break-words">
           {message.body}
         </p>
       </div>
@@ -64,53 +65,52 @@ function ApiChat({ gameId }: { gameId: string }) {
     if (!loading && listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [loading]);
 
-  if (loading) return <Loader />;
+  if (loading) return <Loader className="m-10 self-center" />;
+  if (error) return <MediaEmpty title="Couldn’t load the chat" description={error} />;
+  // Figma 11.5 "No messages yet".
+  if (messages.length === 0) return <MediaEmpty title="No messages yet" description="Fan chat for this game will show up here." />;
 
   return (
-    <div className="flex flex-col gap-4">
-      <p className="flex items-center gap-2 text-sm text-white/60">
-        <Eye className="size-4" strokeWidth={1.5} />
+    <div className="flex-1 min-h-0 flex flex-col gap-4">
+      <p className="flex items-center gap-2 text-xs leading-[19px] text-[#ffffff99]">
+        <Eye className="size-4 shrink-0" strokeWidth={1.5} />
         View only: fans&apos; public chat for this game, live. Private messages aren&apos;t shown.
       </p>
-      {error ? (
-        <p className="py-10 text-center text-sm text-white/50">{error}</p>
-      ) : messages.length === 0 ? (
-        <p className="py-10 text-center text-sm text-white/50">No messages yet. Fans&apos; messages will appear here as they post.</p>
-      ) : (
-        <div
-          ref={listRef}
-          onScroll={(e) => {
-            const el = e.currentTarget;
-            atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
-          }}
-          className="max-h-[560px] overflow-y-auto pr-2"
-        >
-          {hasMore && (
-            <div className="flex justify-center pb-4">
-              <Button
-                label={loadingOlder ? "Loading…" : "Load older messages"}
-                variant="secondary"
-                disabled={loadingOlder}
-                onClick={() => {
-                  heightBefore.current = listRef.current?.scrollHeight ?? 0;
-                  void loadOlder();
-                }}
-              />
-            </div>
-          )}
-          <ul className="flex flex-col gap-4">
-            {messages.map((m) => (
-              <MessageRow key={m.id} message={m} />
-            ))}
-          </ul>
-        </div>
-      )}
+      <div
+        ref={listRef}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+        }}
+        className="panel-scrollbar flex-1 min-h-0 overflow-y-auto -mr-4 pr-2"
+      >
+        {hasMore && (
+          <div className="flex justify-center pb-4">
+            <Button
+              variant="glass"
+              size="compact"
+              label={loadingOlder ? "Loading…" : "Load older messages"}
+              disabled={loadingOlder}
+              onClick={() => {
+                heightBefore.current = listRef.current?.scrollHeight ?? 0;
+                void loadOlder();
+              }}
+              className="px-4"
+            />
+          </div>
+        )}
+        <ul className="flex flex-col gap-4">
+          {messages.map((m) => (
+            <MessageRow key={m.id} message={m} />
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
 
 // "Chat" tab: the game's public Engage Live chat, read-only. Sample games have no chat.
 export default function GameChat({ game }: { game: MediaGame }) {
-  if (!game.fromApi) return <p className="py-10 text-center text-sm text-white/50">No chat for this game.</p>;
+  if (!game.fromApi) return <MediaEmpty title="No messages yet" description="Fan chat for this game will show up here." />;
   return <ApiChat key={game.id} gameId={game.id} />;
 }

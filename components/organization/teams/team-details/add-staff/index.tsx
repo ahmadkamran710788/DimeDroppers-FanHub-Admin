@@ -9,7 +9,7 @@ import Select from "@/components/common/select";
 import Toggle from "@/components/common/toggle";
 import WizardFooter from "@/components/common/wizard-footer";
 import { addStaffPageSchema } from "@/components/organization/teams/team-details/add-staff/schema";
-import TeamFormPage, { FIELD_HINT, FIELD_LABEL } from "@/components/organization/teams/team-form-page";
+import FormPage, { FIELD_HINT, FIELD_LABEL } from "@/components/common/form-page";
 import { findTeam, useOrgTeams, type DepartmentTeam } from "@/components/organization/teams/use-org-teams";
 import { useSetup } from "@/context/setup";
 import apiCall from "@/utils/api-call";
@@ -83,7 +83,7 @@ function AddStaffForm({ team }: { team: DepartmentTeam }) {
   };
 
   return (
-    <TeamFormPage
+    <FormPage
       back={{ href: detailsHref, label: `Back to ${team.name}` }}
       title="Add staff member"
       description={[team.name, savedSchool?.teamName || savedSchool?.name].filter(Boolean).join(" · ")}
@@ -173,7 +173,7 @@ function AddStaffForm({ team }: { team: DepartmentTeam }) {
           <Toggle key={a.label} label={a.label} labelPosition="right" checked={a.on} onChange={() => {}} disabled />
         ))}
       </SectionCard>
-    </TeamFormPage>
+    </FormPage>
   );
 }
 

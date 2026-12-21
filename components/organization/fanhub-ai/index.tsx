@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Plus, Power, Settings } from "lucide-react";
+import Image from "next/image";
+import { Power } from "lucide-react";
 import Button from "@/components/common/button";
 import ConfirmModal from "@/components/common/confirm-modal";
 import Loader from "@/components/common/loader";
-import PageHeading from "@/components/common/page-heading";
 import ChatPane from "@/components/organization/fanhub-ai/chat-pane";
 import SettingsModal from "@/components/organization/fanhub-ai/settings-modal";
 import ThreadRow from "@/components/organization/fanhub-ai/thread-row";
@@ -20,10 +20,10 @@ interface FanHubAiPageProps {
   threadId?: string;
 }
 
-// FanHub AI: the organization's own AI agent (FANHUB_ORGANISER_AGENT_FRONTEND.md). The organiser chats with it
-// in plain language; it reads, changes and removes records only inside this organization, and every change
-// waits for Confirm. Chats on the left, the open chat on the right, and the agent's on / off switch and areas
-// behind Agent settings.
+// FanHub AI (Figma 8.1–8.5): the organization's own AI agent (FANHUB_ORGANISER_AGENT_FRONTEND.md). The organiser
+// chats with it in plain language; it reads, changes and removes records only inside this organization, and every
+// change waits for Confirm. The page title is in the top bar; here, what the agent does beside the gear (Agent
+// settings: on / off and its areas) and New chat, then the chats (which fold to a 40px strip) and the open chat.
 export default function FanHubAiPage({ threadId }: FanHubAiPageProps) {
   const settingsState = useAgentSettings();
   const { threads, loading: threadsLoading, error: threadsError, refresh: refreshThreads, touch, remove } = useAgentThreads();
@@ -33,6 +33,8 @@ export default function FanHubAiPage({ threadId }: FanHubAiPageProps) {
   // Below xl the list and the chat take turns.
   const [showChat, setShowChat] = useState(!!threadId);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // The chats list folded away, so the open chat takes the card's width (Figma 8.5).
+  const [collapsed, setCollapsed] = useState(false);
   // The chat waiting on the delete confirmation (from the list's ⋮ menu or the open chat's bin).
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
@@ -66,22 +68,27 @@ export default function FanHubAiPage({ threadId }: FanHubAiPageProps) {
   };
 
   return (
-    <div className="flex flex-col gap-8">
-      <PageHeading
-        title="FanHub AI"
-        description="Your organization’s own AI agent. Ask it to look up, add or change your games, teams, campaigns, tickets and more. Nothing changes until you confirm."
-        actions={
-          <div className="flex flex-wrap gap-3 shrink-0">
-            <Button
-              label="Agent settings"
-              icon={<Settings className="size-5" />}
-              onClick={() => setSettingsOpen(true)}
-              disabled={!settings}
-            />
-            <Button variant="cta" label="New chat" icon={<Plus className="size-5" />} onClick={() => open(null)} className="px-6" />
-          </div>
-        }
-      />
+    <div className="flex flex-col gap-10">
+      <div className="flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-10">
+        <p className="flex-1 min-w-0 text-base leading-6 text-white">
+          <span className="block max-w-[734px]">
+            Your organization&apos;s own AI agent. Ask it to look up, add or change your games, teams, campaigns, tickets
+            and more. Nothing changes until you confirm.
+          </span>
+        </p>
+        <div className="flex gap-4 shrink-0">
+          <Button
+            variant="glass"
+            icon={<Image src="/icons/icon-settings.svg" alt="" width={24} height={24} className="size-6" />}
+            aria-label="Agent settings"
+            title="Agent settings"
+            onClick={() => setSettingsOpen(true)}
+            disabled={!settings}
+            className="size-12 px-0"
+          />
+          <Button variant="cta" label="New chat" onClick={() => open(null)} />
+        </div>
+      </div>
 
       {settingsState.error && !settings && (
         <p className="text-sm text-white/60">{settingsState.error}</p>
@@ -97,15 +104,40 @@ export default function FanHubAiPage({ threadId }: FanHubAiPageProps) {
         </div>
       )}
 
-      <div className="h-[calc(100vh-280px)] min-h-[560px] grid grid-cols-1 grid-rows-1 xl:grid-cols-[minmax(0,320px)_minmax(0,1fr)] rounded-[8px] overflow-hidden border border-white/10 bg-[rgba(11,28,45,0.96)] isolate">
+      {/* Figma "Messages card": the page's last 652px at 900px tall (80px top bar, 40px padding, the 48px header row and
+          40px gap above it, 40px under it). Below xl the chats and the open chat take turns. */}
+      <div className="h-[calc(100vh-248px)] min-h-[560px] flex rounded-[8px] overflow-hidden bg-[#ffffff0f] backdrop-blur-[24px] isolate">
         <section
           aria-label="Chats"
-          className={cn("min-h-0 flex flex-col xl:border-r border-white/10", showChat && "hidden xl:flex")}
+          className={cn(
+            "w-full shrink-0 min-h-0 flex flex-col xl:border-r border-[#ffffff14]",
+            collapsed ? "xl:w-[41px]" : "xl:w-[255px]",
+            showChat && "hidden xl:flex"
+          )}
         >
-          <h3 className="px-5 pt-5 pb-2 text-xs font-bold tracking-[1.2px] text-white/60">
-            {threads ? `CHATS · ${threads.length}` : "CHATS"}
-          </h3>
-          <div className="flex-1 min-h-0 overflow-y-auto px-3 pb-3 flex flex-col gap-1">
+          {/* Figma "Chats header": "Chats (8)" and the fold icon, 24px in (8px when folded), 57px with its rule. */}
+          <div
+            className={cn(
+              "h-[57px] shrink-0 flex items-center justify-between gap-3 border-b border-[#ffffff14]",
+              collapsed ? "px-6 xl:px-2" : "px-6"
+            )}
+          >
+            <h3 className={cn("text-base font-medium leading-6 text-white", collapsed && "xl:sr-only")}>
+              {threads ? `Chats (${threads.length})` : "Chats"}
+            </h3>
+            <Button
+              variant="text"
+              size="icon"
+              icon={<Image src="/icons/icon-sidebar.svg" alt="" width={24} height={24} className="size-6" />}
+              aria-label={collapsed ? "Show chats" : "Hide chats"}
+              aria-expanded={!collapsed}
+              title={collapsed ? "Show chats" : "Hide chats"}
+              onClick={() => setCollapsed((c) => !c)}
+              className="hidden xl:flex size-6 rounded-[4px] hover:bg-white/10"
+            />
+          </div>
+          {/* Figma "Chat list": rows 8px in (the scrollbar's 8px gutter is the right 8), 40px each. */}
+          <div className={cn("panel-scrollbar flex-1 min-h-0 overflow-y-auto pl-2 py-2 flex flex-col", collapsed && "xl:hidden")}>
             {threadsLoading ? (
               <Loader className="m-auto" />
             ) : !threads ? (
@@ -114,7 +146,7 @@ export default function FanHubAiPage({ threadId }: FanHubAiPageProps) {
                 <Button size="sm" label="Try again" onClick={() => void refreshThreads()} className="h-9 px-4 text-sm" />
               </div>
             ) : threads.length === 0 ? (
-              <p className="m-auto px-4 text-center text-sm text-white/50">
+              <p className="m-auto px-4 text-center text-sm leading-5 text-[#ffffff80]">
                 No chats yet. Ask your agent something to start one.
               </p>
             ) : (
@@ -150,7 +182,7 @@ export default function FanHubAiPage({ threadId }: FanHubAiPageProps) {
           onDelete={selectedId ? () => setConfirmDelete(selectedId) : undefined}
           onBack={() => setShowChat(false)}
           onOpenSettings={() => setSettingsOpen(true)}
-          className={cn(!showChat && "hidden xl:flex")}
+          className={cn("flex-1", !showChat && "hidden xl:flex")}
         />
       </div>
 

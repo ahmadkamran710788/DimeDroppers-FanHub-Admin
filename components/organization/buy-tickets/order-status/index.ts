@@ -1,10 +1,11 @@
+import type { Chip } from "@/components/organization/buy-tickets/data";
 import type { TicketOrderStatus } from "@/utils/types/tickets";
 
-// Order status label and pill colour, for the Orders table and the receipt.
-export const ORDER_STATUS: Record<TicketOrderStatus, { label: string; color: string }> = {
-  PAID: { label: "Paid", color: "bg-success" },
-  PENDING: { label: "Pending", color: "bg-steel-blue" },
-  FAILED: { label: "Failed", color: "bg-error/70" },
-  // Light grey reads on both the dark table and the white receipt.
-  CANCELLED: { label: "Cancelled", color: "bg-[#D1D5DB]" },
+// An order's status chip, for the Orders table and Order details (Figma 10.2 draws "Paid"; the others follow the
+// same chip in the colours External Links uses for each state).
+export const ORDER_STATUS: Record<TicketOrderStatus, Chip> = {
+  PAID: { label: "Paid", color: "bg-[#33cc732e]", text: "text-[#73e599]" },
+  PENDING: { label: "Pending", color: "bg-[#f5a82e33]", text: "text-[#ffc766]" },
+  FAILED: { label: "Failed", color: "bg-[#f24d4d33]", text: "text-[#ff8080]" },
+  CANCELLED: { label: "Cancelled", color: "bg-[#ffffff1a]", text: "text-[#cccccc]" },
 };

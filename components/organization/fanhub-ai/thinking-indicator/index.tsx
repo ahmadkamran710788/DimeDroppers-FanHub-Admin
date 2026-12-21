@@ -21,16 +21,17 @@ interface ThinkingIndicatorProps {
   className?: string;
 }
 
-// Shown while a reply is due: three pulsing dots and what the agent is probably doing.
+// Shown while a reply is due, in the reply's own place (Figma's meta line and bubble): three pulsing dots and
+// what the agent is probably doing.
 export default function ThinkingIndicator({ question, className }: ThinkingIndicatorProps) {
   return (
-    <div role="status" className={cn("self-start flex items-center gap-3", className)}>
-      <AgentAvatar />
-      <span className="flex items-center gap-2.5 rounded-full border border-dashed border-[#8b6dff]/55 px-4 py-2 text-xs text-[#d9ccff]">
+    <div role="status" className={cn("w-full flex flex-col items-start gap-2", className)}>
+      <AgentAvatar label="FanHub AI" />
+      <span className="flex items-center gap-3 px-4 py-3 rounded-[16px] rounded-tl-[4px] bg-[#ffffff0f] text-base leading-6 text-[#ffffffb3]">
         <span className="flex gap-1" aria-hidden="true">
-          <span className="size-1.5 rounded-full bg-[#d9ccff] animate-pulse" />
-          <span className="size-1.5 rounded-full bg-[#d9ccff] animate-pulse [animation-delay:200ms]" />
-          <span className="size-1.5 rounded-full bg-[#d9ccff] animate-pulse [animation-delay:400ms]" />
+          <span className="size-1.5 rounded-full bg-white/70 animate-pulse" />
+          <span className="size-1.5 rounded-full bg-white/70 animate-pulse [animation-delay:200ms]" />
+          <span className="size-1.5 rounded-full bg-white/70 animate-pulse [animation-delay:400ms]" />
         </span>
         {labelFor(question)}
       </span>

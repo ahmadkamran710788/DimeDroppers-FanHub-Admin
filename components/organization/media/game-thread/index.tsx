@@ -1,20 +1,22 @@
 "use client";
 
-import { FALLBACK_CREST } from "@/utils/constants/fallback-crest";
 import { useState, type ReactNode } from "react";
 import Image from "next/image";
-import { ChevronDown, Clock3, Trophy, Zap } from "lucide-react";
+import { Clock3, Trophy } from "lucide-react";
+import FilterDropdown from "@/components/common/filter-dropdown";
 import Loader from "@/components/common/loader";
 import LogoMarquee from "@/components/common/logo-marquee";
-import RowActionsMenu from "@/components/common/row-actions-menu";
-import SegmentedControl from "@/components/common/segmented-control";
-import type { GamePhase, MediaGame, PlayEvent, Quarter } from "@/components/organization/media/data";
+import TeamAvatar from "@/components/common/team-avatar";
+import type { MediaGame } from "@/components/organization/media/data";
+import MediaEmpty from "@/components/organization/media/media-empty";
 import { useGameDetail } from "@/components/organization/media/use-game-detail";
 import { THREAD_FIRST_PAGE } from "@/components/organization/media/use-live-sides";
 import { useOrgSponsors } from "@/components/organization/media/use-org-sponsors";
 import { cn } from "@/utils/cn";
+import { FALLBACK_CREST } from "@/utils/constants/fallback-crest";
 import { routes } from "@/utils/routes";
 import type {
+  GameDetailTeamSide,
   GameThreadDetail,
   ThreadAvailableFilters,
   ThreadFilterOption,
@@ -23,52 +25,35 @@ import type {
 } from "@/utils/types/game-detail";
 import type { OrgSponsor, SponsorLogos, SponsorPlacement } from "@/utils/types/org-sponsors";
 
-const PHASES: readonly GamePhase[] = ["Pre-Game", "Live Game", "Final"];
-const QUARTERS: readonly Quarter[] = ["1st Quarter", "2nd Quarter", "3rd Quarter", "4th Quarter"];
-
-const MENU_TRIGGER =
-  "size-auto h-[52px] px-4 gap-2 rounded-full outline-0 border border-white/10 bg-white/[0.06] text-base text-white whitespace-nowrap";
-
-// A play: time | team logo | what happened, and the score after it.
-function EventRow({ event }: { event: PlayEvent }) {
-  return (
-    <li className="grid grid-cols-[76px_1px_44px_minmax(0,1fr)_auto] items-center gap-4 rounded-2xl bg-white/6 px-5 py-4">
-      <span className="text-[15px] text-white whitespace-nowrap">{event.time}</span>
-      <span className="self-stretch bg-white/15" />
-      {event.teamLogo ? (
-        <Image src={event.teamLogo} alt="" unoptimized={event.teamLogo.startsWith("http")} width={44} height={44} className="size-11 rounded-full object-cover" />
-      ) : (
-        <span className="size-11 rounded-full bg-white/10 flex items-center justify-center">
-          <Clock3 className="size-6 text-white" strokeWidth={1.5} />
-        </span>
-      )}
-      <div className="flex flex-col gap-0.5 min-w-0">
-        <span className="text-sm text-white/60">{event.type}</span>
-        <span className="text-base leading-6 text-white">{event.text}</span>
-      </div>
-      {event.score && <span className="pl-4 text-lg font-semibold text-white whitespace-nowrap">{event.score}</span>}
-    </li>
-  );
-}
-
-// The thread's tabs, as the app names them, and the API phase each shows.
-const THREAD_TABS = ["Pre-Game", "Live-Game", "Post-Game"] as const;
-type ThreadTab = (typeof THREAD_TABS)[number];
-const TAB_PHASE: Record<ThreadTab, ThreadPhase> = { "Pre-Game": "pre", "Live-Game": "live", "Post-Game": "final" };
-const PHASE_TAB: Record<ThreadPhase, ThreadTab> = { pre: "Pre-Game", live: "Live-Game", final: "Post-Game" };
-const EMPTY_TEXT: Record<ThreadPhase, string> = {
-  pre: "No pre-game posts yet. They will appear here before the game starts.",
-  live: "No live updates yet. They will appear here once the game starts.",
-  final: "No post-game recap yet. It will appear here once the game ends.",
+// The thread's phases, as Figma names them in the phase menu.
+const PHASE_OPTIONS: { label: string; value: ThreadPhase }[] = [
+  { label: "Pre-game", value: "pre" },
+  { label: "Live game", value: "live" },
+  { label: "Post-game", value: "final" },
+];
+const EMPTY: Record<ThreadPhase, { title: string; description: string }> = {
+  pre: { title: "No pre-game posts yet", description: "They will appear here before the game starts." },
+  live: { title: "No live updates yet", description: "They will appear here once the game starts." },
+  final: { title: "No post-game recap yet", description: "It will appear here once the game ends." },
 };
 
-
-// Small label above a play, e.g. "2PT Made".
+// Small label above a play, e.g. "2PT made".
 const TYPE_LABELS: Record<string, string> = {
-  twoPointMade: "2PT Made",
-  threePointMade: "3PT Made",
-  freeThrowMade: "FT Made",
+  twoPointMade: "2PT made",
+  threePointMade: "3PT made",
+  freeThrowMade: "FT made",
   timeout: "Timeout",
+};
+// The label on an engagement card's right (Figma "PREDICTION" / "POLL").
+const KIND_LABELS: Partial<Record<ThreadItem["kind"], string>> = {
+  prediction: "Prediction",
+  poll: "Poll",
+  sponsorOffer: "Offer",
+  challenge: "Challenge",
+  donation: "Donation",
+  highlight: "Highlight",
+  play: "Play",
+  phase: "Phase",
 };
 // Items fans answer (a card with their choices), not timeline rows.
 const ENGAGEMENT_KINDS: readonly ThreadItem["kind"][] = ["prediction", "poll", "sponsorOffer", "challenge", "donation"];
@@ -76,70 +61,57 @@ const ENGAGEMENT_KINDS: readonly ThreadItem["kind"][] = ["prediction", "poll", "
 // "1-st Quarter" → "1st Quarter".
 const cleanLabel = (label: string) => label.replace(/(\d)-(st|nd|rd|th)\b/gi, "$1$2");
 
-// A filter menu (Quarters / Engagement) listing only the options this game has in the tab, each
-// with its count; "" = all. The caller hides it when there are no options.
-function FilterMenu({
-  name,
-  allLabel,
-  icon,
-  options,
-  value,
-  onChange,
-}: {
-  name: string;
-  allLabel: string;
-  icon: ReactNode;
-  options: ThreadFilterOption[];
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const picked = options.find((o) => String(o.value) === value);
-  return (
-    <RowActionsMenu
-      ariaLabel={`Choose ${name.toLowerCase()}`}
-      className={MENU_TRIGGER}
-      trigger={
-        <>
-          {icon}
-          {picked ? cleanLabel(picked.label) : name}
-          <ChevronDown className="size-5" strokeWidth={2} />
-        </>
-      }
-      items={[
-        { label: allLabel, onSelect: () => onChange("") },
-        ...options.map((o) => ({ label: `${cleanLabel(o.label)} (${o.count})`, onSelect: () => onChange(String(o.value)) })),
-      ]}
-    />
-  );
-}
-
-// "Oct 29 at 6:00 PM".
-const atLabel = (iso: string) => {
+// "2:16 PM".
+const timeLabel = (iso: string) => {
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return `${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })} at ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 };
+
+// A menu option per thing this game has in the phase, with its count.
+const menuOptions = (allLabel: string, options: ThreadFilterOption[]) => [
+  { label: allLabel, value: "" },
+  ...options.map((o) => ({ label: `${cleanLabel(o.label)} (${o.count})`, value: String(o.value) })),
+];
 
 interface ChoiceOption {
   id: string;
   label: string;
   sub?: string;
+  // A team choice's side, for its logo.
+  side?: "HOME" | "AWAY";
+  votes?: number;
 }
 
-// A prediction's or poll's choices (FanHubVotingCampaign.options): a team ("HOME" / "AWAY", with its
-// team name) or a player (with jersey number and position).
+// A prediction's or poll's choices (FanHubVotingCampaign.options): a team ("HOME" / "AWAY", with its team name) or
+// a player (with jersey number and position), and its votes when the API counts them.
 const optionsOf = (data: ThreadItem["data"]): ChoiceOption[] => {
   if (!Array.isArray(data.options)) return [];
   return data.options
     .map((o) => {
       const r = (o ?? {}) as Record<string, unknown>;
       const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+      const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
       const label = str(r.label) ?? str(r.name) ?? "";
-      const player = [str(r.number) && `#${str(r.number)}`, str(r.position)].filter(Boolean).join(" • ");
-      return { id: String(r.id ?? label), label, sub: player || str(r.teamName) || str(r.schoolName) };
+      const player = [str(r.number) && `#${str(r.number)}`, str(r.position)].filter(Boolean).join(" · ");
+      const sideRaw = (str(r.teamSide) ?? str(r.side) ?? str(r.value) ?? label).toUpperCase();
+      const side = sideRaw === "HOME" || sideRaw === "AWAY" ? sideRaw : undefined;
+      return {
+        id: String(r.id ?? label),
+        label: side ? (str(r.teamName) ?? str(r.schoolName) ?? label) : label,
+        sub: player || (side ? undefined : str(r.teamName) || str(r.schoolName)),
+        side,
+        votes: num(r.votes) ?? num(r.voteCount) ?? num(r.totalVotes) ?? num(r.count),
+      } satisfies ChoiceOption;
     })
     .filter((o) => o.label);
 };
+
+const votesLabel = (votes: number) => `${votes} ${votes === 1 ? "vote" : "votes"}`;
+
+// Figma's card subtitle: "Twin Lakes Academy vs Sparks · Boys Basketball".
+const sideName = (side: GameDetailTeamSide) => side.School || side.Team || "";
+const matchupOf = (detail: GameThreadDetail) =>
+  [[sideName(detail.Home), sideName(detail.Away)].filter(Boolean).join(" vs "), detail.game.sports].filter(Boolean).join(" · ");
 
 // The one logo to draw on a light background: the sponsor's main logo (circular or landscape, as it chose),
 // else the landscape one (servers before 24 Nov 2026 send no mainLogoUrl).
@@ -238,64 +210,131 @@ function CardSponsor({ sponsor }: { sponsor: SlotSponsor }) {
   );
 }
 
-// A phase change, or anything else that isn't a play: clock, "Phase" and when, then the text.
-function PhaseCard({ item }: { item: ThreadItem }) {
+// Figma "Event" card: a 40px icon circle, the kind and time ("PHASE · 2:16 PM"), the title and an optional line,
+// and a play's score on the right.
+function EventCard({
+  icon,
+  label,
+  title,
+  body,
+  score,
+}: {
+  icon: ReactNode;
+  label: string;
+  title: string;
+  body?: string | null;
+  score?: string | null;
+}) {
   return (
-    <li className="flex gap-4 rounded-2xl bg-white/6 p-5">
-      <span className="size-14 shrink-0 rounded-full bg-white/10 flex items-center justify-center">
-        <Clock3 className="size-7 text-white" strokeWidth={1.5} />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 text-sm text-white/60">
-          <span>{item.kind === "phase" ? "Phase" : item.kind.charAt(0).toUpperCase() + item.kind.slice(1)}</span>
-          <span>{atLabel(item.at)}</span>
-        </div>
-        <p className="text-lg leading-7 text-white">{item.title}</p>
-        {item.body && <p className="text-sm text-white/70">{item.body}</p>}
+    <li className="flex items-start gap-3 rounded-[12px] bg-[#ffffff0a] p-4">
+      {icon}
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <p className="text-xs font-medium leading-4 uppercase text-[#ffffff99]">{label}</p>
+        <p className="text-base font-semibold leading-6 text-white break-words">{title}</p>
+        {body && <p className="text-xs leading-[19px] text-[#ffffff99] break-words">{body}</p>}
       </div>
+      {score && <span className="self-center pl-2 text-base font-semibold leading-6 text-white whitespace-nowrap">{score}</span>}
     </li>
   );
 }
 
-const playOf = (item: ThreadItem, detail: GameThreadDetail): PlayEvent => {
-  const side = item.data.teamSide === "HOME" ? detail.Home : item.data.teamSide === "AWAY" ? detail.Away : null;
-  return {
-    id: item.id,
-    time: new Date(item.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
-    type: TYPE_LABELS[item.subKind] ?? "Play",
-    text: item.body ? `${item.title} ${item.body}` : item.title,
-    teamLogo: side ? side.Logo || FALLBACK_CREST : undefined,
-    score: item.data.score ?? undefined,
-  };
-};
+function IconCircle({ src }: { src: string }) {
+  return (
+    <span className="size-10 shrink-0 rounded-full bg-[#ffffff14] flex items-center justify-center">
+      <Image src={src} alt="" width={24} height={24} className="size-6" />
+    </span>
+  );
+}
 
-// A prediction, poll, offer, …: read-only here (fans answer it in the app). Once it is resolved, the
+// A phase change, or anything else that isn't a play: a quarter's start or end gets the flag, the rest (tip-off,
+// final, …) the play circle.
+function PhaseCard({ item }: { item: ThreadItem }) {
+  const marker = /quarter|half|period/i.test(`${item.subKind} ${item.title}`);
+  return (
+    <EventCard
+      icon={<IconCircle src={marker ? "/icons/icon-flag-24.svg" : "/icons/icon-play-circle-24.svg"} />}
+      label={[KIND_LABELS[item.kind] ?? item.kind, timeLabel(item.at)].filter(Boolean).join(" · ")}
+      title={cleanLabel(item.title)}
+      body={item.body}
+    />
+  );
+}
+
+// A play: the scoring team's logo, what happened and the score after it.
+function PlayCard({ item, detail }: { item: ThreadItem; detail: GameThreadDetail }) {
+  const side = item.data.teamSide === "HOME" ? detail.Home : item.data.teamSide === "AWAY" ? detail.Away : null;
+  return (
+    <EventCard
+      icon={
+        side ? (
+          <TeamAvatar name={side.Team || side.School || ""} logo={side.Logo || FALLBACK_CREST} size={40} className="size-10" />
+        ) : (
+          <span className="size-10 shrink-0 rounded-full bg-[#ffffff14] flex items-center justify-center">
+            <Clock3 className="size-6 text-white" strokeWidth={1.5} />
+          </span>
+        )
+      }
+      label={[TYPE_LABELS[item.subKind] ?? "Play", timeLabel(item.at)].filter(Boolean).join(" · ")}
+      title={item.title}
+      body={item.body}
+      score={item.data.score}
+    />
+  );
+}
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("");
+
+// A prediction, poll, offer, …: read-only here (fans answer it in the app). Figma "Card · Predict the game": the
+// teams side by side with their logos, or the players two to a row with their initials. Once it is resolved, the
 // winning choice is outlined in green with a trophy and the others are dimmed.
-function EngagementCard({ item, sponsor }: { item: ThreadItem; sponsor?: SlotSponsor }) {
+function EngagementCard({ item, detail, sponsor }: { item: ThreadItem; detail: GameThreadDetail; sponsor?: SlotSponsor }) {
   const options = optionsOf(item.data);
   const winners = Array.isArray(item.data.winningOptionIds) ? (item.data.winningOptionIds as string[]) : [];
+  const teams = options.length > 0 && options.every((o) => o.side);
   return (
-    <li className="flex flex-col gap-4 rounded-2xl border border-white/15 bg-white/3 p-5">
-      <div className="flex flex-col gap-1">
-        <p className="text-xl font-medium text-white">{item.title}</p>
-        {item.body && <p className="text-sm text-white/70">{item.body}</p>}
+    <li className="flex flex-col gap-4 rounded-[12px] bg-[#ffffff0a] p-4 shadow-[inset_0px_-1px_0px_0px_#ffffff33]">
+      <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <p className="text-base font-semibold leading-6 text-white break-words">{item.title}</p>
+          <p className="text-xs leading-[19px] text-[#ffffff99] break-words">{item.body || matchupOf(detail)}</p>
+        </div>
+        <p className="shrink-0 text-xs font-medium leading-4 uppercase text-[#ffffffb3]">{KIND_LABELS[item.kind] ?? item.kind}</p>
       </div>
       {options.length > 0 && (
-        <ul className="flex flex-col gap-2">
+        <ul className={cn("grid gap-2", teams ? "grid-cols-1 sm:grid-cols-2 gap-3" : "grid-cols-1 sm:grid-cols-2")}>
           {options.map((o) => {
             const won = winners.includes(o.id);
+            const side = o.side === "HOME" ? detail.Home : o.side === "AWAY" ? detail.Away : null;
             return (
               <li
                 key={o.id}
                 className={cn(
-                  "flex items-center gap-3 rounded-[10px] border bg-white/8 px-5 py-3",
-                  won ? "border-success" : "border-transparent",
+                  "flex items-center gap-3 rounded-[8px] bg-[#ffffff1a]",
+                  teams ? "px-4 py-3" : "px-3 py-2",
+                  won && "ring-1 ring-inset ring-success",
                   winners.length > 0 && !won && "opacity-60"
                 )}
               >
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-lg text-white">{o.label}</span>
-                  {o.sub && <span className="text-sm text-white/60">{o.sub}</span>}
+                {side ? (
+                  <TeamAvatar name={o.label} logo={side.Logo || FALLBACK_CREST} size={40} className="size-10 bg-white" />
+                ) : (
+                  <span className="size-10 shrink-0 rounded-full bg-[#ffffff1f] flex items-center justify-center text-xs font-medium leading-4 text-white">
+                    {initials(o.label)}
+                  </span>
+                )}
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="text-sm leading-5 text-white truncate">{o.label}</span>
+                  {(o.votes !== undefined || o.sub) && (
+                    <span className="text-xs leading-[19px] text-[#ffffff99] truncate">
+                      {o.votes !== undefined ? votesLabel(o.votes) : o.sub}
+                    </span>
+                  )}
                 </div>
                 {won && <Trophy className="size-5 shrink-0 text-success" strokeWidth={2} aria-label="Winner" />}
               </li>
@@ -310,18 +349,21 @@ function EngagementCard({ item, sponsor }: { item: ThreadItem; sponsor?: SlotSpo
 
 function ThreadItemView({ item, detail, sponsors }: { item: ThreadItem; detail: GameThreadDetail; sponsors: OrgSponsor[] }) {
   if (ENGAGEMENT_KINDS.includes(item.kind) && item.subKind !== "resolved")
-    return <EngagementCard item={item} sponsor={slotSponsorFor(sponsors, item)} />;
-  if (item.kind === "play") return <EventRow event={playOf(item, detail)} />;
+    return <EngagementCard item={item} detail={detail} sponsor={slotSponsorFor(sponsors, item)} />;
+  if (item.kind === "play") return <PlayCard item={item} detail={detail} />;
   return <PhaseCard item={item} />;
 }
 
-// A game's thread from GET /game-detail/games/{id}/thread: the whole thread comes in one list and the
-// Pre-Game / Live-Game / Post-Game tabs show one phase of it (opening on the game's current one).
-// The live phase is under its quarters' headers. Each tab's Quarters / Engagement menus list only
-// what this game has in that phase (`availableFilters`).
+// A game's thread from GET /game-detail/games/{id}/thread: the whole thread comes in one list and the phase menu
+// shows one phase of it (opening on the game's current one). The live phase is under its quarters' labels. The
+// Engagement (and, live, Quarters) menus list only what this game has in that phase (`availableFilters`).
+// The phase each game's thread last showed, so going to Game details or Chat and back keeps it (and never flashes
+// another phase while the thread reloads).
+const shownPhase = new Map<string, ThreadPhase>();
+
 function ApiThread({ gameId }: { gameId: string }) {
-  // null: the game's current phase.
-  const [tab, setTab] = useState<ThreadTab | null>(null);
+  // null: the game's opening phase (worked out below).
+  const [picked, setPicked] = useState<ThreadPhase | null>(() => shownPhase.get(gameId) ?? null);
   const [period, setPeriod] = useState("");
   const [engagement, setEngagement] = useState("");
   // Only the sponsors shown at this game (a package can be sold in parts, each for certain games).
@@ -333,22 +375,31 @@ function ApiThread({ gameId }: { gameId: string }) {
     ...THREAD_FIRST_PAGE,
   });
 
-  // The menus' options describe the whole game whatever is picked, so the last ones are kept while a
-  // filtered call loads (the menus don't blink away).
+  // The menus' options describe the whole game whatever is picked, so the last ones are kept while a filtered call
+  // loads (the menus don't blink away).
   const [available, setAvailable] = useState<ThreadAvailableFilters | null>(null);
   if (data?.availableFilters && data.availableFilters !== available) setAvailable(data.availableFilters);
 
-  const activeTab = tab ?? (data ? PHASE_TAB[data.currentPhase] : "Pre-Game");
-  const phase = TAB_PHASE[activeTab];
+  // The game's current phase, unless it has nothing while another does (a game whose status was never moved on
+  // still says "pre" with its posts under live).
+  const has = (p: ThreadPhase) => (data?.phaseCounts?.[p] ?? data?.items.filter((i) => i.phase === p).length ?? 0) > 0;
+  const current = data?.currentPhase ?? "pre";
+  const opening = has(current) ? current : (PHASE_OPTIONS.map((o) => o.value).find(has) ?? current);
+  // Worked out once, from the unfiltered thread, so picking an engagement type never moves the phase.
+  const [opened, setOpened] = useState<ThreadPhase | null>(null);
+  if (data && !opened && !period && !engagement) {
+    setOpened(opening);
+    if (!picked) shownPhase.set(gameId, opening);
+  }
+  const resolved = picked ?? opened ?? (data ? opening : null);
+  const phase = resolved ?? "pre";
   // Quarter start / end markers stay in the API's answer; with an engagement picked only that kind is shown.
   const items = (data?.items ?? []).filter((i) => i.phase === phase && (!engagement || i.kind === engagement));
   const bannerSponsors = sponsors ? sponsorsFor(sponsors, phase) : [];
-  const tabOptions = available?.[phase];
-  const options = {
-    // A single section (Pre-Game, Final) is the whole tab, so there's nothing to narrow.
-    periods: tabOptions && tabOptions.periods.length > 1 ? tabOptions.periods : [],
-    engagement: tabOptions?.engagement ?? [],
-  };
+  const phaseOptions = available?.[phase];
+  // A single section (Pre-game, Post-game) is the whole phase, so there's nothing to narrow.
+  const periods = phaseOptions && phaseOptions.periods.length > 1 ? phaseOptions.periods : [];
+  const halves = data?.boundaries.periodFormat === "HALVES";
 
   // Live items in feed order, cut where the quarter changes.
   const groups: { key: string; label: string; items: ThreadItem[] }[] = [];
@@ -362,130 +413,78 @@ function ApiThread({ gameId }: { gameId: string }) {
   }
 
   const filtered = !!(period || engagement);
-  const hasMenus = options.periods.length + options.engagement.length > 0;
+  const view = (item: ThreadItem) => data && <ThreadItemView key={item.id} item={item} detail={data} sponsors={sponsors ?? []} />;
+
+  // A newly picked game shows only the loader until its phase is known, so no other phase flashes first.
+  if (!resolved) return error ? <MediaEmpty title="Couldn’t load the thread" description={error} /> : <Loader className="m-10 self-center" />;
 
   return (
-    <div className="flex flex-col gap-6">
-      <SegmentedControl
-        options={THREAD_TABS}
-        active={activeTab}
-        onChange={(t) => {
-          setTab(t);
-          setPeriod("");
-          setEngagement("");
-        }}
-        ariaLabel="Game phase"
-        variant="light"
-        fullWidth
-      />
-
-      {hasMenus && (
-        <div className="flex flex-wrap gap-3">
-          {options.periods.length > 0 && (
-            <FilterMenu
-              name={data?.boundaries.periodFormat === "HALVES" ? "Halves" : "Quarters"}
-              allLabel={data?.boundaries.periodFormat === "HALVES" ? "All Halves" : "All Quarters"}
-              icon={<Clock3 className="size-5" strokeWidth={1.5} />}
-              options={options.periods}
-              value={period}
-              onChange={setPeriod}
-            />
-          )}
-          {options.engagement.length > 0 && (
-            <FilterMenu
-              name="Engagement"
-              allLabel="All Engagement"
-              icon={<Zap className="size-5" strokeWidth={1.5} />}
-              options={options.engagement}
-              value={engagement}
-              onChange={setEngagement}
-            />
-          )}
-        </div>
-      )}
+    <div className="flex-1 flex flex-col gap-4">
+      {/* Figma "Thread controls": the phase and engagement menus, 16px apart. */}
+      <div className="flex flex-wrap items-center gap-4">
+        <FilterDropdown
+          variant="glass"
+          label="Phase"
+          options={PHASE_OPTIONS}
+          value={phase}
+          onChange={(v) => {
+            setPicked(v as ThreadPhase);
+            shownPhase.set(gameId, v as ThreadPhase);
+            setPeriod("");
+            setEngagement("");
+          }}
+          clearable={false}
+        />
+        <FilterDropdown
+          variant="glass"
+          label="All engagement"
+          options={menuOptions("All engagement", phaseOptions?.engagement ?? [])}
+          value={engagement}
+          onChange={setEngagement}
+          clearable={false}
+        />
+        {periods.length > 0 && (
+          <FilterDropdown
+            variant="glass"
+            label={halves ? "All halves" : "All quarters"}
+            options={menuOptions(halves ? "All halves" : "All quarters", periods)}
+            value={period}
+            onChange={setPeriod}
+            clearable={false}
+          />
+        )}
+      </div>
 
       {/* Nothing until the sponsors load, and no banner when the organisation has none. */}
       {bannerSponsors.length > 0 && <SponsorBanner sponsors={bannerSponsors} />}
 
       {loading ? (
-        <Loader className="m-10" />
+        <Loader className="m-10 self-center" />
       ) : data && items.length > 0 ? (
-        phase === "live" ? (
-          groups.map((g, i) => (
-            <section key={`${g.key}-${i}`} className="flex flex-col gap-4">
-              <h3 className="font-display font-extrabold text-[32px] uppercase leading-none text-white">{g.label}</h3>
-              <ul className="flex flex-col gap-3">
-                {g.items.map((item) => (
-                  <ThreadItemView key={item.id} item={item} detail={data} sponsors={sponsors ?? []} />
-                ))}
-              </ul>
-            </section>
-          ))
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {items.map((item) => (
-              <ThreadItemView key={item.id} item={item} detail={data} sponsors={sponsors ?? []} />
-            ))}
-          </ul>
-        )
-      ) : (
-        <p className="py-10 text-center text-base text-white/50">
-          {error ?? (filtered ? "Nothing in this part of the thread matches these filters." : EMPTY_TEXT[phase])}
-        </p>
-      )}
-    </div>
-  );
-}
-
-// "Game Thread" tab: the game's thread (sample games: play-by-play one quarter at a time).
-export default function GameThread({ game }: { game: MediaGame }) {
-  if (game.fromApi) return <ApiThread key={game.id} gameId={game.id} />;
-  return <SampleThread game={game} />;
-}
-
-function SampleThread({ game }: { game: MediaGame }) {
-  const [phase, setPhase] = useState<GamePhase>("Live Game");
-  const [quarter, setQuarter] = useState<Quarter>("1st Quarter");
-  const events = game.thread[phase]?.[quarter] ?? [];
-
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col sm:flex-row gap-4">
-        <SegmentedControl
-          options={PHASES}
-          active={phase}
-          onChange={setPhase}
-          ariaLabel="Game phase"
-          variant="light"
-          fullWidth
-        />
-        <RowActionsMenu
-          ariaLabel="Choose quarter"
-          className="size-auto h-[52px] px-4 gap-2 rounded-[10px] outline-0 border border-white/10 bg-white/[0.06] text-base text-white whitespace-nowrap"
-          trigger={
-            <>
-              <Clock3 className="size-6" strokeWidth={1.5} />
-              Quarters
-              <ChevronDown className="size-5" strokeWidth={2} />
-            </>
-          }
-          items={QUARTERS.map((q) => ({ label: q, onSelect: () => setQuarter(q) }))}
-        />
-      </div>
-
-      <h3 className="font-display font-extrabold text-[32px] uppercase leading-none text-white">
-        {quarter}
-      </h3>
-
-      {events.length > 0 ? (
-        <ul className="flex flex-col gap-2">
-          {events.map((e) => (
-            <EventRow key={e.id} event={e} />
-          ))}
+        // Figma "Thread feed": cards 16px apart; live, each quarter's label over its cards.
+        <ul className="flex flex-col gap-4">
+          {phase === "live"
+            ? groups.flatMap((g, i) => [
+                <li key={`${g.key}-${i}`} className="text-xs font-medium leading-4 uppercase text-[#ffffffb3]">
+                  {g.label}
+                </li>,
+                ...g.items.map(view),
+              ])
+            : items.map(view)}
         </ul>
+      ) : error ? (
+        <MediaEmpty title="Couldn’t load the thread" description={error} />
+      ) : filtered ? (
+        <MediaEmpty title="Nothing matches these filters" description="Try another engagement type or quarter." />
       ) : (
-        <p className="py-10 text-center text-sm text-white/50">No plays posted for this part of the game yet.</p>
+        <MediaEmpty {...EMPTY[phase]} />
       )}
     </div>
   );
+}
+
+// "Game thread" tab: the game's thread from the game-detail API.
+export default function GameThread({ game }: { game: MediaGame }) {
+  if (!game.fromApi) return <MediaEmpty title="No thread for this game" description="Its posts will appear here once it is set up." />;
+  return <ApiThread key={game.id} gameId={game.id} />;
 }

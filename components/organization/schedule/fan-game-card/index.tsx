@@ -1,12 +1,8 @@
 import Image from "next/image";
+import GameMatchup, { type GameMatchupSide } from "@/components/common/game-matchup";
 import { cn } from "@/utils/cn";
 
-export interface FanGameCardSide {
-  name: string;
-  logoUrl?: string | null;
-  // "(H)" / "(A)" beside the logo; left out for a neutral game.
-  tag?: "H" | "A" | null;
-}
+export type FanGameCardSide = GameMatchupSide;
 
 interface FanGameCardProps {
   // Left: the organisation's team. Right: the opponent.
@@ -20,62 +16,6 @@ interface FanGameCardProps {
   // 24px sport icon over the date chip.
   sportIcon?: string;
   className?: string;
-}
-
-function Logo({ name, logoUrl }: Pick<FanGameCardSide, "name" | "logoUrl">) {
-  return (
-    // Figma: a 48px glass ring (15% white, 1.5px 50% white border) with the crest inside it.
-    <div className="relative size-12 shrink-0 rounded-full overflow-hidden bg-white/15 border-[1.5px] border-white/50">
-      {logoUrl ? (
-        // Team crests come from external hosts that aren't set up for the image optimizer.
-        <Image
-          src={logoUrl}
-          alt={name}
-          width={34}
-          height={34}
-          unoptimized
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 size-[34px] object-contain"
-        />
-      ) : (
-        <span className="absolute inset-0 flex items-center justify-center text-xs font-bold text-white uppercase">
-          {name.slice(0, 2)}
-        </span>
-      )}
-    </div>
-  );
-}
-
-function Side({ side, align }: { side: FanGameCardSide; align: "left" | "right" }) {
-  return (
-    <div className={cn("relative w-[108px] shrink-0 flex flex-col items-center gap-3", align === "left" && "-mr-0.5")}>
-      <Logo name={side.name} logoUrl={side.logoUrl} />
-      {/* 16px lines. 80px, not Figma's 106px box: the browser's Inter sets "Landmark Eagles" on one line at 106px,
-          which runs past a 300px card's edge, while 80px wraps it onto two lines as Figma does. */}
-      <div className="flex items-center">
-        {/* Figma: the organisation's name (left) Bold, the opponent's (right) Medium. */}
-        <p
-          title={side.name}
-          className={cn(
-            "w-[80px] text-xs leading-4 text-center text-white line-clamp-2 break-words",
-            align === "left" ? "font-bold" : "font-medium"
-          )}
-        >
-          {side.name}
-        </p>
-      </div>
-      {side.tag && (
-        // The tag sits beside the crest, toward the middle of the card.
-        <span
-          className={cn(
-            "absolute top-[23px] -translate-x-1/2 text-xs font-bold leading-4 text-white whitespace-nowrap",
-            align === "left" ? "left-[98.5px]" : "left-[9.5px]"
-          )}
-        >
-          {`(${side.tag})`}
-        </span>
-      )}
-    </div>
-  );
 }
 
 // Figma "Pre-Game" game card, the same card fans see in the Fan Hub app: both crests with (H)/(A), the sport
@@ -99,21 +39,7 @@ export default function FanGameCard({
         className
       )}
     >
-      {/* Figma lays the three columns out on a fixed 322px row centred in the card, so the crests sit at the
-          same spots at any card width (the row runs past a narrow card's padding, clipped by the card). */}
-      <div className="flex justify-center">
-        <div className="w-[322px] shrink-0 flex items-start justify-between">
-          <Side side={left} align="left" />
-          <div className="w-[110px] shrink-0 -mr-0.5 flex flex-col items-center gap-2">
-            <Image src={sportIcon} alt="" width={24} height={24} className="size-6" />
-            <span className="h-6 px-2 rounded-[70px] bg-[#0e11374d] flex items-center text-xs font-medium leading-4 text-white whitespace-nowrap uppercase">
-              {dateLabel}
-            </span>
-            <span className="text-base font-semibold leading-6 text-center text-white whitespace-nowrap">{timeLabel}</span>
-          </div>
-          <Side side={right} align="right" />
-        </div>
-      </div>
+      <GameMatchup left={left} right={right} dateLabel={dateLabel} timeLabel={timeLabel} sportIcon={sportIcon} />
       <Image src="/icons/game-card-divider.svg" alt="" width={268} height={2} className="w-full h-0.5 -my-px" />
       {/* The venue's 251px text stays full width and overflows evenly, as in Figma, on 19px lines ("Captions"). */}
       {venue && (

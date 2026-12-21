@@ -11,7 +11,8 @@ interface SuggestionChipsProps {
   className?: string;
 }
 
-// Follow-ups the organiser can tap instead of typing, as violet pills.
+// Figma "Suggestion": things the organiser can tap instead of typing, as outlined pills (16px across, 8px down,
+// a 1px #ffffff33 border, Medium 16/24), 8px apart.
 export default function SuggestionChips({ suggestions, onPick, disabled, label = "Suggestions", className }: SuggestionChipsProps) {
   if (suggestions.length === 0) return null;
   return (
@@ -23,7 +24,7 @@ export default function SuggestionChips({ suggestions, onPick, disabled, label =
           label={text}
           onClick={() => onPick(text)}
           disabled={disabled}
-          className="h-9 sm:h-10 px-4 sm:px-5 text-sm font-medium border border-[#8b6dff]/55 bg-[#8b6dff]/10 text-[#e2d8ff] hover:bg-[#8b6dff]/20"
+          className="h-auto px-4 py-2 rounded-[20px] border border-[#ffffff33] bg-transparent text-base font-medium leading-6 text-white hover:bg-white/[0.06]"
         />
       ))}
     </div>

@@ -20,6 +20,8 @@ export interface ExternalLinkConfig {
   optional?: boolean;
   // Shown to schools only (GoFan ticketing, NFHS Network streaming), not to tournaments.
   schoolOnly?: boolean;
+  // Shown to tournaments only (the T5 Sportswear team store), not to schools.
+  tournamentOnly?: boolean;
   // "Test connection" can check it (GoFan and NFHS Network pages). The T5 store can't be tested, so it has no
   // Test button and reads "Not testable" (Figma 6.1).
   testable: boolean;
@@ -74,6 +76,7 @@ export const EXTERNAL_LINKS: ExternalLinkConfig[] = [
     payloadKey: "teamStores",
     savedField: "teamStoresLink",
     testable: false,
+    tournamentOnly: true,
   },
 ];
 
@@ -81,9 +84,9 @@ export const EXTERNAL_LINKS: ExternalLinkConfig[] = [
 export const PAGE_COPY = {
   school: {
     description:
-      "Add links for ticketing, live streaming and your team store so fans can easily access your games and gear.",
+      "Add links for ticketing and live streaming so fans can easily access your games.",
     whereFansSee:
-      "Ticketing and streaming links show on your team and game pages so fans can buy tickets and watch. The store link shows on your team pages. Changes go live as soon as you save.",
+      "Ticketing and streaming links show on your team and game pages so fans can buy tickets and watch. Changes go live as soon as you save.",
   },
   // A tournament only links its team store.
   tournament: {
