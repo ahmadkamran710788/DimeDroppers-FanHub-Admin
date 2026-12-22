@@ -95,14 +95,15 @@ const PHASE_TAG: Record<GamePhase, { state: GameStatusTagState; label: string | 
   POST_GAME: { state: "final", label: "Post-game" },
 };
 
-// Figma's status chips: Active, Locked and Finalized are drawn; Upcoming and Cancelled follow the same recipe.
+// The status chips: Active is the solid green pill with navy text (as on Challenges and Team Shop), Finalized and
+// Off the grey one; Upcoming, Locked and Cancelled keep their tinted fills.
 const STATUS_CHIP: Record<EngagementDisplayStatus, { label: string; fill: string; text: string }> = {
-  OPEN: { label: "Active", fill: "bg-[#33cc732e]", text: "text-[#73e599]" },
+  OPEN: { label: "Active", fill: "bg-[#65c162]", text: "text-[#0b1c2d]" },
   UPCOMING: { label: "Upcoming", fill: "bg-[#4f80ff2e]", text: "text-[#8fb0ff]" },
   CLOSED: { label: "Locked", fill: "bg-[#f5a82e2e]", text: "text-[#ffc766]" },
-  RESOLVED: { label: "Finalized", fill: "bg-[#ffffff2e]", text: "text-[#ccc]" },
+  RESOLVED: { label: "Finalized", fill: "bg-[#ffffff1f]", text: "text-[#ffffffb3]" },
   CANCELLED: { label: "Cancelled", fill: "bg-[#f05c5c2e]", text: "text-[#ff9494]" },
-  OFF: { label: "Off", fill: "bg-[#ffffff2e]", text: "text-[#ccc]" },
+  OFF: { label: "Off", fill: "bg-[#ffffff1f]", text: "text-[#ffffffb3]" },
 };
 
 // Figma's columns: the campaign takes what is left of 1072px.
