@@ -8,7 +8,8 @@ import { sampleProducts, type ProductStatus, type TeamShopProduct } from "@/comp
 
 type Store = Record<string, TeamShopProduct[]>;
 
-const STORAGE_KEY = "fanhub.teamShop.v1";
+// v2: the redesign's sample catalogue (older saved lists would hide it).
+const STORAGE_KEY = "fanhub.teamShop.v2";
 // Server render (and hydration) see no saved changes; the browser then switches to localStorage.
 const SERVER_SNAPSHOT: Store = {};
 
