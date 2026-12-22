@@ -2,10 +2,10 @@
 
 import Image from "next/image";
 import Button from "@/components/common/button";
+import DateBadge from "@/components/common/date-badge";
 import Loader from "@/components/common/loader";
+import OrgCrest from "@/components/common/org-crest";
 import Pagination from "@/components/common/pagination";
-import RowActionsMenu, { type RowAction } from "@/components/common/row-actions-menu";
-import StatusPill from "@/components/common/status-pill";
 import ContactAvatar from "@/components/organization/messages/contact-avatar";
 import type { GameRequestConfig } from "@/components/organization/requests/config";
 import type { RequestContext } from "@/components/organization/requests/use-request-context";
@@ -14,15 +14,15 @@ import { cn } from "@/utils/cn";
 import { knownGender } from "@/utils/helper";
 import type { GameRequest, GameRequestStatus } from "@/utils/types/game-request";
 
-// Figma 4.1 column widths at the 1072px table: Fan 260, Game 272, Team 160, Requested 120, Status 104 and
-// Actions 156. The three text columns share any extra width in the same proportions.
-const COLUMNS = "grid grid-cols-[minmax(260px,260fr)_minmax(272px,272fr)_minmax(160px,160fr)_120px_104px_156px]";
+// Figma 1019:4731 / 1020:5254 / 1020:5626 at the 1072px table: Fan 200, Date 80, Game 264, Rating 136, Requested
+// 112, and Actions the rest (280). Narrower, the table scrolls sideways.
+const COLUMNS = "grid grid-cols-[200px_80px_264px_136px_112px_minmax(280px,1fr)]";
 
 // Each row and the header sit on a 1px bottom rule (Figma's inset shadow).
 const RULE = "shadow-[inset_0px_-1px_0px_0px_#ffffff33]";
 
 const HEAD_TEXT = "text-xs font-medium leading-4 uppercase text-white whitespace-nowrap";
-const CELL_TEXT = "text-xs font-medium leading-4 text-white";
+const SMALL = "text-xs leading-[19px] text-[#ffffff99] whitespace-nowrap";
 
 // Tab names: the API's ACCEPTED reads "Approved" (designer note 2).
 export const STATUS_LABEL: Record<GameRequestStatus, string> = {
@@ -31,22 +31,12 @@ export const STATUS_LABEL: Record<GameRequestStatus, string> = {
   REJECTED: "Rejected",
 };
 
-// Figma status badges: a 20% tint with lighter text. Rejected isn't drawn; it follows the same recipe in red.
-const STATUS_TINT: Record<GameRequestStatus, { fill: string; text: string }> = {
-  PENDING: { fill: "bg-[#f5a82e33]", text: "text-[#ffc766]" },
-  ACCEPTED: { fill: "bg-[#33cc7333]", text: "text-[#73e599]" },
-  REJECTED: { fill: "bg-[#f05c5c33]", text: "text-[#ff9494]" },
-};
-
-// The fourth column: when the fan asked (pending), else when the org decided; approved videographers show
-// their uploads instead (Figma 5.2).
+// The fifth column: when the fan asked (pending), else when the org decided.
 const DATE_HEADER: Record<GameRequestStatus, string> = {
   PENDING: "Requested",
   ACCEPTED: "Approved",
   REJECTED: "Rejected",
 };
-
-const menuIcon = (name: string) => <Image src={`/icons/menu/${name}.svg`} alt="" width={18} height={18} className="size-[18px]" />;
 
 const HALF_YEAR = 182 * 24 * 3600000;
 
@@ -78,15 +68,35 @@ function decidedOn(iso: string | null) {
   return Number.isNaN(d.getTime()) ? "—" : shortDate(d);
 }
 
-// "Jan 11 · 1:00 PM" in the venue's time (`start` is its wall clock written with a "Z").
-function gameWhen(game: GameRequest["game"]) {
+// The game's day as Figma's date block ("11" / "JAN" / "MON"), in the venue's time (`start` is its wall clock
+// written with a "Z").
+function gameDay(game: GameRequest["game"]) {
   const d = new Date(game.start);
-  if (Number.isNaN(d.getTime())) return "—";
-  return `${shortDate(d, "UTC")} · ${venueTime(game)}`;
+  if (Number.isNaN(d.getTime())) return null;
+  const part = (options: Intl.DateTimeFormatOptions) => d.toLocaleDateString("en-US", { ...options, timeZone: "UTC" }).toUpperCase();
+  return { day: part({ day: "numeric" }), month: part({ month: "short" }), weekday: part({ weekday: "short" }) };
 }
 
-// "Girls Basketball": the game's gender and sport, as Figma's Team column.
+// "Girls Basketball": the game's gender and sport.
 export const teamLabel = (game: GameRequest["game"]) => [knownGender(game.gender), game.sport].filter(Boolean).join(" ");
+
+// Figma's 40px glass icon button (Message, open) with its 18px icon.
+function IconButton({ icon, label, onClick }: { icon: string; label: string; onClick: () => void }) {
+  return (
+    <Button
+      variant="glass"
+      size="icon"
+      icon={<Image src={icon} alt="" width={18} height={18} className="size-[18px]" />}
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className="size-10 px-0 rounded-[10px]"
+    />
+  );
+}
+
+// Figma "Button / Secondary small": 40px, 16px sides, Medium 16/24.
+const SMALL_BUTTON = "shrink-0 px-4 whitespace-nowrap";
 
 export interface RequestActions {
   onApprove: (r: GameRequest) => void;
@@ -94,7 +104,7 @@ export interface RequestActions {
   onRevoke: (r: GameRequest) => void;
   onMessage: (r: GameRequest) => void;
   onViewProfile: (r: GameRequest) => void;
-  onViewUploads: (r: GameRequest) => void;
+  onOpen: (r: GameRequest) => void;
 }
 
 interface RowProps extends RequestActions {
@@ -107,91 +117,79 @@ function RequestRow({ request: r, config, context, ...actions }: RowProps) {
   const name = r.fan.name?.trim() || r.fan.email || "Fan";
   // Closed once the game is live or played (the API answers 409 then).
   const canAnswer = r.canAnswer !== false;
-  const videographer = config.role === "Videographer";
-  const tint = STATUS_TINT[r.status];
-
-  // One primary action per row (designer note 5): Approve for pending (and rejected) requests, the rest in
-  // the menu. The destructive item sits under a divider.
-  const items: RowAction[] =
-    r.status === "ACCEPTED"
-      ? [
-          videographer
-            ? { label: "View uploads in Media", icon: menuIcon("image"), onSelect: () => actions.onViewUploads(r) }
-            : { label: "View fan profile", icon: menuIcon("eye"), onSelect: () => actions.onViewProfile(r) },
-          { label: `Message ${config.approvedNoun}`, icon: menuIcon("message"), onSelect: () => actions.onMessage(r) },
-          ...(canAnswer
-            ? [{ label: "Revoke approval", icon: menuIcon("x-circle"), variant: "destructive" as const, onSelect: () => actions.onRevoke(r) }]
-            : []),
-        ]
-      : [
-          { label: "View fan profile", icon: menuIcon("eye"), onSelect: () => actions.onViewProfile(r) },
-          { label: "Message fan", icon: menuIcon("message"), onSelect: () => actions.onMessage(r) },
-          ...(canAnswer && r.status === "PENDING"
-            ? [{ label: "Reject request", icon: menuIcon("x-circle"), variant: "destructive" as const, onSelect: () => actions.onReject(r) }]
-            : []),
-        ];
+  const day = gameDay(r.game);
+  const games = context?.games;
+  const team = teamLabel(r.game);
+  const open = config.role === "Videographer" && r.status === "ACCEPTED" ? "View uploads in Media" : "Open game";
 
   return (
-    <div className={cn(COLUMNS, "min-h-[73px] bg-[#ffffff0a]", RULE)}>
-      {/* FAN */}
-      <div className="min-w-0 pl-4 pr-2 py-4 flex items-center gap-2">
+    <div className={cn(COLUMNS, "h-[100px] py-3 bg-[#ffffff0a]", RULE)}>
+      {/* FAN: the photo or initials and the underlined name (opens the fan's profile). */}
+      <div className="min-w-0 pl-4 pr-2 flex items-center gap-2">
         <ContactAvatar
           name={name}
           src={context?.avatarUrl}
-          // Figma sets the initials 1.5px left of centre (10px in for "DK"), so they centre in the first 37px.
-          className="bg-[#ffffff1f] shadow-[inset_0px_-1px_0px_0px_#ffffff33] text-xs font-medium leading-4 pr-[3px]"
+          // Figma sets the initials 1px under centre.
+          className="bg-[#ffffff1f] shadow-[inset_0px_-1px_0px_0px_#ffffff33] text-xs font-medium leading-4 pt-0.5"
         />
-        <div className="flex-1 min-w-0 flex flex-col gap-1 text-xs text-white">
-          <p className="font-medium leading-4 truncate" title={r.fan.email ?? undefined}>
-            {name}
-          </p>
-          {/* Kept one line tall while the fan's link to the team loads, so the row doesn't jump. */}
-          <p className="min-h-[19px] leading-[19px] opacity-40 truncate">{context?.context}</p>
+        <Button
+          variant="text"
+          label={name}
+          onClick={() => actions.onViewProfile(r)}
+          title={r.fan.email ?? undefined}
+          className="min-w-0 h-auto p-0 justify-start text-base font-normal leading-6 text-white hover:text-white/80 underline decoration-solid decoration-from-font [text-underline-position:from-font] truncate block text-left"
+        />
+      </div>
+      {/* DATE */}
+      <div className="px-4 flex items-center justify-center">
+        {day ? <DateBadge day={day.day} month={day.month} weekday={day.weekday} /> : <span className="text-sm text-white/40">—</span>}
+      </div>
+      {/* GAME: the crest, "vs Sparks" and "1:00 PM · Girls Basketball". */}
+      <div className="min-w-0 pl-4 pr-2 flex items-center gap-3">
+        <OrgCrest size={32} logoUrl={r.school.logoUrl} className="border-0" />
+        <div className="min-w-0 flex flex-col gap-1">
+          <p className="text-base font-medium leading-6 text-white truncate">{r.game.opponent ? `vs ${r.game.opponent}` : r.game.title}</p>
+          <p className={cn(SMALL, "truncate")}>{[venueTime(r.game), team].filter(Boolean).join(" · ")}</p>
         </div>
       </div>
-      {/* GAME */}
-      <div className="min-w-0 px-2 py-4 flex flex-col justify-center gap-1 text-xs text-white">
-        <p className="font-medium leading-4 truncate">{gameWhen(r.game)}</p>
-        <p className="leading-[19px] opacity-40 truncate">{r.game.opponent ? `vs. ${r.game.opponent}` : r.game.title}</p>
+      {/* RATING: the API has no rating yet, so the figure reads "—" over the games this fan has done. */}
+      <div className="min-w-0 pl-4 pr-2 flex flex-col justify-center">
+        <p className="text-base font-semibold leading-6 text-white">—</p>
+        <p className={SMALL}>
+          {games === undefined ? " " : `${games} ${games === 1 ? "game" : "games"} ${config.done}`}
+        </p>
       </div>
-      {/* TEAM */}
-      <div className="min-w-0 px-2 py-4 flex items-center">
-        <p className={cn(CELL_TEXT, "truncate")}>{teamLabel(r.game) || "—"}</p>
+      {/* REQUESTED / APPROVED / REJECTED */}
+      <div className="pl-4 pr-2 flex items-center">
+        <p className="text-sm leading-5 text-white whitespace-nowrap">
+          {r.status === "PENDING" ? timeAgo(r.createdAt) : decidedOn(r.reviewedAt)}
+        </p>
       </div>
-      {/* REQUESTED / APPROVED / REJECTED, or UPLOADS for an approved videographer */}
-      <div className="px-2 py-4 flex items-center">
-        {videographer && r.status === "ACCEPTED" ? (
-          <p className={cn(CELL_TEXT, "whitespace-nowrap", typeof r.uploadCount === "number" && "text-[#c78cff]")}>
-            {typeof r.uploadCount === "number" ? `${r.uploadCount} ${r.uploadCount === 1 ? "clip" : "clips"}` : "—"}
-          </p>
-        ) : (
-          <p className={cn(CELL_TEXT, "whitespace-nowrap")}>{r.status === "PENDING" ? timeAgo(r.createdAt) : decidedOn(r.reviewedAt)}</p>
-        )}
-      </div>
-      {/* STATUS */}
-      <div className="px-2 py-4 flex items-center">
-        <StatusPill label={STATUS_LABEL[r.status]} color={cn(tint.fill, RULE)} textClassName={tint.text} />
-      </div>
-      {/* ACTIONS: Figma lets the Approve button run 5px into the status column, so the cell overflows to the left. */}
-      <div className="pr-4 py-4 flex items-center justify-end gap-2">
+      {/* ACTIONS: Figma lets the pending row's buttons run 17px into the Requested column, so they overflow left. */}
+      <div className="px-4 flex items-center justify-end gap-2">
         {canAnswer && r.status !== "ACCEPTED" && (
-          // Figma "Button / Secondary small": 16px sides and a 1px bottom rule.
           <Button
             variant="glass"
             size="compact"
             label="Approve"
             onClick={() => actions.onApprove(r)}
-            className="shrink-0 px-4 shadow-[inset_0px_-1px_0px_0px_#ffffff33]"
+            className={cn(SMALL_BUTTON, "bg-[#63b762] hover:bg-[#6fc46e]")}
           />
         )}
-        {/* Figma 4.2 / 4.3 / 5.2 draw this menu 248px wide. */}
-        <RowActionsMenu
-          ariaLabel={`Actions for ${name}'s request`}
-          items={items}
-          // Figma's open "Row actions": white border, 12% fill.
-          className="aria-expanded:border-white aria-expanded:bg-[#ffffff1f]"
-          menuClassName="min-w-[248px]"
-        />
+        {canAnswer && r.status === "PENDING" && (
+          <Button variant="glass" size="compact" label="Reject" onClick={() => actions.onReject(r)} className={SMALL_BUTTON} />
+        )}
+        {canAnswer && r.status === "ACCEPTED" && (
+          <Button
+            variant="glass"
+            size="compact"
+            label="Revoke Approval"
+            onClick={() => actions.onRevoke(r)}
+            className={cn(SMALL_BUTTON, "text-[#f05c5c]")}
+          />
+        )}
+        <IconButton icon="/icons/menu/message.svg" label={`Message ${r.status === "ACCEPTED" ? config.approvedNoun : "fan"}`} onClick={() => actions.onMessage(r)} />
+        <IconButton icon="/icons/icon-external-link-sm.svg" label={open} onClick={() => actions.onOpen(r)} />
       </div>
     </div>
   );
@@ -211,8 +209,8 @@ interface RequestsTableProps extends RequestActions {
   onPageChange: (page: number) => void;
 }
 
-// Figma 4.1–5.2 requests table: Fan, Game, Team, the request (or decision) date, Status and the row actions,
-// with "Showing 1 to 3 of 3 requests" under it.
+// Figma requests table (1019:4731, 1020:5254, 1020:5626): Fan, the game's Date, Game, Rating, when it was
+// requested (or decided) and the actions, with "Showing 1 to 3 of 3 requests" under it.
 export default function RequestsTable({
   config,
   status,
@@ -238,21 +236,19 @@ export default function RequestsTable({
             <div className="pl-4 pr-2 flex items-center">
               <span className={HEAD_TEXT}>Fan</span>
             </div>
-            <div className="px-2 flex items-center">
+            <div className="px-4 flex items-center justify-center">
+              <span className={HEAD_TEXT}>Date</span>
+            </div>
+            <div className="pl-4 pr-2 flex items-center">
               <span className={HEAD_TEXT}>Game</span>
             </div>
-            <div className="px-2 flex items-center">
-              <span className={HEAD_TEXT}>Team</span>
+            <div className="pl-4 pr-2 flex items-center">
+              <span className={HEAD_TEXT}>Rating</span>
             </div>
-            <div className="px-2 flex items-center">
-              <span className={HEAD_TEXT}>
-                {config.role === "Videographer" && status === "ACCEPTED" ? "Uploads" : DATE_HEADER[status]}
-              </span>
+            <div className="pl-4 pr-2 flex items-center">
+              <span className={HEAD_TEXT}>{DATE_HEADER[status]}</span>
             </div>
-            <div className="px-2 flex items-center">
-              <span className={HEAD_TEXT}>Status</span>
-            </div>
-            <div className="pl-2 pr-4 flex items-center justify-end">
+            <div className="px-4 flex items-center justify-end">
               <span className={HEAD_TEXT}>Actions</span>
             </div>
           </div>
