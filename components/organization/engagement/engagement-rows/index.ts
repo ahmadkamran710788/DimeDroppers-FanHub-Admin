@@ -5,7 +5,6 @@ import { routes } from "@/utils/routes";
 import type {
   ChallengeCampaign,
   EngagementCampaignPatch,
-  EngagementMetric,
   EngagementOverview,
   EngagementType,
   EngagementTypePatch,
@@ -41,36 +40,27 @@ const STATUS_COLOR: Record<EngagementDisplayStatus, string> = {
   OFF: "bg-white/30",
 };
 
-const TINTS = ["rgba(101,193,98,0.5)", "rgba(99,139,254,0.5)", "rgba(157,98,193,0.5)", "rgba(184,184,184,0.5)", "rgba(184,184,184,0.5)"];
-
 const count = (n: number) => n.toLocaleString("en-US");
 
-// A 30-day comparison card; "—" when the previous 30 days had nothing to compare with.
-const metricCard = (label: string, m: EngagementMetric, tint: string): Stat =>
-  m.deltaPercent === null
-    ? { label, value: count(m.value), tint, caption: "— vs Last 30 Days" }
-    : { label, value: count(m.value), tint, change: m.deltaPercent, caption: "vs Last 30 Days" };
+const OVERVIEW_LABELS = ["Active campaigns", "Total participants", "Campaign entries", "Rewards distributed", "Multiplier usage"];
 
-// Overview: the five cards of GET /overview.
+// Overview: the five tiles of GET /overview (Figma 13.1). Participants, entries and rewards are the last 30 days;
+// the multiplier tile is the types with it on and every paid boost so far.
 export function overviewStats(o: EngagementOverview | null): Stat[] {
-  if (!o) return ["Active Campaigns", "Total Participants", "Campaign Entries", "Rewards Distributed", "Multiplier Usage"].map((label, i) => ({ label, value: "—", tint: TINTS[i], caption: "" }));
+  if (!o) return OVERVIEW_LABELS.map((label) => ({ label, value: "—", caption: "" }));
   const { activeCampaigns, totalParticipants, campaignEntries, rewardsDistributed, multiplierUsage } = o.cards;
+  const [active, participants, entries, rewards, multiplier] = OVERVIEW_LABELS;
   return [
     {
-      label: "Active Campaigns",
+      label: active,
       value: count(activeCampaigns.value),
-      tint: TINTS[0],
       caption: `${activeCampaigns.activeTypes} of ${activeCampaigns.totalTypes} campaign types on`,
     },
-    metricCard("Total Participants", totalParticipants, TINTS[1]),
-    metricCard("Campaign Entries", campaignEntries, TINTS[2]),
-    metricCard("Rewards Distributed", rewardsDistributed, TINTS[3]),
-    {
-      label: "Multiplier Usage",
-      value: `${multiplierUsage.activeTypes} Active`,
-      tint: TINTS[4],
-      caption: `of ${multiplierUsage.totalTypes} campaign types · ${count(multiplierUsage.value)} paid boosts`,
-    },
+    { label: participants, value: count(totalParticipants.last30Days), caption: "Last 30 days" },
+    { label: entries, value: count(campaignEntries.last30Days), caption: "Last 30 days" },
+    { label: rewards, value: count(rewardsDistributed.last30Days), caption: "Dimes · last 30 days" },
+    // Figma sets the number in capitals ("3 ACTIVE").
+    { label: multiplier, value: `${multiplierUsage.activeTypes} ACTIVE`, caption: `${count(multiplierUsage.value)} paid boosts` },
   ];
 }
 
@@ -80,7 +70,7 @@ export function typeRow(t: EngagementTypeRow): EngagementSetting {
   return {
     id: t.type,
     name: t.name,
-    description: `${t.description} ${t.activeCampaigns} open of ${t.availableCampaigns}.`,
+    description: t.description,
     active: t.isEnabled,
     liveSince: t.enabledAt ?? "",
     multiplier: t.multiplierEnabled,

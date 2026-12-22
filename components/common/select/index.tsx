@@ -29,8 +29,10 @@ interface SelectProps {
   disabled?: boolean;
   // Adds an asterisk after the label.
   required?: boolean;
-  // "light" (default): light-grey field. "dark": translucent field with white text on dark cards.
-  variant?: "light" | "dark";
+  // "light" (default): light-grey field. "dark": translucent field with white text on dark cards. "glass": Figma's
+  // 25% light dropdown button as wide as its value, the label kept for screen readers only (Engagement's "Newest
+  // generated" / "All phases", Figma 13.3).
+  variant?: "light" | "dark" | "glass";
 }
 
 // Dropdown field. It draws its own chevron and opens its options in the shared navy panel (the same
@@ -53,6 +55,7 @@ export default function Select({
   variant = "light",
 }: SelectProps) {
   const dark = variant === "dark";
+  const glass = variant === "glass";
   const [open, setOpen] = useState(false);
   // Index of the highlighted option while the list is open.
   const [active, setActive] = useState(-1);
@@ -142,8 +145,31 @@ export default function Select({
     }
   }
 
+  const triggerClass = glass
+    ? // 12px in from each side, the 24px chevron 4px after the value.
+      cn(
+        "h-12 rounded-[8px] px-3 flex items-center gap-1 bg-[#ebebeb40] hover:bg-[#ebebeb52] text-base font-medium leading-6 text-white whitespace-nowrap outline-none",
+        "focus-visible:ring-2 focus-visible:ring-steel-blue transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
+        selectClassName
+      )
+    : cn(
+        "w-full h-12 rounded-[8px] text-base font-medium leading-normal px-4 outline-none border flex items-center text-left",
+        dark
+          ? "bg-white/[0.06] text-white border-white/15"
+          : // Redesign "input-base", as in Input: white, a 2px border inside the 48px height, text 16px in.
+            "border-2 bg-white pl-[14px] leading-6 text-midnight-navy border-[#0b1c2d1c] shadow-[inset_0px_1px_0px_0px_#ffffff29]",
+        "focus:border-steel-blue transition-colors cursor-pointer",
+        "disabled:opacity-50 disabled:cursor-not-allowed",
+        icon && "pl-10",
+        selectClassName,
+        // Room for the chevron; after selectClassName so a caller's px-* can't take it away.
+        // Light: the 24px chevron 16px from the edge, the text stopping at it (2px border + 38px).
+        dark ? "pr-10" : "pr-[38px]",
+        error && "border-error focus:border-error"
+      );
+
   const labelEl = (
-    <label htmlFor={name} className={cn("text-base font-medium text-midnight-navy", labelClassName)}>
+    <label htmlFor={name} className={cn("text-base font-medium text-midnight-navy", glass && "sr-only", labelClassName)}>
       {label}
       {/* In the label's own colour, as in the redesign (e.g. "Organization name *"). */}
       {required && <span> *</span>}
@@ -185,29 +211,27 @@ export default function Select({
           disabled={disabled}
           onClick={() => (open ? close() : openList())}
           onKeyDown={onKeyDown}
-          className={cn(
-            "w-full h-12 rounded-[8px] text-base font-medium leading-normal px-4 outline-none border flex items-center text-left",
-            dark
-              ? "bg-white/[0.06] text-white border-white/15"
-              : // Redesign "input-base", as in Input: white, a 2px border inside the 48px height, text 16px in.
-                "border-2 bg-white pl-[14px] leading-6 text-midnight-navy border-[#0b1c2d1c] shadow-[inset_0px_1px_0px_0px_#ffffff29]",
-            "focus:border-steel-blue transition-colors cursor-pointer",
-            "disabled:opacity-50 disabled:cursor-not-allowed",
-            icon && "pl-10",
-            selectClassName,
-            // Room for the chevron; after selectClassName so a caller's px-* can't take it away.
-            // Light: the 24px chevron 16px from the edge, the text stopping at it (2px border + 38px).
-            dark ? "pr-10" : "pr-[38px]",
-            error && "border-error focus:border-error"
-          )}
+          className={triggerClass}
         >
           <span
-            className={cn("min-w-0 truncate", !selected && (dark ? "text-white/50" : "text-midnight-navy/50"))}
+            className={cn(
+              "min-w-0 truncate",
+              !selected && (glass ? "text-white/60" : dark ? "text-white/50" : "text-midnight-navy/50")
+            )}
           >
             {selected?.label ?? placeholder}
           </span>
+          {glass && (
+            <Image
+              src="/icons/icon-chevron-down-fi-white.svg"
+              alt=""
+              width={24}
+              height={24}
+              className={cn("size-6 shrink-0 transition-transform", open && "rotate-180")}
+            />
+          )}
         </button>
-        {dark ? (
+        {glass ? null : dark ? (
           <ChevronDown
             className={cn("absolute right-3 w-5 h-5 pointer-events-none transition-transform text-white", open && "rotate-180")}
             strokeWidth={2}

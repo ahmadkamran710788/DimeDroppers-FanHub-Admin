@@ -2,18 +2,30 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import type { Column } from "@/components/common/generic-table";
-import GenericTable from "@/components/common/generic-table";
+import GameStatusTag, { type GameStatusTagState } from "@/components/common/game-status-tag";
+import Loader from "@/components/common/loader";
 import Pagination from "@/components/common/pagination";
 import SearchInput from "@/components/common/search-input";
-import StatCard, { type Stat } from "@/components/common/stat-card";
+import Select from "@/components/common/select";
+import type { Stat } from "@/components/common/stat-card";
+import StatusPill from "@/components/common/status-pill";
+import Tabs from "@/components/common/tabs";
 import { ENGAGEMENT_PAGE_SIZE } from "@/components/organization/engagement/settings-table";
+import { CampaignCard, StatTiles } from "@/components/organization/engagement/tab-body";
 import { useCampaignCounts } from "@/components/organization/engagement/use-campaign-counts";
 import { useEngagementCampaigns } from "@/components/organization/engagement/use-engagement-campaigns";
 import { useSetup } from "@/context/setup";
 import { cn } from "@/utils/cn";
 import { FALLBACK_CREST } from "@/utils/constants/fallback-crest";
-import type { CampaignMatch, GamePhase, PredictionCampaign, PredictionStats, VotingCampaign, VotingStats } from "@/utils/types/engagement";
+import type {
+  CampaignMatch,
+  EngagementDisplayStatus,
+  GamePhase,
+  PredictionCampaign,
+  PredictionStats,
+  VotingCampaign,
+  VotingStats,
+} from "@/utils/types/engagement";
 
 export type GameTab = "predictions" | "voting";
 type Row = PredictionCampaign | VotingCampaign;
@@ -21,139 +33,166 @@ type Row = PredictionCampaign | VotingCampaign;
 // What differs between the two tabs: names, and where the entry counts live.
 const COPY: Record<
   GameTab,
-  { title: string; column: string; plural: string; entries: string; rowEntries: (r: Row) => number; total: (s: PredictionStats | VotingStats) => number }
+  {
+    title: string;
+    column: string;
+    // "Available predictions" / "Available voting" (Figma 13.3 / 13.7).
+    available: string;
+    plural: string;
+    entries: string;
+    // The live phase tag: Figma 13.3 says "Live", 13.7 "Live game".
+    live: string;
+    rowEntries: (r: Row) => number;
+    total: (s: PredictionStats | VotingStats) => number;
+  }
 > = {
   predictions: {
     title: "Predictions",
     column: "Prediction Campaign",
+    available: "Available predictions",
     plural: "predictions",
     entries: "Entries",
+    live: "Live",
     rowEntries: (r) => (r as PredictionCampaign).entriesCount,
     total: (s) => (s as PredictionStats).totalEntries.value,
   },
   voting: {
     title: "Voting",
     column: "Voting Campaign",
+    available: "Available voting",
     plural: "polls",
     entries: "Votes",
+    live: "Live game",
     rowEntries: (r) => (r as VotingCampaign).votesCount,
     total: (s) => (s as VotingStats).totalVotes.value,
   },
 };
 
-// The status chips and the API status each one asks for ("" = all). Active asks for OPEN (on and not yet
-// locked, matching the Active card) where the API knows it, else ACTIVE.
-const STATUS_CHIPS = [
-  { label: "All", status: "", key: "all" },
-  { label: "Active", status: "ACTIVE", key: "active" },
-  { label: "Finalized", status: "RESOLVED", key: "finalized" },
-] as const;
-type StatusChip = (typeof STATUS_CHIPS)[number]["label"];
+// The status tabs and the API status each one asks for ("" = all). Active asks for OPEN (on and not yet locked,
+// matching the Active tile) where the API knows it, else ACTIVE.
+const STATUS_TABS = ["All", "Active", "Finalized"] as const;
+type StatusTab = (typeof STATUS_TABS)[number];
+const TAB_STATUS: Record<StatusTab, string> = { All: "", Active: "ACTIVE", Finalized: "RESOLVED" };
+const TAB_COUNT: Record<StatusTab, "all" | "active" | "finalized"> = { All: "all", Active: "active", Finalized: "finalized" };
 
-// The game phase chips ("" = all phases).
-const PHASE_CHIPS: { label: string; phase: GamePhase | ""; dot: string }[] = [
-  { label: "All phases", phase: "", dot: "bg-white/50" },
-  { label: "Pre-game", phase: "PRE_GAME", dot: "bg-[#638BFE]" },
-  { label: "Live game", phase: "LIVE", dot: "bg-[#FF6B6B]" },
-  { label: "Post-game", phase: "POST_GAME", dot: "bg-[#B18CFF]" },
+const SORTS = [
+  { label: "Newest generated", value: "newest" },
+  { label: "Oldest generated", value: "oldest" },
 ];
 
-// The Game Phase badge.
-const PHASE_BADGE: Record<GamePhase, { label: string; cls: string }> = {
-  PRE_GAME: { label: "Pre-game", cls: "bg-[#638BFE]/20 text-[#8FB0FF]" },
-  LIVE: { label: "Live game", cls: "bg-[#FF6B6B]/20 text-[#FF8A8A]" },
-  POST_GAME: { label: "Post-game", cls: "bg-[#B18CFF]/20 text-[#C9AEFF]" },
+const PHASES = [
+  { label: "All phases", value: "" },
+  { label: "Pre-game", value: "PRE_GAME" },
+  { label: "Live game", value: "LIVE" },
+  { label: "Post-game", value: "POST_GAME" },
+];
+
+// Figma's "Game status tag" per phase: blue before the game, red with the dot while live, grey after. The live
+// label comes from the tab's COPY.
+const PHASE_TAG: Record<GamePhase, { state: GameStatusTagState; label: string | null }> = {
+  PRE_GAME: { state: "upcoming", label: "Pre-game" },
+  LIVE: { state: "live", label: null },
+  POST_GAME: { state: "final", label: "Post-game" },
 };
 
-// One side of a match: its logo, else the organisation's (like the other pages), else the neutral crest; and name.
-function Side({ team, reverse }: { team: CampaignMatch["home"]; reverse?: boolean }) {
-  const { savedSchool } = useSetup();
-  const src = team.logoUrl || savedSchool?.logoUrl || FALLBACK_CREST;
-  return (
-    <span className={cn("flex min-w-0 items-center gap-2", reverse && "flex-row-reverse text-right")}>
-      <Image
-        src={src}
-        alt=""
-        width={28}
-        height={28}
-        unoptimized={src.startsWith("http")}
-        className="size-7 shrink-0 rounded-full bg-white object-contain p-0.5"
-      />
-      <span className="text-sm font-semibold leading-5 text-white">{team.name}</span>
-    </span>
-  );
-}
+// Figma's status chips: Active, Locked and Finalized are drawn; Upcoming and Cancelled follow the same recipe.
+const STATUS_CHIP: Record<EngagementDisplayStatus, { label: string; fill: string; text: string }> = {
+  OPEN: { label: "Active", fill: "bg-[#33cc732e]", text: "text-[#73e599]" },
+  UPCOMING: { label: "Upcoming", fill: "bg-[#4f80ff2e]", text: "text-[#8fb0ff]" },
+  CLOSED: { label: "Locked", fill: "bg-[#f5a82e2e]", text: "text-[#ffc766]" },
+  RESOLVED: { label: "Finalized", fill: "bg-[#ffffff2e]", text: "text-[#ccc]" },
+  CANCELLED: { label: "Cancelled", fill: "bg-[#f05c5c2e]", text: "text-[#ff9494]" },
+  OFF: { label: "Off", fill: "bg-[#ffffff2e]", text: "text-[#ccc]" },
+};
 
-// "Nov 10, 11:00 AM · River City Fieldhouse · Court 2".
+// Figma's columns: the campaign takes what is left of 1072px.
+const COLUMNS = "grid grid-cols-[minmax(0,1fr)_272px_120px_136px_152px_120px_92px] items-center";
+const RULE = "shadow-[inset_0px_-1px_0px_0px_#ffffff33]";
+const HEAD_TEXT = "text-xs font-medium leading-4 uppercase text-[#ffffffb3] whitespace-nowrap";
+const SMALL = "text-xs leading-[19px] text-[#ffffff99]";
+
+const count = (n: number) => n.toLocaleString("en-US");
+// "Dec 16, 11:00 AM".
+const dayTime = (iso: string) =>
+  new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+// "Dec 16, 1:00 PM EST · Twin Lakes Academy MS".
 const matchLine = (m: CampaignMatch) =>
   [
-    m.startsAt && new Date(m.startsAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }),
+    m.startsAt &&
+      new Date(m.startsAt).toLocaleString("en-US", {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        timeZoneName: "short",
+      }),
     m.venue,
     m.court,
   ]
     .filter(Boolean)
     .join(" · ");
 
-// A campaign is Active while it's switched on and its entries haven't locked; otherwise Ended.
-const isActive = (r: Row, now: number) => r.status === "ACTIVE" && new Date(r.endsAt).getTime() > now;
-
-const count = (n: number) => n.toLocaleString("en-US");
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-const time = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-const lockLabel = (iso: string) =>
-  new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-
-// "0d 0h 12m 01s" until the entries lock; null once they have.
+// "0d 2h 8m" until the entries lock; null once they have.
 function timeLeft(endsAt: string, now: number) {
   const ms = new Date(endsAt).getTime() - now;
   if (ms <= 0) return null;
-  const s = Math.floor(ms / 1000);
-  const [d, h, m, sec] = [Math.floor(s / 86400), Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60];
-  return { text: `${d}d ${h}h ${m}m ${String(sec).padStart(2, "0")}s`, soon: ms < 3600_000 };
+  const m = Math.floor(ms / 60000);
+  return `${Math.floor(m / 1440)}d ${Math.floor((m % 1440) / 60)}h ${m % 60}m`;
 }
 
-// The five cards. Finalized comes from its own count; Live Game needs the API to say where a campaign
-// was generated, so it shows "—" for now.
-function cards(tab: GameTab, stats: PredictionStats | VotingStats | null, finalized: number | null | undefined): Stat[] {
-  const { title, plural, entries, total } = COPY[tab];
+// A team's 28px round logo: its own, else the organisation's (like the other pages), else the neutral crest.
+function TeamLogo({ team }: { team: CampaignMatch["home"] }) {
+  const { savedSchool } = useSetup();
+  const src = team.logoUrl || savedSchool?.logoUrl || FALLBACK_CREST;
+  return (
+    <span className="size-7 shrink-0 rounded-[14px] bg-white overflow-hidden flex items-center justify-center">
+      <Image src={src} alt="" width={24} height={24} unoptimized={src.startsWith("http")} className="size-6 object-contain" />
+    </span>
+  );
+}
+
+// The five tiles (Figma 13.3 / 13.7).
+function tiles(tab: GameTab, stats: PredictionStats | VotingStats | null, finalized: number | null | undefined): Stat[] {
+  const { available, plural, entries, total } = COPY[tab];
   const v = (n: number | null | undefined) => (n == null ? "—" : count(n));
   return [
-    { label: `Available ${title}`, value: v(stats?.available), tint: "#3E7B3B", caption: "All generated, not cancelled" },
+    { label: available, value: v(stats?.available), caption: "All generated, not cancelled" },
     {
       label: "Active",
       value: v(stats?.active),
-      tint: "#3B4C9B",
-      caption:
-        stats?.lockingIn24h != null ? `${count(stats.lockingIn24h)} lock in the next 24 hours` : `Open for ${entries.toLowerCase()} now`,
+      caption: stats?.lockingIn24h != null ? `${count(stats.lockingIn24h)} locks in the next 24 hours` : `Open for ${entries.toLowerCase()} now`,
     },
-    { label: "Finalized", value: v(finalized), tint: "#4A5263", caption: "Results sent to fans" },
-    { label: `Total ${entries}`, value: v(stats && total(stats)), tint: "#5B3A7E", caption: `Across all ${plural}` },
-    { label: "Live Game", value: v(stats?.liveGame), tint: "#8B1E1E", caption: "Generated during games" },
+    { label: "Finalized", value: v(finalized), caption: "Results sent to fans" },
+    { label: `Total ${entries.toLowerCase()}`, value: v(stats && total(stats)), caption: `Across all ${plural}` },
+    { label: "Live game", value: v(stats?.liveGame), caption: "Generated during games" },
   ];
 }
 
-// Engagement → Predictions or Voting: five cards, then the campaigns with search, status and phase chips,
-// the game, when each was generated and how long until it locks.
+// Engagement → Predictions or Voting (Figma 13.3 / 13.7): five tiles, then the campaigns with status tabs, a
+// search, the order and the game phase; the game, when each was generated, how long until it locks and its entries.
 export default function GameCampaignTab({ tab }: { tab: GameTab }) {
   const copy = COPY[tab];
-  const [chip, setChip] = useState<StatusChip>("All");
+  const [statusTab, setStatusTab] = useState<StatusTab>("All");
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
+  const [order, setOrder] = useState<"newest" | "oldest">("newest");
+  const [phase, setPhase] = useState("");
   const [page, setPage] = useState(1);
   const [now, setNow] = useState(() => Date.now());
-  const [phase, setPhase] = useState<GamePhase | "">("");
-  // Newer APIs send the chips' counts with the list; they also know OPEN and the phase filter.
+  // Newer APIs send the tabs' counts with the list; they also know OPEN and the phase filter.
   const [newApi, setNewApi] = useState(false);
-  const picked = STATUS_CHIPS.find((c) => c.label === chip)?.status ?? "";
+  const picked = TAB_STATUS[statusTab];
   const status = picked === "ACTIVE" && newApi ? "OPEN" : picked;
   const { stats: rawStats, campaigns, total, loading } = useEngagementCampaigns(tab, page, {
     search,
     status,
     phase: newApi ? phase : "",
+    order,
   });
   const stats = rawStats as PredictionStats | VotingStats | null;
   if (stats?.counts && !newApi) setNewApi(true);
-  // Older APIs: read each chip's total with a small list call.
+  // Older APIs: read each tab's total with a small list call.
   const fallback = useCampaignCounts(tab, search, !!stats && !stats.counts);
   const counts = stats?.counts ?? fallback;
 
@@ -166,193 +205,176 @@ export default function GameCampaignTab({ tab }: { tab: GameTab }) {
     return () => clearTimeout(id);
   }, [query]);
 
-  // The countdowns tick every second.
+  // The countdowns are to the minute.
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
+    const id = setInterval(() => setNow(Date.now()), 15_000);
     return () => clearInterval(id);
   }, []);
 
   const rows = campaigns as Row[];
   const pageCount = Math.max(1, Math.ceil(total / ENGAGEMENT_PAGE_SIZE));
-
-  const columns: Column<Row>[] = [
-    {
-      header: copy.column,
-      cls: "flex-1 min-w-[220px] py-5 px-4",
-      cell: (r) => (
-        <div className="flex flex-col gap-1 min-w-0">
-          <span className="text-base font-semibold leading-6 text-white">{r.title}</span>
-          <span className="text-sm text-white/60">{r.sponsorName ? `Presented by ${r.sponsorName}` : "No sponsor"}</span>
-        </div>
-      ),
-    },
-    {
-      header: "Associated Match",
-      cls: "w-[340px] shrink-0 py-5 px-4",
-      cell: (r) =>
-        r.match ? (
-          <div className="flex w-full flex-col gap-1.5">
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-              <Side team={r.match.home} />
-              <span className="text-xs text-white/50">vs</span>
-              <Side team={r.match.away} reverse />
-            </div>
-            {matchLine(r.match) && <span className="text-sm text-white/60">{matchLine(r.match)}</span>}
-          </div>
-        ) : (
-          <span className="text-sm text-white/40">—</span>
-        ),
-    },
-    {
-      header: "Game Phase",
-      cls: "w-[140px] shrink-0 py-5 px-4",
-      cell: (r) =>
-        r.phase ? (
-          <span className={cn("flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold whitespace-nowrap", PHASE_BADGE[r.phase].cls)}>
-            <span className="size-1.5 rounded-full bg-current" />
-            {PHASE_BADGE[r.phase].label}
-          </span>
-        ) : (
-          <span className="text-sm text-white/40">—</span>
-        ),
-    },
-    {
-      header: "Generated",
-      cls: "w-[150px] shrink-0 py-5 px-4",
-      cell: (r) => (
-        <div className="flex flex-col gap-0.5">
-          <span className="text-base leading-6 text-white">{day(r.createdAt)}</span>
-          <span className="text-sm text-white/60">
-            {[time(r.createdAt), r.generatedBy && (r.generatedBy.kind === "AUTO" ? "Auto-generated" : ["Admin", r.generatedBy.name].filter(Boolean).join(" · "))]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
-        </div>
-      ),
-    },
-    {
-      header: "Time Left",
-      cls: "w-[180px] shrink-0 py-5 px-4",
-      cell: (r) => {
-        const left = timeLeft(r.endsAt, now);
-        return (
-          <div className="flex flex-col gap-0.5">
-            <span className={cn("text-base font-semibold leading-6", !left ? "text-white/40" : left.soon ? "text-[#FF6B6B]" : "text-white")}>
-              {left ? left.text : "Locked"}
-            </span>
-            <span className="text-sm text-white/60">{left ? `Locks ${lockLabel(r.endsAt)}` : lockLabel(r.endsAt)}</span>
-          </div>
-        );
-      },
-    },
-    {
-      header: "Status",
-      cls: "w-[120px] shrink-0 py-5 px-4",
-      cell: (r) => (
-        <span
-          className={cn(
-            "rounded-md px-2 py-1 text-sm font-semibold whitespace-nowrap",
-            isActive(r, now) ? "bg-success/20 text-success" : "bg-white/10 text-white/70"
-          )}
-        >
-          {isActive(r, now) ? "Active" : "Ended"}
-        </span>
-      ),
-    },
-    {
-      header: copy.entries,
-      cls: "w-[100px] shrink-0 py-5 px-4",
-      cell: (r) => <span className="text-base text-white">{count(copy.rowEntries(r))}</span>,
-    },
-  ];
+  const from = total === 0 ? 0 : (page - 1) * ENGAGEMENT_PAGE_SIZE + 1;
+  const to = Math.min(page * ENGAGEMENT_PAGE_SIZE, total);
+  const tabCounts = Object.fromEntries(
+    STATUS_TABS.flatMap((t) => (counts[TAB_COUNT[t]] != null ? [[t, counts[TAB_COUNT[t]] as number]] : []))
+  ) as Partial<Record<StatusTab, number>>;
 
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-4 lg:gap-6">
-        {cards(tab, stats, stats?.finalized ?? counts.finalized).map((stat) => (
-          <StatCard key={stat.label} {...stat} twoLineTitle />
-        ))}
-      </div>
+      <StatTiles stats={tiles(tab, stats, stats?.finalized ?? counts.finalized)} />
 
-      <div className="rounded-[8px] p-6 flex flex-col gap-6 isolate bg-surface-06">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <h3 className="font-display font-extrabold text-[28px] uppercase text-white leading-none">{copy.title}</h3>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <SearchInput
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search campaign or team"
-              className="sm:w-[300px]"
-            />
-            {/* The list asks for sort=newest; the API has no other order yet. */}
-            <span className="h-12 rounded-[8px] bg-white px-4 flex items-center text-base text-midnight-navy whitespace-nowrap">
-              Newest generated
-            </span>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-4">
-          <div role="group" aria-label="Status" className="inline-flex gap-1 rounded-full border border-white/15 p-1">
-            {STATUS_CHIPS.map((c) => {
-              const n = counts[c.key];
-              const on = chip === c.label;
-              return (
-                <button
-                  key={c.label}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => {
-                    setChip(c.label);
-                    setPage(1);
-                  }}
-                  className={cn(
-                    "cursor-pointer rounded-full px-4 py-2 text-base transition-colors",
-                    on ? "bg-white text-midnight-navy" : "text-white hover:bg-white/10"
-                  )}
-                >
-                  {c.label} {n != null && <span className={on ? "text-midnight-navy/60" : "text-white/50"}>{n}</span>}
-                </button>
-              );
-            })}
-          </div>
-
-          <div role="group" aria-label="Game phase" className="flex flex-wrap gap-2">
-            {PHASE_CHIPS.map((c) => (
-              <button
-                key={c.label}
-                type="button"
-                aria-pressed={phase === c.phase}
-                // Older APIs can't filter by phase.
-                disabled={!newApi && c.phase !== ""}
-                title={!newApi && c.phase !== "" ? "Coming soon" : undefined}
-                onClick={() => {
-                  setPhase(c.phase);
-                  setPage(1);
-                }}
-                className={cn(
-                  "flex items-center gap-2 rounded-full border px-4 py-2 text-base text-white transition-colors",
-                  phase === c.phase ? "border-[#638BFE] bg-[#638BFE]/15" : "border-white/15",
-                  !newApi && c.phase !== "" ? "cursor-not-allowed" : "cursor-pointer hover:bg-white/5"
-                )}
-              >
-                <span className={cn("size-2 rounded-full", c.dot)} />
-                {c.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <GenericTable
-          columns={columns}
-          rows={rows}
-          getKey={(r) => r.id}
-          loading={loading}
-          empty={search || status || phase ? `No ${copy.plural} match these filters.` : `No ${copy.plural} yet.`}
-          className="rounded-[8px] border border-white/10"
+      <CampaignCard title={copy.title}>
+        {/* Figma's "Status filter": the tabs 38px tall on their own 2px rule. */}
+        <Tabs
+          tabs={STATUS_TABS}
+          active={statusTab}
+          onChange={(t) => {
+            setStatusTab(t);
+            setPage(1);
+          }}
+          counts={tabCounts}
+          size="panel"
+          className="h-10 pb-0.5"
         />
 
-        {pageCount > 1 && <Pagination page={page} pageCount={pageCount} onChange={setPage} className="self-end" />}
-      </div>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+          <SearchInput
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search campaign or team"
+            aria-label={`Search ${copy.plural}`}
+            className="sm:flex-1 sm:min-w-0"
+          />
+          <Select
+            label="Order"
+            name={`${tab}-order`}
+            value={order}
+            onChange={(e) => {
+              setOrder(e.target.value as "newest" | "oldest");
+              setPage(1);
+            }}
+            options={SORTS}
+            variant="glass"
+            className="shrink-0"
+          />
+          <Select
+            label="Game phase"
+            name={`${tab}-phase`}
+            value={phase}
+            onChange={(e) => {
+              setPhase(e.target.value);
+              setPage(1);
+            }}
+            options={PHASES}
+            variant="glass"
+            className="shrink-0"
+            // Older APIs can't filter by phase.
+            disabled={!!stats && !newApi}
+          />
+        </div>
+
+        <div className="flex flex-col">
+          <div className="overflow-x-auto">
+            <div className="min-w-[1072px]">
+              <div className={cn(COLUMNS, "h-10 bg-[#ffffff14]", RULE)}>
+                <span className={cn(HEAD_TEXT, "pl-4 pr-2")}>{copy.column}</span>
+                <span className={cn(HEAD_TEXT, "px-2")}>Associated Match</span>
+                <span className={cn(HEAD_TEXT, "px-2")}>Game Phase</span>
+                <span className={cn(HEAD_TEXT, "px-2")}>Generated</span>
+                <span className={cn(HEAD_TEXT, "px-2")}>Time Left</span>
+                <span className={cn(HEAD_TEXT, "px-2")}>Status</span>
+                <span className={cn(HEAD_TEXT, "pl-2 pr-4 text-right")}>{copy.entries}</span>
+              </div>
+
+              {loading ? (
+                <div className="flex justify-center items-center py-12">
+                  <Loader />
+                </div>
+              ) : rows.length === 0 ? (
+                <p className="py-12 text-center text-sm text-white/40">
+                  {search || status || phase ? `No ${copy.plural} match these filters.` : `No ${copy.plural} yet.`}
+                </p>
+              ) : (
+                rows.map((r) => {
+                  const left = timeLeft(r.endsAt, now);
+                  const chip = STATUS_CHIP[r.displayStatus] ?? STATUS_CHIP.OFF;
+                  // Open: the countdown to the lock. Then Locked, or Ended once the results went out.
+                  const ended = r.displayStatus === "RESOLVED" ? "Ended" : r.displayStatus === "CANCELLED" ? "Cancelled" : "Locked";
+                  return (
+                    <div key={r.id} className={cn(COLUMNS, "bg-[#ffffff0a]", RULE)}>
+                      <div className="min-w-0 pl-4 pr-2 py-4 flex flex-col gap-1">
+                        <p className="text-base font-semibold leading-6 text-white">{r.title}</p>
+                        <p className={cn(SMALL, "truncate")}>{r.sponsorName ? `Presented by ${r.sponsorName}` : "No sponsor"}</p>
+                      </div>
+
+                      <div className="min-w-0 px-2 py-4 flex flex-col gap-1">
+                        {r.match ? (
+                          <>
+                            <div className="flex items-center gap-2 min-w-0">
+                              <TeamLogo team={r.match.home} />
+                              <span className="min-w-0 truncate text-sm leading-5 text-white">{r.match.home.name}</span>
+                              <span className="shrink-0 text-xs leading-[19px] text-[#ffffff80]">vs</span>
+                              <TeamLogo team={r.match.away} />
+                              <span className="min-w-0 truncate text-sm leading-5 text-white">{r.match.away.name}</span>
+                            </div>
+                            {matchLine(r.match) && <p className={SMALL}>{matchLine(r.match)}</p>}
+                          </>
+                        ) : (
+                          <p className="text-sm leading-5 text-white/40">—</p>
+                        )}
+                      </div>
+
+                      <div className="px-2 py-4 flex items-start">
+                        {r.phase ? (
+                          <GameStatusTag
+                            state={PHASE_TAG[r.phase].state}
+                            label={PHASE_TAG[r.phase].label ?? copy.live}
+                            className="py-1"
+                          />
+                        ) : (
+                          <span className="text-sm leading-5 text-white/40">—</span>
+                        )}
+                      </div>
+
+                      <div className="px-2 py-4 flex flex-col gap-1 whitespace-nowrap">
+                        <p className="text-sm leading-5 text-white">{dayTime(r.createdAt)}</p>
+                        {r.generatedBy && (
+                          // The API never names the admin yet (generatedBy.name is always null).
+                          <p className={SMALL}>{r.generatedBy.kind === "AUTO" ? "Auto" : (r.generatedBy.name ?? "Admin")}</p>
+                        )}
+                      </div>
+
+                      <div className="min-w-0 px-2 py-4 flex flex-col gap-1">
+                        <p className={cn("text-sm leading-5 whitespace-nowrap", left ? "text-white" : "text-[#ffffff99]")}>
+                          {left ?? ended}
+                        </p>
+                        <p className={SMALL}>{left ? `Locks ${dayTime(r.endsAt)}` : dayTime(r.endsAt)}</p>
+                      </div>
+
+                      <div className="px-2 py-4 flex items-start">
+                        <StatusPill label={chip.label} color={chip.fill} textClassName={chip.text} />
+                      </div>
+
+                      <div className="pl-2 pr-4 py-4 flex justify-end">
+                        <p className="text-base font-semibold leading-6 text-white">{count(copy.rowEntries(r))}</p>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+          {total > 0 && (
+            <Pagination
+              page={page}
+              pageCount={pageCount}
+              onChange={setPage}
+              summary={`Showing ${from} to ${to} of ${count(total)} ${copy.plural}`}
+              className="px-2"
+            />
+          )}
+        </div>
+      </CampaignCard>
     </>
   );
 }

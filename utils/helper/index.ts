@@ -102,3 +102,12 @@ export const coordinateText = (n: number | null) => (n === null ? "" : String(Nu
 // A gender worth showing: none when it's missing or Exposure's "unspecified" placeholder.
 export const knownGender = (gender: string | null | undefined) =>
   gender && gender.trim().toLowerCase() !== "unspecified" ? gender : undefined;
+
+// A school's initials, as the Figma game cards name the organisation ("Twin Lakes Academy Middle School" → "TLAM").
+// "School" is left out; a name with no letters comes back as it was.
+export const schoolInitials = (name: string): string =>
+  name
+    .split(/\s+/)
+    .filter((w) => /^[a-z0-9]/i.test(w) && !/^school$/i.test(w))
+    .map((w) => w[0].toUpperCase())
+    .join("") || name;

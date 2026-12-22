@@ -1,24 +1,31 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Settings } from "lucide-react";
+import Image from "next/image";
 import toast from "react-hot-toast";
+import Button from "@/components/common/button";
 import Checkbox from "@/components/common/checkbox";
-import GenericTable, { type Column } from "@/components/common/generic-table";
 import Input from "@/components/common/input";
-import Pagination from "@/components/common/pagination";
-import StatusPill from "@/components/common/status-pill";
+import Loader from "@/components/common/loader";
 import Toggle from "@/components/common/toggle";
 import type { EngagementSetting } from "@/components/organization/engagement/data";
+import { cn } from "@/utils/cn";
 
-// Rows per page, for local paging and for the page size the campaign tabs ask the API for.
+// Rows per page the campaign tabs ask the API for (and page locally).
 export const ENGAGEMENT_PAGE_SIZE = 10;
+
+// Figma's columns: Campaign 266, Status, Multiplier 140, Participation and Visibility share what is left with
+// Status, Actions 73.
+const COLUMNS = "grid grid-cols-[266px_minmax(0,1fr)_140px_minmax(0,1fr)_minmax(0,1fr)_73px]";
+// The header and each row sit on a 1px bottom rule (Figma's inset shadow).
+const RULE = "shadow-[inset_0px_-1px_0px_0px_#ffffff33]";
+const HEAD = ["Campaign", "Status", "Multiplier", "Participation Settings", "Visibility Settings", "Actions"];
 
 // "2026-10-14" or a full ISO timestamp → "Oct 14, 2026".
 const formatDate = (iso: string) =>
   new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
-// Checkbox with a bold label, used for the Multiplier and visibility settings.
+// Figma's "Interface / Checkbox_Check" with its Inter Medium 12/16 label, 4px apart.
 function CheckOption({
   label,
   checked,
@@ -31,17 +38,16 @@ function CheckOption({
   disabled?: boolean;
 }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="text"
+      label={label}
+      icon={<Checkbox checked={checked} variant="solid" />}
       role="checkbox"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
       disabled={disabled}
-      className="cursor-pointer flex items-center gap-2 text-left text-xs font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed"
-    >
-      <Checkbox checked={checked} variant="white" />
-      {label}
-    </button>
+      className="min-w-0 gap-1 text-xs leading-4 text-white hover:text-white"
+    />
   );
 }
 
@@ -50,32 +56,21 @@ type SettingPatch = Partial<Pick<EngagementSetting, "active" | "multiplier" | "t
 
 interface SettingsTableProps {
   rows: EngagementSetting[];
-  // Round icon before each campaign name (Overview); omitted for plain rows (Predictions).
+  // Round icon before each campaign name (Overview); omitted for plain rows (Quests).
   icon?: (row: EngagementSetting) => ReactNode;
-  // How the live date reads: "Live since May 1, 2025" or "Live Activated May 1, 2025".
+  // How the live date reads: "Live since May 1, 2025" (Overview) or "Live Activated May 1, 2025" (Quests).
   liveLabel?: "since" | "Activated";
   // Saves a change to the API; resolves false on failure so the row goes back. Rows without it
   // (sample Quests / Arcade) only change on this page.
   onSave?: (row: EngagementSetting, patch: SettingPatch) => Promise<boolean>;
   loading?: boolean;
-  // Set when the API pages the rows: `rows` is just the current page (ENGAGEMENT_PAGE_SIZE long)
-  // and `total` counts every row. Without it the table pages the rows it was given.
-  serverPagination?: { page: number; total: number; onChange: (page: number) => void };
 }
 
-// Engagement settings table shared by the Overview (campaign types) and the campaign tabs:
-// status, multiplier, participation threshold and visibility for each row. Rows seed local
-// state, so give each table its own `key` when the rows change.
-export default function SettingsTable({
-  rows,
-  icon,
-  liveLabel = "since",
-  onSave,
-  loading = false,
-  serverPagination,
-}: SettingsTableProps) {
+// The Campaign Types table (Overview, Figma 13.1) and Available Quests (13.6): status, multiplier, participation
+// threshold and visibility for each row. Rows seed local state, so give each table its own `key` when the rows
+// change.
+export default function SettingsTable({ rows, icon, liveLabel = "since", onSave, loading = false }: SettingsTableProps) {
   const [types, setTypes] = useState<EngagementSetting[]>(rows);
-  const [page, setPage] = useState(1);
   // Thresholds being typed, saved when the field loses focus.
   const [drafts, setDrafts] = useState<Record<string, string>>({});
 
@@ -101,156 +96,130 @@ export default function SettingsTable({
     if (threshold !== row.threshold) void update(row, { threshold });
   };
 
-  const columns: Column<EngagementSetting>[] = [
-    {
-      header: "Campaign",
-      cls: "flex-1 min-w-[240px] py-5",
-      cell: (t) => (
-        <div className="flex items-start gap-3 min-w-0">
-          {icon && (
-            <span className="size-10 shrink-0 rounded-full bg-white/10 flex items-center justify-center text-white">
-              {icon(t)}
-            </span>
-          )}
-          <div className="flex flex-col gap-1 min-w-0">
-            <span className="text-sm font-semibold text-white">{t.name}</span>
-            <span className="text-xs font-normal leading-[19px] text-white/40">{t.description}</span>
-          </div>
-        </div>
-      ),
-    },
-    {
-      header: "Status",
-      cls: "w-[200px] shrink-0 py-5",
-      cell: (t) => (
-        <div className="flex flex-col gap-3">
-          {!t.statusLocked && (
-            <Toggle
-              // A campaign's badge says what fans see, so its switch just reads On / Off.
-              label={t.statusBadge ? (t.active ? "On" : "Off") : t.active ? "Active" : "Inactive"}
-              checked={t.active}
-              onChange={(active) => void update(t, { active })}
-              labelPosition="right"
-              labelClassName="text-xs font-semibold"
-            />
-          )}
-          {t.statusBadge ? (
-            <StatusPill label={t.statusBadge.label} color={t.statusBadge.color} className="self-start whitespace-nowrap" />
-          ) : t.active ? (
-            <span className="flex items-center gap-1.5 text-xs text-white">
-              <span className="size-2 rounded-full bg-success" />
-              <span className="text-success">Live</span>
-              {t.liveSince && `${liveLabel} ${formatDate(t.liveSince)}`}
-            </span>
-          ) : (
-            <span className="text-xs text-white/50">Paused</span>
-          )}
-        </div>
-      ),
-    },
-    {
-      header: "Multiplier",
-      cls: "w-[140px] shrink-0 py-5",
-      cell: (t) => (
-        <div className="flex flex-col gap-2">
-          <CheckOption
-            label="Multiplier"
-            checked={t.multiplier}
-            onChange={(multiplier) => void update(t, { multiplier })}
-            disabled={t.statusLocked}
-          />
-          {t.multiplierNote && <span className="text-xs leading-[19px] text-white/50">{t.multiplierNote}</span>}
-        </div>
-      ),
-    },
-    {
-      header: "Participation Settings",
-      cls: "w-[200px] shrink-0 py-5",
-      cell: (t) =>
-        t.thresholdNote ? (
-          <div className="flex flex-col gap-2 text-xs text-white">
-            <span className="font-semibold">N/A</span>
-            <span className="leading-[19px] text-white/80">{t.thresholdNote}</span>
-          </div>
-        ) : (
-          <Input
-            label="Min. Participation Threshold"
-            name={`threshold-${t.id}`}
-            type="number"
-            value={drafts[t.id] ?? (t.threshold === null ? "" : String(t.threshold))}
-            placeholder="None"
-            onChange={(e) => {
-              const value = e.target.value;
-              if (onSave) setDrafts((prev) => ({ ...prev, [t.id]: value }));
-              else apply(t.id, { threshold: Math.max(0, Number(value) || 0) });
-            }}
-            onBlur={() => saveThreshold(t)}
-            labelClassName="text-xs font-semibold text-white"
-            inputClassName="w-[88px] bg-white"
-            disabled={t.statusLocked}
-          />
-        ),
-    },
-    {
-      header: "Visibility Settings",
-      cls: "w-[200px] shrink-0 py-5",
-      cell: (t) => (
-        <div className="flex flex-col gap-2">
-          <CheckOption
-            label={t.visibilityLabel}
-            checked={t.visibility}
-            onChange={(visibility) => void update(t, { visibility })}
-            disabled={t.statusLocked}
-          />
-          <span className="text-xs leading-[19px] text-white/80">{t.visibilityHint}</span>
-        </div>
-      ),
-    },
-    {
-      header: "Actions",
-      cls: "w-20 shrink-0 py-5 justify-end items-center",
-      cell: (t) => (
-        <button
-          type="button"
-          aria-label={`${t.name} settings`}
-          // Per-type settings pages aren't designed yet.
-          onClick={() => toast("Coming soon.")}
-          className="cursor-pointer size-12 rounded-lg bg-white/25 hover:bg-white/35 flex items-center justify-center text-white transition-colors"
-        >
-          <Settings className="size-6" strokeWidth={1.5} />
-        </button>
-      ),
-    },
-  ];
-
-  // The API pages the rows (campaign tabs), or every row is here and pages are sliced locally.
-  const total = serverPagination ? serverPagination.total : types.length;
-  const pageCount = Math.max(1, Math.ceil(total / ENGAGEMENT_PAGE_SIZE));
-  const currentPage = Math.min(serverPagination ? serverPagination.page : page, pageCount);
-  const visible = serverPagination
-    ? types
-    : types.slice((currentPage - 1) * ENGAGEMENT_PAGE_SIZE, currentPage * ENGAGEMENT_PAGE_SIZE);
-  const from = total === 0 ? 0 : (currentPage - 1) * ENGAGEMENT_PAGE_SIZE + 1;
-  const to = Math.min(currentPage * ENGAGEMENT_PAGE_SIZE, total);
-
-  // Settings sit at the top of each row; only the gear button is centred.
   return (
-    <div className="flex flex-col">
-      <GenericTable
-        columns={columns}
-        rows={visible}
-        getKey={(t) => t.id}
-        loading={loading}
-        cellClassName="items-start"
-        empty="Nothing to show."
-      />
-      {/* With API paging the footer stays while the next page loads, so it doesn't jump. */}
-      {(serverPagination ? total > 0 : !loading && total > 0) && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-4 border-b border-white/20">
-          <span className="text-xs text-white/80">{`Showing ${from} to ${to} of ${total}`}</span>
-          <Pagination page={currentPage} pageCount={pageCount} onChange={serverPagination ? serverPagination.onChange : setPage} />
+    <div className="overflow-x-auto">
+      <div className="min-w-[1072px]">
+        <div className={cn(COLUMNS, "h-10 bg-[#ffffff14]", RULE)}>
+          {HEAD.map((h) => (
+            <div key={h} className="px-2 flex items-center">
+              <span className="text-xs font-medium leading-4 uppercase text-white whitespace-nowrap">{h}</span>
+            </div>
+          ))}
         </div>
-      )}
+
+        {loading ? (
+          <div className="flex justify-center items-center py-12">
+            <Loader />
+          </div>
+        ) : types.length === 0 ? (
+          <p className="py-12 text-center text-sm text-white/40">Nothing to show.</p>
+        ) : (
+          types.map((t) => (
+            <div key={t.id} className={cn(COLUMNS, "min-h-[101px] bg-[#ffffff0a] text-xs text-white", RULE)}>
+              <div className="min-w-0 px-2 py-4 flex items-center gap-2">
+                {icon && (
+                  <span className="size-10 shrink-0 rounded-full bg-[#ffffff26] flex items-center justify-center">{icon(t)}</span>
+                )}
+                <div className="flex-1 min-w-0 flex flex-col gap-1">
+                  <p className="font-medium leading-4">{t.name}</p>
+                  {/* Beside an icon Figma wraps the description at 182px. */}
+                  <p className={cn("leading-[19px] text-white/40", icon && "max-w-[182px]")}>{t.description}</p>
+                </div>
+              </div>
+
+              <div className="min-w-0 px-2 py-4 flex flex-col items-start justify-center gap-2">
+                <Toggle
+                  label={t.active ? "Active" : "Inactive"}
+                  checked={t.active}
+                  onChange={(active) => void update(t, { active })}
+                  labelPosition="right"
+                  className="gap-1"
+                  labelClassName="text-xs font-medium leading-4"
+                  disabled={t.statusLocked}
+                />
+                <p className="h-6 flex items-center gap-1 leading-[19px] whitespace-nowrap">
+                  {t.active ? (
+                    <>
+                      <span className="flex items-center gap-1 text-success">
+                        <span className="size-2 rounded-full bg-success" />
+                        {/* Figma's 24px "Live" box, so the date starts at the same spot whatever the font's width. */}
+                        <span className="w-6">Live</span>
+                      </span>
+                      {t.liveSince && `${liveLabel} ${formatDate(t.liveSince)}`}
+                    </>
+                  ) : (
+                    <span className="text-white/50">Paused</span>
+                  )}
+                </p>
+              </div>
+
+              <div className="min-w-0 px-2 py-4 flex flex-col items-start justify-center gap-2">
+                <CheckOption
+                  label="Multiplier"
+                  checked={t.multiplier}
+                  onChange={(multiplier) => void update(t, { multiplier })}
+                  disabled={t.statusLocked}
+                />
+                {/* Figma keeps the row's "2X Points" pill here, hidden; its 24px keeps the checkbox above the middle. */}
+                {t.multiplierNote ? (
+                  <span className="min-h-6 leading-[19px] text-white/50">{t.multiplierNote}</span>
+                ) : (
+                  <span aria-hidden className="h-6" />
+                )}
+              </div>
+
+              <div className="min-w-0 px-2 py-4 flex flex-col items-start justify-center gap-1">
+                {t.thresholdNote ? (
+                  <>
+                    <p className="font-medium leading-4">N/A</p>
+                    <p className="leading-[19px]">{t.thresholdNote}</p>
+                  </>
+                ) : (
+                  // The field above its caption, as Figma draws it.
+                  <Input
+                    label="Min. Participation Threshold"
+                    name={`threshold-${t.id}`}
+                    type="number"
+                    value={drafts[t.id] ?? (t.threshold === null ? "" : String(t.threshold))}
+                    placeholder="None"
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      if (onSave) setDrafts((prev) => ({ ...prev, [t.id]: value }));
+                      else apply(t.id, { threshold: Math.max(0, Number(value) || 0) });
+                    }}
+                    onBlur={() => saveThreshold(t)}
+                    className="flex-col-reverse gap-1"
+                    labelClassName="text-xs font-medium leading-4 text-white"
+                    inputClassName="w-[88px]"
+                    disabled={t.statusLocked}
+                  />
+                )}
+              </div>
+
+              <div className="min-w-0 px-2 py-4 flex flex-col items-start justify-center gap-1">
+                <CheckOption
+                  label={t.visibilityLabel}
+                  checked={t.visibility}
+                  onChange={(visibility) => void update(t, { visibility })}
+                  disabled={t.statusLocked}
+                />
+                <p className="leading-[19px]">{t.visibilityHint}</p>
+              </div>
+
+              <div className="px-2 py-4 flex items-center justify-center">
+                <Button
+                  variant="glass"
+                  icon={<Image src="/icons/icon-settings.svg" alt="" width={24} height={24} className="size-6" />}
+                  aria-label={`${t.name} settings`}
+                  // Per-type settings pages aren't designed yet.
+                  onClick={() => toast("Coming soon.")}
+                  className="w-[50px]"
+                />
+              </div>
+            </div>
+          ))
+        )}
+      </div>
     </div>
   );
 }

@@ -34,11 +34,13 @@ interface LoadedPage {
 }
 
 // Narrows the list: a search (title, and team names on newer APIs), one campaign status (e.g. ACTIVE, OPEN,
-// RESOLVED) and a game phase.
+// RESOLVED) and a game phase; and the order: newest generated first (the API's `sort=newest`) or oldest first
+// (`sortOrder=asc`).
 export interface CampaignFilters {
   search?: string;
   status?: string;
   phase?: string;
+  order?: "newest" | "oldest";
 }
 
 // One tab's cards and one page of its campaigns, paged by the API. Pages already seen come back
@@ -48,15 +50,22 @@ export function useEngagementCampaigns(tab: EngagementTab, page: number, filters
   const [stats, setStats] = useState<TabStats | null>(null);
   const [loaded, setLoaded] = useState<LoadedPage | null>(null);
   const [reloads, setReloads] = useState(0);
-  const { search = "", status = "", phase = "" } = filters;
-  const key = `${tab}:${page}:${search}:${status}:${phase}`;
+  const { search = "", status = "", phase = "", order = "newest" } = filters;
+  const key = `${tab}:${page}:${search}:${status}:${phase}:${order}`;
 
   useEffect(() => {
     let cancelled = false;
     apiCall<{ data: EngagementTabPage<TabStats, TabCampaign>[] }>({
       endpoint: ENDPOINT[tab],
       method: "GET",
-      data: { page, limit: ENGAGEMENT_PAGE_SIZE, sort: "newest", ...(search && { search }), ...(status && { status }), ...(phase && { phase }) },
+      data: {
+        page,
+        limit: ENGAGEMENT_PAGE_SIZE,
+        ...(order === "oldest" ? { sortOrder: "asc" } : { sort: "newest" }),
+        ...(search && { search }),
+        ...(status && { status }),
+        ...(phase && { phase }),
+      },
     }).then((result) => {
       if (cancelled) return;
       const data = result.success ? result.data?.data?.[0] : undefined;
@@ -71,7 +80,7 @@ export function useEngagementCampaigns(tab: EngagementTab, page: number, filters
     return () => {
       cancelled = true;
     };
-  }, [tab, page, search, status, phase, key, reloads]);
+  }, [tab, page, search, status, phase, order, key, reloads]);
 
   const reload = useCallback(() => setReloads((n) => n + 1), []);
 

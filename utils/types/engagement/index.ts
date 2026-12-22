@@ -124,7 +124,7 @@ export interface VotingCampaign extends EngagementCampaignBase, GameCampaignFiel
 export interface ChallengeCampaign extends EngagementCampaignBase {
   status: "ACTIVE" | "INACTIVE" | "ENDED";
   // What fans do to make progress.
-  category: "DONATION" | "VOTING" | "PREDICTION" | "SCAN_BOOTH";
+  category: "DONATION" | "VOTING" | "PREDICTION" | "SCAN_BOOTH" | "DIME_ARCADE";
   criteriaType: "COUNT" | "COUNT_PER_DAY" | "COUNT_DISTINCT_TARGET" | "STREAK_DAYS" | "COUNT_SUCCESSFUL";
   // How many of those actions complete it.
   targetCount: number;
@@ -132,6 +132,8 @@ export interface ChallengeCampaign extends EngagementCampaignBase {
   baseDimeReward: number;
   startDate: string | null;
   endDate: string | null;
+  // When a game-day challenge's window closes (set when it has no endDate).
+  windowEndsAt?: string | null;
   // "Presented by …", when the API sends one.
   sponsorName?: string | null;
   // Fans who checked in (started it).

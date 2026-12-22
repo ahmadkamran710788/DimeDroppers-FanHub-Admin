@@ -78,12 +78,13 @@ export const SAMPLE_CAMPAIGN_TYPES: (EngagementSetting & { id: CampaignTypeId })
   },
 ];
 
+// Figma 13.6's tiles.
 export const QUEST_STATS: Stat[] = [
-  { label: "Available Quests", value: "7", tint: "rgba(101,193,98,0.5)", trend: "up", caption: "Curated by Dime Droppers" },
-  { label: "Active", value: "4", tint: "rgba(99,139,254,0.5)", trend: "down", caption: "of 7 available" },
-  { label: "Total Started", value: "2,310", tint: "rgba(157,98,193,0.5)", change: 11.2, caption: "vs Last 30 Days" },
-  { label: "Avg. Steps Done", value: "3.4", tint: "rgba(184,184,184,0.5)", trend: "up", caption: "Of 5 steps per quest" },
-  { label: "Completion Rate", value: "44%", tint: "rgba(184,184,184,0.5)", trend: "up", caption: "of started quests" },
+  { label: "Available quests", value: "7", caption: "Curated by Dime Droppers" },
+  { label: "Active", value: "4", caption: "of 7 available" },
+  { label: "Total started", value: "2,310", caption: "Last 30 days" },
+  { label: "Avg. steps done", value: "3.4", caption: "Of 5 steps per quest" },
+  { label: "Completion rate", value: "44%", caption: "Of started quests" },
 ];
 
 const quest = (id: string, name: string, description: string, liveSince: string, visibilityHint: string) =>

@@ -10,7 +10,9 @@ interface CheckboxProps {
   // "white": 16px white box with a navy tick.
   // "gradient": 24px box, the CTA gradient when ticked, a 1.5px #ffffff66 outline when not (Communications, Figma 7.4).
   // "light": 20px box, white with a navy 18px tick when ticked, a 1.5px #ffffff66 outline when not (Buy Tickets 10.3).
-  variant?: "blue" | "violet" | "white" | "gradient" | "light";
+  // "solid": Figma's "Interface / Checkbox_Check" icon: an 18px white square with the tick cut out, in a 24px slot
+  // (Engagement, Figma 13.x). Unticked it is the same square as a 2px white outline.
+  variant?: "blue" | "violet" | "white" | "gradient" | "light" | "solid";
   className?: string;
 }
 
@@ -74,6 +76,20 @@ export default function Checkbox({ checked, indeterminate = false, variant = "bl
       >
         {checked && <Image src="/icons/icon-check-white-24.svg" alt="" width={18} height={18} />}
         {!checked && indeterminate && <span className="w-2.5 h-2.5 rounded-[2px] bg-white" />}
+      </span>
+    );
+  }
+
+  if (variant === "solid") {
+    return (
+      <span className={cn("size-6 shrink-0 flex items-center justify-center", className)}>
+        {checked ? (
+          <Image src="/icons/icon-checkbox-check-24.svg" alt="" width={24} height={24} className="size-6" />
+        ) : (
+          <span className="size-[18px] rounded-[4px] border-2 border-white flex items-center justify-center">
+            {indeterminate && <span className="w-2 h-0.5 rounded-full bg-white" />}
+          </span>
+        )}
       </span>
     );
   }

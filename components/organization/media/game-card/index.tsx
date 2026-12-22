@@ -4,6 +4,7 @@ import { useLiveSides } from "@/components/organization/media/use-live-sides";
 import { monthShort, timeOfDay } from "@/components/organization/media/format";
 import { sportRowIcon } from "@/components/organization/teams/sport-icons";
 import { cn } from "@/utils/cn";
+import { schoolInitials } from "@/utils/helper";
 
 interface GameCardProps {
   game: MediaGame;
@@ -11,16 +12,9 @@ interface GameCardProps {
   onSelect: () => void;
 }
 
-// Figma names the school by its initials ("Twin Lakes Academy Middle School" → "TLAM"), the opponent in full.
-const initialsOf = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter((w) => /^[a-z0-9]/i.test(w) && !/^school$/i.test(w))
-    .map((w) => w[0].toUpperCase())
-    .join("") || name;
-
+// Figma names the school by its initials ("TLAM"), the opponent in full.
 const sideOf = (team: MediaTeam, tag: "H" | "A", school = false): GameMatchupSide => ({
-  name: school ? initialsOf(team.shortName) : team.shortName,
+  name: school ? schoolInitials(team.shortName) : team.shortName,
   title: team.name,
   logoUrl: team.logo,
   tag,
