@@ -85,16 +85,16 @@ async function countGames(params: Record<string, string>): Promise<number | null
   return result.success ? (result.data?.data?.[0]?.pagination?.total ?? 0) : null;
 }
 
-const pct = (part: number, total: number) => (total ? `${Math.round((part / total) * 100)}% of total` : "—");
+// A count, or "—" until it has loaded (as on the other pages' stat cards).
+const countOrDash = (n: number | null | undefined) => (n == null ? "—" : String(n));
 
 // Redesign 2.1 KPI cards: label first, the big number, one line of context.
 function buildStats(s: ScheduleSummary | null): Stat[] {
-  const total = s?.totalGames ?? 0;
   return [
-    { label: "Total Games", value: String(total), caption: "This season" },
-    { label: "Home Games", value: String(s?.homeGames ?? 0), caption: s ? `${s.homePercent}% of total` : pct(0, 0) },
-    { label: "Away Games", value: String(s?.awayGames ?? 0), caption: s ? `${s.awayPercent}% of total` : pct(0, 0) },
-    { label: "Events", value: String(s?.events ?? 0), caption: "Practices and other events" },
+    { label: "Total Games", value: countOrDash(s?.totalGames), caption: "This season" },
+    { label: "Home Games", value: countOrDash(s?.homeGames), caption: s ? `${s.homePercent}% of total` : "—" },
+    { label: "Away Games", value: countOrDash(s?.awayGames), caption: s ? `${s.awayPercent}% of total` : "—" },
+    { label: "Events", value: countOrDash(s?.events), caption: "Practices and other events" },
   ];
 }
 
@@ -282,7 +282,7 @@ export default function SchedulePage() {
 
   // A tournament gets only the Events card, counting its synced events; Total / Home / Away Games are a school's.
   const stats = isTournament
-    ? [{ label: "Events", value: String(eventsOrgTotal ?? 0), caption: "Synced events" }]
+    ? [{ label: "Events", value: countOrDash(eventsOrgTotal), caption: "Synced events" }]
     : buildStats(summary);
 
   const teamOptions = [
