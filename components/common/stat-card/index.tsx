@@ -23,6 +23,9 @@ interface StatCardProps extends Stat {
   // Figma's current "Stat tile" (Dec 2026 update, 165px): the label 24px, the value 56px and the caption 19px
   // tall. Off by default, so pages built to the earlier 152px tile stay as they are.
   tall?: boolean;
+  // From Figma's 1440px frame up, the label and caption stay on one line as Figma draws them (they may run into
+  // the padding, e.g. "Available predictions"); narrower screens still wrap them. Off by default.
+  singleLineWide?: boolean;
   // Colours the caption (e.g. text-success for a gain) without the trend arrow.
   captionClassName?: string;
 }
@@ -38,6 +41,7 @@ export default function StatCard({
   twoLineTitle = false,
   relaxed = false,
   tall = false,
+  singleLineWide = false,
   captionClassName,
 }: StatCardProps) {
   // The tall tile has the relaxed label and caption lines.
@@ -47,7 +51,14 @@ export default function StatCard({
   return (
     // No backdrop blur: behind the card is only the already-blurred page background (`isolate` keeps its stacking context).
     <div className="h-full min-w-0 rounded-[16px] p-6 flex flex-col gap-2 isolate bg-white/[0.04] border border-white/[0.08]">
-      <h3 className={cn("text-base font-medium text-white", roomy ? "leading-6" : "leading-[1.21]", twoLineTitle && "min-h-[2lh]")}>
+      <h3
+        className={cn(
+          "text-base font-medium text-white",
+          roomy ? "leading-6" : "leading-[1.21]",
+          twoLineTitle && "min-h-[2lh]",
+          singleLineWide && "min-[90rem]:whitespace-nowrap"
+        )}
+      >
         {label}
       </h3>
       <p
@@ -59,7 +70,13 @@ export default function StatCard({
       >
         {value}
       </p>
-      <div className={cn("mt-auto flex items-center gap-1 text-xs text-[#9a9aa5]", roomy ? "leading-[19px]" : "leading-[1.21]")}>
+      <div
+        className={cn(
+          "mt-auto flex items-center gap-1 text-xs text-[#9a9aa5]",
+          roomy ? "leading-[19px]" : "leading-[1.21]",
+          singleLineWide && "min-[90rem]:whitespace-nowrap"
+        )}
+      >
         {showArrow && (
           <>
             <Triangle
