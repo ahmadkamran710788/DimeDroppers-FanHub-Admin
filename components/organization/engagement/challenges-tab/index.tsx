@@ -184,8 +184,8 @@ export default function ChallengesTab() {
                       <div className="px-2 py-4 flex items-start">
                         <StatusPill
                           label={on ? "Active" : "Ended"}
-                          color={on ? "bg-[#33cc732e]" : "bg-[#ffffff2e]"}
-                          textClassName={on ? "text-[#73e599]" : "text-[#ccc]"}
+                          color={on ? "bg-[#65c162]" : "bg-[#ffffff1f]"}
+                          textClassName={on ? "text-[#0b1c2d]" : "text-[#ffffffb3]"}
                         />
                       </div>
 

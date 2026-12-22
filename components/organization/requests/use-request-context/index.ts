@@ -7,15 +7,15 @@ import { routes } from "@/utils/routes";
 import type { GameRequest } from "@/utils/types/game-request";
 
 // What the requests list doesn't carry, looked up for the rows on screen:
-// - the game's school team, which "Message fan" opens the chat under and whose roster says who the fan is;
-// - the line under the fan's name: "Parent · Jaylen B.", "Player · #12", or "Fan · 3 games scored".
-// Every call is silent (backendFetch): a failed lookup only leaves the line at "Fan".
+// - the game's school team, which "Message fan" opens the chat under, and whose roster has the fan's photo;
+// - how many games the fan has kept score at / filmed, for the Rating column ("18 games scored").
+// Every call is silent (backendFetch): a failed lookup only leaves the photo or the count out.
 
 export interface RequestContext {
   // The game's schoolTeamId, once known (null when the game has no team).
   teamId?: string | null;
-  // The line under the fan's name.
-  context: string;
+  // Past games the fan was this role's official at.
+  games?: number;
   // The fan's photo, when they are on the team's roster.
   avatarUrl?: string | null;
 }
@@ -122,14 +122,12 @@ export function useRequestContext(requests: GameRequest[], config: GameRequestCo
 
     requests.forEach(async (r) => {
       const teamId = await cached(gameTeams.current, r.game.id, () => fetchGameTeamId(r.game.id));
-      const link = teamId ? (await cached(rosters.current, teamId, () => loadRoster(teamId))).get(r.fan.id) : undefined;
-      let line = link?.label;
-      if (!line) {
-        const n = await cached(counts.current, `${config.role}:${r.fan.id}`, () => loadOfficialCount(r.fan.id, config.officialColumns));
-        line = n > 0 ? `Fan · ${n} ${n === 1 ? "game" : "games"} ${config.done}` : r.inPool ? "Fan · In your pool" : "Fan";
-      }
+      const [link, games] = await Promise.all([
+        teamId ? cached(rosters.current, teamId, () => loadRoster(teamId)).then((roster) => roster.get(r.fan.id)) : undefined,
+        cached(counts.current, `${config.role}:${r.fan.id}`, () => loadOfficialCount(r.fan.id, config.officialColumns)),
+      ]);
       if (cancelled) return;
-      setContext((prev) => ({ ...prev, [r.id]: { teamId, context: line, avatarUrl: link?.avatarUrl } }));
+      setContext((prev) => ({ ...prev, [r.id]: { teamId, games, avatarUrl: link?.avatarUrl } }));
     });
 
     return () => {

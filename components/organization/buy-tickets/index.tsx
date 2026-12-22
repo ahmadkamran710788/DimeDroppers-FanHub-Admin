@@ -2,7 +2,6 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import toast from "react-hot-toast";
 import Button from "@/components/common/button";
 import FilterDropdown from "@/components/common/filter-dropdown";
 import FiltersPopover from "@/components/common/filters-popover";
@@ -112,9 +111,6 @@ export default function BuyTicketsPage() {
 
   const setDraftField = (key: keyof Filters) => (e: React.ChangeEvent<HTMLSelectElement>) =>
     setDraft((d) => ({ ...d, [key]: e.target.value }));
-
-  const openTicketPage = () =>
-    ticketLink ? window.open(ticketLink, "_blank", "noopener,noreferrer") : toast.error("Add your GoFan link in External Links first.");
 
   // Figma's sentence-case "Stat tile" labels. A tournament has no home side and no GoFan link (External Links has
   // none for it).
@@ -254,7 +250,6 @@ export default function BuyTicketsPage() {
               isTournament={isTournament}
               expandedId={expandedId}
               onToggle={(id) => setExpandedId((open) => (open === id ? null : id))}
-              onOpenTicketPage={openTicketPage}
               page={page}
               pageCount={Math.ceil(total / PAGE_SIZE)}
               total={total}

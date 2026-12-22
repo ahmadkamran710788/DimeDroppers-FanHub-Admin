@@ -1,27 +1,40 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import toast from "react-hot-toast";
 import Button from "@/components/common/button";
 import Input from "@/components/common/input";
 import FailedAlert from "@/components/organization/external-links/failed-alert";
+import LinkCard, { LINK_LABEL_CLASS, linkInputClass } from "@/components/organization/external-links/link-card";
 import { checkLink, lastCheckedLabel, type LinkCheck } from "@/components/organization/external-links/link-check";
-import StatusChip, { type LinkStatus } from "@/components/organization/external-links/status-chip";
+import type { LinkStatus } from "@/components/organization/external-links/status-chip";
 import type { ExternalLinkConfig } from "@/components/organization/external-links/data";
 import { useSetup } from "@/context/setup";
-import { cn } from "@/utils/cn";
 import apiCall from "@/utils/api-call";
+import { isCheckableHost } from "@/utils/constants/link-check-hosts";
 import { routes } from "@/utils/routes";
 
 interface ExternalLinkCardProps {
   config: ExternalLinkConfig;
 }
 
-// Figma External Links card (6.1–6.3): the provider logo, title and status chip, the link field with "Test
-// connection" (testable providers only), the failed-test alert, and "Last checked" / "Not saved yet" beside Save.
+// Whether "Test Connection" can check `url`: a valid https link on one of the card's test sites.
+function onTestHost(url: string, hosts: string[] | undefined): boolean {
+  if (!hosts || !url) return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" && isCheckableHost(parsed.hostname, hosts);
+  } catch {
+    return false;
+  }
+}
+
+// Figma External Links card (6.1–6.3, 1025:5458) for a feature link (Ticketing, Streaming, Team store,
+// Fundraising): the link field with "Test Connection" (testable links only) and its hint, the failed-test alert,
+// and "Last checked" / "Not saved yet" beside Save. A testable link is saved once its test passes.
 export default function ExternalLinkCard({ config }: ExternalLinkCardProps) {
   const { savedSchool, refreshSchool } = useSetup();
+  const testable = !!config.testHosts;
 
   const savedUrl = ((savedSchool?.[config.savedField] as string | null | undefined) ?? "").trim();
   const [url, setUrl] = useState(savedUrl);
@@ -38,8 +51,9 @@ export default function ExternalLinkCard({ config }: ExternalLinkCardProps) {
 
   // Check a saved link as soon as it's known (and again after each save), so the chip says Connected or Connection
   // failed without pressing Test. The backend doesn't keep link health yet, so nothing is stored.
+  const savedTestable = onTestHost(savedUrl, config.testHosts);
   useEffect(() => {
-    if (!config.testable || !savedUrl) return;
+    if (!savedTestable) return;
     const controller = new AbortController();
     checkLink(savedUrl, controller.signal)
       .then((result) => {
@@ -54,15 +68,17 @@ export default function ExternalLinkCard({ config }: ExternalLinkCardProps) {
       })
       .catch(() => {});
     return () => controller.abort();
-  }, [config.testable, savedUrl]);
+  }, [savedTestable, savedUrl]);
 
   const current = url.trim();
   const dirty = current !== savedUrl;
+  // A link the test can reach. A fundraising page on another site is saved without one.
+  const canTest = onTestHost(current, config.testHosts);
   // A test result only counts for the link it was run on.
   const result = check.kind !== "idle" && check.url === current ? check : null;
   const failed = result?.kind === "failed" ? result : null;
-
   const checking = result?.kind === "checking";
+
   // A test of the link in the field shows its outcome, saved or not; an unsaved link nobody tested says so.
   const status: LinkStatus = checking
     ? "checking"
@@ -74,13 +90,21 @@ export default function ExternalLinkCard({ config }: ExternalLinkCardProps) {
           ? "unsaved"
           : !current
             ? "not-set"
-            : !config.testable || result?.kind === "untestable"
+            : !canTest || result?.kind === "untestable"
               ? "not-testable"
               : // The saved link's first check is still on its way.
                 "checking";
 
   const checked = result?.kind === "ok" || result?.kind === "failed" ? lastCheckedLabel(result.checkedAt) : "";
   const footer = dirty ? (checked ? `${checked} · Not saved yet` : "Not saved yet") : checked;
+
+  // Figma: "You can save after a successful test" — a link the test can reach is saved once it passes; an
+  // optional link may be cleared.
+  const canSave =
+    dirty &&
+    (!current ? !!config.optional : !canTest || result?.kind === "ok" || result?.kind === "untestable");
+  // The hint under an empty field, or a changed one that still needs its test.
+  const showHint = testable && !failed && (!current || (dirty && canTest && result?.kind !== "ok"));
 
   const validate = (): string | null => {
     // An optional link may be saved empty (clears it).
@@ -90,6 +114,7 @@ export default function ExternalLinkCard({ config }: ExternalLinkCardProps) {
     } catch {
       return `Enter a valid link, e.g. ${config.placeholder}`;
     }
+    if (config.strictHost && !canTest) return `Enter your ${config.providerName} link, e.g. ${config.placeholder}`;
     return null;
   };
 
@@ -114,7 +139,7 @@ export default function ExternalLinkCard({ config }: ExternalLinkCardProps) {
         : { kind: "failed", url: tested, checkedAt, status: res.status }
     );
     // A failed test shows its alert under the field; a working one says so here too.
-    if (res.kind === "ok") toast.success(`Connected: your ${config.providerName} link works.`);
+    if (res.kind === "ok") toast.success(`Connected: ${config.strictHost ? `your ${config.providerName} link` : config.providerName.toLowerCase()} works.`);
   };
 
   const save = async () => {
@@ -148,51 +173,50 @@ export default function ExternalLinkCard({ config }: ExternalLinkCardProps) {
   };
 
   return (
-    <section className="w-full rounded-[8px] bg-[#ffffff0f] p-6 flex flex-col gap-6 overflow-hidden isolate">
-      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-        <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-[8px] border border-[#ffffff1a] bg-[#ffffff0f]">
-          <div className={cn("absolute", config.logoInset)}>
-            <Image src={config.logo} alt={config.logoAlt} fill sizes="72px" className="object-fill" />
-          </div>
-        </div>
-        <div className="flex-1 min-w-0 flex flex-col gap-1">
-          <h2 className="font-display font-extrabold text-[28px] leading-9 uppercase text-white">{config.title}</h2>
-          <p className="text-base leading-6 text-[#ffffffb3]">{config.description}</p>
-        </div>
-        <StatusChip status={status} />
-      </div>
-
-      <div className="flex flex-col sm:flex-row gap-4">
-        <Input
-          label={config.label}
-          name={`external-link-${config.id}`}
-          value={url}
-          onChange={(e) => {
-            setUrl(e.target.value);
-            if (error) setError("");
-          }}
-          placeholder={config.placeholder}
-          error={error}
-          className="flex-1 min-w-0"
-          labelClassName="leading-6 text-white"
-          inputClassName={cn(
-            "truncate placeholder:text-[rgba(11,28,45,0.5)]",
-            // Figma: red while the tested link fails (6.2), purple while it differs from the saved one (6.3).
-            failed
-              ? "border-[#f24d4d] focus:border-[#f24d4d]"
-              : dirty && "border-[#c78cff] focus:border-[#c78cff]"
-          )}
-          autoComplete="url"
-        />
-        {config.testable && (
-          <Button
-            variant="glass"
-            label={checking ? "Testing…" : "Test connection"}
-            onClick={testConnection}
-            // Nothing to test in an empty field.
-            disabled={!current || checking}
-            className="shrink-0 self-start sm:mt-8 px-6 whitespace-nowrap disabled:opacity-40"
+    <LinkCard
+      title={config.title}
+      description={config.description}
+      status={status}
+      logo={config.logo}
+      footer={footer}
+      saveLabel={config.saveLabel}
+      saving={saving}
+      canSave={canSave}
+      onSave={save}
+    >
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-col sm:flex-row gap-4">
+          <Input
+            label={config.label}
+            name={`external-link-${config.id}`}
+            value={url}
+            onChange={(e) => {
+              setUrl(e.target.value);
+              if (error) setError("");
+            }}
+            placeholder={config.placeholder}
+            error={error}
+            className="flex-1 min-w-0"
+            labelClassName={LINK_LABEL_CLASS}
+            inputClassName={linkInputClass({ dirty, failed: !!failed })}
+            autoComplete="url"
           />
+          {testable && (
+            <Button
+              variant="glass"
+              label={checking ? "Testing…" : "Test Connection"}
+              onClick={testConnection}
+              // Nothing to test in an empty field, or on a site the test can't reach (a GoFan / NFHS Network field
+              // still says why when pressed).
+              disabled={!current || checking || (!config.strictHost && !canTest)}
+              className="shrink-0 self-start sm:mt-8 px-6 whitespace-nowrap disabled:opacity-40"
+            />
+          )}
+        </div>
+        {showHint && (
+          <p className="h-6 flex items-center text-xs leading-[19px] text-white/70">
+            Paste your link, then test it. You can save after a successful test.
+          </p>
         )}
       </div>
 
@@ -203,20 +227,6 @@ export default function ExternalLinkCard({ config }: ExternalLinkCardProps) {
           onOpenLink={() => window.open(current, "_blank", "noopener,noreferrer")}
         />
       )}
-
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="text-sm leading-5 text-[#ffffff80]" aria-live="polite">
-          {footer}
-        </p>
-        <Button
-          variant="cta"
-          label={saving ? "Saving…" : config.saveLabel}
-          onClick={save}
-          // Only once the link has changed (Figma 6.3).
-          disabled={!dirty || saving}
-          className="whitespace-nowrap disabled:opacity-40"
-        />
-      </div>
-    </section>
+    </LinkCard>
   );
 }

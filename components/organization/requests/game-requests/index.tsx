@@ -102,7 +102,7 @@ interface GameRequestsProps {
   config: GameRequestConfig;
 }
 
-// Per-game request queue (Figma 4.1–5.2): a fan asks to be a game's official scorekeeper / videographer; the
+// Per-game request queue (Figma 1019:4731, 1020:5254, 1020:5626): a fan asks to be a game's official scorekeeper / videographer; the
 // org approves or rejects, and can revoke an approval until the game goes live. Shared by both roles — only
 // `config` differs.
 export default function GameRequests({ config }: GameRequestsProps) {
@@ -205,7 +205,8 @@ export default function GameRequests({ config }: GameRequestsProps) {
         active={tab}
         labels={STATUS_LABEL}
         counts={counts}
-        size="item"
+        // Figma's "Tab item": 38px tabs 6px under the 44px bar's top.
+        size="panel"
         onChange={(t) => {
           setTab(t);
           setPage(1);
@@ -268,8 +269,10 @@ export default function GameRequests({ config }: GameRequestsProps) {
         onRevoke={(r) => review(r, "revoke")}
         onMessage={message}
         onViewProfile={() => toast("Fan profiles are coming soon.")}
-        // No per-game view in Media yet, so this opens the Media page.
-        onViewUploads={() => router.push(routes.ui.media)}
+        // An approved videographer's clips are in Media (no per-game view there yet); otherwise the game itself.
+        onOpen={(r) =>
+          router.push(config.role === "Videographer" && r.status === "ACCEPTED" ? routes.ui.media : routes.ui.editGame(r.game.id))
+        }
       />
 
       <ReviewRequestModal config={config} target={target} action={action} onClose={() => setTarget(null)} onDone={refresh} />
