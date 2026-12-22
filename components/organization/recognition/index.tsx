@@ -65,7 +65,8 @@ export default function RecognitionPage({ initialSection = "Fan Wall Photos" }: 
   // Each fan image is downloaded once per browser instead of on every load (see utils/photobooth-image-cache).
   useEffect(registerPhotoboothImageCache, []);
 
-  const drafts = fw.gallery?.items ?? [];
+  // A photo Fan Hub moderation removed has no image left to review; it is listed on the Moderation page instead.
+  const drafts = (fw.gallery?.items ?? []).filter((d): d is typeof d & { imageUrl: string } => !!d.imageUrl);
 
   // A drop on the wall moves the dragged wall photo there.
   const dropAt = (index: number | null) => {
