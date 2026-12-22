@@ -1,12 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import { Fragment } from "react";
 import ExpandToggle from "@/components/common/expand-toggle";
 import Loader from "@/components/common/loader";
 import OrgCrest from "@/components/common/org-crest";
 import Pagination from "@/components/common/pagination";
-import RowActionsMenu from "@/components/common/row-actions-menu";
 import StatusPill from "@/components/common/status-pill";
 import {
   CANCELLED_CHIP,
@@ -22,11 +20,11 @@ import { cn } from "@/utils/cn";
 import { knownGender } from "@/utils/helper";
 import type { TicketScheduleGame } from "@/utils/types/tickets";
 
-// Figma 10.1 at its 1072px table: Game 340, Date & time 152, Home / Away 120, Location 224, Tickets 120, Actions 116.
-// Game and Location share any other width in that ratio, so 1072px is exact; narrower, they shrink to their minimums
-// and then the table scrolls sideways. A tournament has no home side and no row actions.
+// Figma 10.1's columns (Game 340, Date & time 152, Home / Away 120, Location 224, Tickets 120) without its Actions
+// column, which was taken out: Game and Location share any other width in that ratio; narrower, they shrink to their
+// minimums and then the table scrolls sideways. A tournament has no home side.
 const COLUMNS = {
-  school: "grid-cols-[minmax(200px,340fr)_152px_120px_minmax(140px,224fr)_120px_116px] min-w-[848px]",
+  school: "grid-cols-[minmax(200px,340fr)_152px_120px_minmax(140px,224fr)_120px] min-w-[732px]",
   tournament: "grid-cols-[minmax(240px,340fr)_152px_minmax(160px,224fr)_120px] min-w-[672px]",
 };
 
@@ -43,7 +41,6 @@ interface GamesTableProps {
   // The game whose "Tickets sold" is open under its row.
   expandedId: string | null;
   onToggle: (gameId: string) => void;
-  onOpenTicketPage: () => void;
   page: number;
   pageCount: number;
   total: number;
@@ -51,7 +48,7 @@ interface GamesTableProps {
   onPageChange: (page: number) => void;
 }
 
-// Figma 10.1 games table: each game with its date, home / away, location and ticket status, a row menu, and an
+// Figma 10.1 games table: each game with its date, home / away, location and ticket status, and an
 // opened row's tickets sold under it; numbered pages below ("Showing 1 to 10 of 68 games").
 export default function GamesTable({
   games,
@@ -60,7 +57,6 @@ export default function GamesTable({
   isTournament,
   expandedId,
   onToggle,
-  onOpenTicketPage,
   page,
   pageCount,
   total,
@@ -81,8 +77,7 @@ export default function GamesTable({
             <span className={HEAD}>Date &amp; time</span>
             {!isTournament && <span className={HEAD}>Home / Away</span>}
             <span className={HEAD}>Location</span>
-            <span className={HEAD}>Tickets</span>
-            {!isTournament && <span className={cn(HEAD, "pr-4 text-right")}>Actions</span>}
+            <span className={cn(HEAD, "pr-4")}>Tickets</span>
           </div>
 
           {loading ? (
@@ -141,26 +136,9 @@ export default function GamesTable({
                       </p>
                     </div>
                     {/* TICKETS */}
-                    <div className="px-2 py-4 flex items-center">
+                    <div className="pl-2 pr-4 py-4 flex items-center">
                       <StatusPill label={chip.label} color={chip.color} textClassName={chip.text} />
                     </div>
-                    {/* ACTIONS */}
-                    {!isTournament && (
-                      <div className="pl-2 pr-4 py-4 flex items-center justify-end">
-                        <RowActionsMenu
-                          ariaLabel={`Actions for ${name}`}
-                          // Figma 10.1c: the open menu's button turns to a 12% fill with a white border.
-                          className="aria-expanded:border-white aria-expanded:bg-[#ffffff1f]"
-                          items={[
-                            {
-                              label: "Open ticket page",
-                              icon: <Image src="/icons/icon-external-link-sm.svg" alt="" width={18} height={18} className="size-[18px]" />,
-                              onSelect: onOpenTicketPage,
-                            },
-                          ]}
-                        />
-                      </div>
-                    )}
                   </div>
                   {expanded && (
                     <div className="col-span-full">
