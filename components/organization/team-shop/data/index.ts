@@ -3,7 +3,7 @@
 
 export type ProductType = "Merch" | "Video" | "Collectible";
 export type ProductStatus = "Active" | "Draft";
-export type CollectibleRarity = "Legendary" | "Epic" | "Rare";
+export type CollectibleRarity = "Legendary" | "Epic" | "Rare" | "Common";
 
 export interface TeamShopProduct {
   id: string;
@@ -35,8 +35,8 @@ export const PRODUCT_TYPE_LABEL: Record<ProductType, string> = {
 };
 
 export const MERCH_SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
-export const RARITIES: CollectibleRarity[] = ["Legendary", "Epic", "Rare"];
-export const SAMPLE_GAMES = ["TLAM vs Landmark · Sep 3", "TLAM vs Riverside · Sep 5", "TLAM vs Mandarin Mustangs · Jun 30"];
+export const RARITIES: CollectibleRarity[] = ["Legendary", "Epic", "Rare", "Common"];
+export const SAMPLE_GAMES = ["TLAM vs Sparks · Sep 3", "TLAM vs Ballers · Sep 5", "TLAM vs Mandarin Mustangs · Jun 30"];
 
 const merch = (teamId: string): TeamShopProduct[] => [
   { id: `${teamId}-m1`, teamId, type: "Merch", name: "Official Hoodie", image: "/images/shop/official-hoodie.jpg", price: 49.99, dimes: 8000, status: "Active", stock: 42, sizes: ["S", "M", "L", "XL"] },
@@ -46,22 +46,30 @@ const merch = (teamId: string): TeamShopProduct[] => [
 ];
 
 const videos = (teamId: string): TeamShopProduct[] => [
-  { id: `${teamId}-v1`, teamId, type: "Video", name: "2 point FG", image: "/images/highlights/highlight-1.jpg", price: 1.99, dimes: 300, status: "Active", duration: 30, game: SAMPLE_GAMES[0] },
-  { id: `${teamId}-v2`, teamId, type: "Video", name: "Slam dunk", image: "/images/highlights/highlight-2.jpg", price: 1.99, dimes: 300, status: "Active", duration: 15, game: SAMPLE_GAMES[0] },
-  { id: `${teamId}-v3`, teamId, type: "Video", name: "Fast Break", image: "/images/highlights/highlight-3.jpg", price: 2.49, dimes: 400, status: "Draft", duration: 20, game: SAMPLE_GAMES[1] },
+  { id: `${teamId}-v1`, teamId, type: "Video", name: "2 point FG", image: "/images/shop/video-slam-dunk.jpg", price: 1.99, dimes: 300, status: "Active", duration: 30, game: SAMPLE_GAMES[0] },
+  { id: `${teamId}-v2`, teamId, type: "Video", name: "Slam dunk", image: "/images/shop/video-slam-dunk.jpg", price: 1.99, dimes: 300, status: "Active", duration: 15, game: SAMPLE_GAMES[0] },
+  { id: `${teamId}-v3`, teamId, type: "Video", name: "Fast break", image: "/images/shop/video-fast-break.jpg", price: 2.49, dimes: 400, status: "Draft", duration: 20, game: SAMPLE_GAMES[1] },
+];
+
+// The design's four cards share one artwork.
+const COLLECTIBLES: { name: string; rarity: CollectibleRarity }[] = [
+  { name: "Gold Standard", rarity: "Legendary" },
+  { name: "Bronze Rookie", rarity: "Common" },
+  { name: "Silver Streak", rarity: "Rare" },
+  { name: "Court Vision", rarity: "Rare" },
 ];
 
 const collectibles = (teamId: string): TeamShopProduct[] =>
-  [1, 2, 3, 4].map((n) => ({
-    id: `${teamId}-c${n}`,
+  COLLECTIBLES.map(({ name, rarity }, i) => ({
+    id: `${teamId}-c${i + 1}`,
     teamId,
-    type: "Collectible" as const,
-    name: "Gold Standard",
-    image: `/images/collectibles/card-${n}.jpg`,
+    type: "Collectible",
+    name,
+    image: "/images/shop/collectible-gold-standard.jpg",
     price: 5.99,
     dimes: 900,
-    status: "Active" as const,
-    rarity: "Legendary" as const,
+    status: "Active",
+    rarity,
     game: SAMPLE_GAMES[0],
   }));
 
