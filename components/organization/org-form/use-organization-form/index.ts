@@ -69,16 +69,21 @@ export function useOrganizationForm() {
   };
 
   // Validates `fields` (all fields when omitted), then creates the school on first save or
-  // updates the existing one. Returns true on success.
-  const save = async (fields?: (keyof OrgFormState)[]): Promise<boolean> => {
+  // updates the existing one. Returns true on success. `values` are saved over the form (a card that keeps
+  // its own fields, e.g. External Links' Website / Social media); `successMessage` replaces "Profile updated".
+  const save = async (
+    fields?: (keyof OrgFormState)[],
+    options?: { values?: Partial<OrgFormState>; successMessage?: string }
+  ): Promise<boolean> => {
+    const data = options?.values ? { ...form, ...options.values } : form;
     // Only fields the schema knows (colours / logo have no rules).
     type SchemaField = keyof typeof orgSchema.fields;
     const picked = fields?.filter((f): f is SchemaField => f in orgSchema.fields);
     const schema = (picked ? orgSchema.pick(picked) : orgSchema) as yup.ObjectSchema<Record<string, unknown>>;
-    if (!(await validateAndSetErrors(schema, form, setErrors))) return false;
+    if (!(await validateAndSetErrors(schema, data, setErrors))) return false;
 
     const existingSchoolId = sessionStorage.getItem("fanhub:schoolId");
-    const body = orgFormToFormData(form, logoFile);
+    const body = orgFormToFormData(data, logoFile);
 
     setSaving(true);
     try {
@@ -96,12 +101,12 @@ export function useOrganizationForm() {
 
       const schoolId = json?.data?.[0]?.school?.id ?? existingSchoolId;
       if (schoolId) sessionStorage.setItem("fanhub:schoolId", String(schoolId));
-      if (form.teamName) sessionStorage.setItem("fanhub:teamName", form.teamName);
+      if (data.teamName) sessionStorage.setItem("fanhub:teamName", data.teamName);
 
       setLogoFile(null);
       // Both, so a changed organisation type (or name, logo) shows across the panel straight away.
       await Promise.all([refreshSchool(), refreshProfile()]);
-      toast.success(existingSchoolId ? "Profile updated" : "School created");
+      toast.success(options?.successMessage ?? (existingSchoolId ? "Profile updated" : "School created"));
       return true;
     } catch {
       toast.error("Something went wrong. Please try again.");
@@ -111,5 +116,5 @@ export function useOrganizationForm() {
     }
   };
 
-  return { form, errors, logoUrl, saving, set, setValue, setLogo, reset, save, savedSchool };
+  return { form, errors, logoUrl, saving, set, setValue, setLogo, reset, save, savedSchool, clearError };
 }

@@ -1,18 +1,12 @@
-export const runtime = "nodejs";
+import { isCheckableHost } from "@/utils/constants/link-check-hosts";
 
-// Hosts the External Links page is allowed to probe. Restricting this keeps the route
-// from being usable as an open proxy to arbitrary (e.g. internal) URLs.
-const ALLOWED_HOSTS = ["gofan.co", "nfhsnetwork.com"];
+export const runtime = "nodejs";
 
 const TIMEOUT_MS = 8_000;
 
-function isAllowed(host: string) {
-  return ALLOWED_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
-}
-
 /**
- * "Test Connection" for External Links. The browser can't request gofan.co / nfhsnetwork.com
- * directly (CORS), so this server-only handler fetches the page and reports whether it
+ * "Test Connection" for External Links. The browser can't request gofan.co, nfhsnetwork.com or a
+ * fundraising page directly (CORS), so this server-only handler fetches the page and reports whether it
  * answered successfully. Body: `{ url }`. Response: `{ ok, status?, message? }`.
  */
 export async function POST(request: Request) {
@@ -24,9 +18,9 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ ok: false, message: "Enter a valid URL." }, { status: 400 });
   }
-  if (target.protocol !== "https:" || !isAllowed(target.hostname)) {
+  if (target.protocol !== "https:" || !isCheckableHost(target.hostname)) {
     return Response.json(
-      { ok: false, message: "Only GoFan and NFHS Network links can be tested." },
+      { ok: false, message: "This link can't be tested." },
       { status: 400 }
     );
   }
