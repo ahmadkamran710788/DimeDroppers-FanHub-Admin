@@ -19,6 +19,7 @@ const PAGE_TITLES: Record<string, string> = {
   [routes.ui.videographers]: "Video Graphers",
   [routes.ui.scorekeeperRequests]: "Scorekeeper Requests",
   [routes.ui.videographerRequests]: "Videographer Requests",
+  [routes.ui.moderation]: "Moderation",
   [routes.ui.importSchedule]: "Schedule",
   [routes.ui.externalLinks]: "External Links",
   [routes.ui.inventory]: "Inventory",
