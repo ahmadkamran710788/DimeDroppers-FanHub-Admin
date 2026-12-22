@@ -259,7 +259,7 @@ export default function TeamShopPage() {
                             // Editing needs the product API; status and delete work on the sample list.
                             { label: "Edit product", icon: menuIcon("edit"), onSelect: () => toast("Coming soon.") },
                             p.status === "Active"
-                              ? { label: "Move to draft", icon: menuIcon("eye"), onSelect: () => setStatus(teamId, p.id, "Draft") }
+                              ? { label: "Move to draft", icon: menuIcon("archive"), onSelect: () => setStatus(teamId, p.id, "Draft") }
                               : { label: "Publish", icon: menuIcon("eye"), onSelect: () => setStatus(teamId, p.id, "Active") },
                             { label: "Delete product", icon: menuIcon("trash"), onSelect: () => remove(p), variant: "destructive" },
                           ]}
