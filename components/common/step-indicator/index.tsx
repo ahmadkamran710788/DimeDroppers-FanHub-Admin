@@ -12,10 +12,37 @@ interface StepIndicatorProps {
   // Zero-based index of the step in progress; earlier steps read as done.
   current: number;
   className?: string;
+  // "circles" (default): numbered circles joined by lines, with subtitles. "pills": Figma's "Stepper" (Add
+  // Recognition 14.3): a full-width row of 56px pills, steel blue up to the current one, joined by 50px rules.
+  variant?: "circles" | "pills";
+}
+
+// Figma "Stepper": pills share the row (16px gaps round each 50px rule); each holds a 40px 20%-white circle with
+// the number and the title, 8px apart, inside 8px padding.
+function PillSteps({ steps, current, className }: Omit<StepIndicatorProps, "variant">) {
+  return (
+    <ol className={cn("flex items-center gap-4", className)}>
+      {steps.map((step, i) => (
+        <Fragment key={step.title}>
+          {i > 0 && <li aria-hidden className="w-[50px] h-0.5 shrink-0 bg-white/20" />}
+          <li
+            aria-current={i === current ? "step" : undefined}
+            className={cn("flex-1 min-w-0 p-2 rounded-[49px] flex items-center gap-2", i <= current ? "bg-steel-blue" : "bg-[#ffffff33]")}
+          >
+            <span className="size-10 shrink-0 rounded-full bg-white/20 flex items-center justify-center text-base font-semibold leading-6 text-white">
+              {i + 1}
+            </span>
+            <span className="min-w-0 truncate text-base font-semibold leading-6 text-white">{step.title}</span>
+          </li>
+        </Fragment>
+      ))}
+    </ol>
+  );
 }
 
 // Numbered progress steps joined by lines (e.g. Category → Template → Customize → Publish).
-export default function StepIndicator({ steps, current, className }: StepIndicatorProps) {
+export default function StepIndicator({ steps, current, className, variant = "circles" }: StepIndicatorProps) {
+  if (variant === "pills") return <PillSteps steps={steps} current={current} className={className} />;
   return (
     <ol className={cn("flex flex-wrap items-center gap-x-4 gap-y-3", className)}>
       {steps.map((step, i) => {

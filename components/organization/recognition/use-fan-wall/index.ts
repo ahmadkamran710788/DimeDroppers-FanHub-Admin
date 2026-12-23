@@ -96,16 +96,27 @@ export function useFanWall(eventId?: string) {
 
   const items = wall ?? [];
 
-  // Accepts or rejects one uploaded photo. A 409 means it was already reviewed: the list is reloaded.
-  const reviewDraft = async (draftId: string, decision: "accept" | "reject") => {
+  // Accepts or rejects uploaded photos, one request each (the API has no bulk review). A 409 means one was
+  // already reviewed. The gallery is reloaded afterwards either way.
+  const reviewDrafts = async (draftIds: string[], decision: "accept" | "reject") => {
+    if (draftIds.length === 0) return;
     setBusy(true);
-    const endpoint = decision === "accept" ? routes.api.fanWallDraftAccept(draftId) : routes.api.fanWallDraftReject(draftId);
-    const r = await request<{ id: string }>("POST", endpoint);
+    let done = 0;
+    let failure: string | undefined;
+    for (const id of draftIds) {
+      const endpoint = decision === "accept" ? routes.api.fanWallDraftAccept(id) : routes.api.fanWallDraftReject(id);
+      const r = await request<{ id: string }>("POST", endpoint);
+      if (r.status === 200) done += 1;
+      else failure ??= r.message;
+    }
     setBusy(false);
-    if (r.status === 200) {
-      toast.success(decision === "accept" ? "Added to the fan wall" : "Photo rejected");
+    if (done > 0) {
+      const what = done === 1 ? "Photo" : `${done} photos`;
+      toast.success(decision === "accept" ? `${what} added to the Fan Wall` : `${what} rejected`);
       if (decision === "accept") loadWall();
-    } else toast.error(r.message ?? (decision === "accept" ? "Couldn't accept the photo." : "Couldn't reject the photo."));
+    }
+    if (failure !== undefined || done < draftIds.length)
+      toast.error(failure ?? (decision === "accept" ? "Couldn't accept the photo." : "Couldn't reject the photo."));
     reloadGallery();
   };
 
@@ -163,8 +174,8 @@ export function useFanWall(eventId?: string) {
     galleryLoading: !currentGallery,
     gallery: currentGallery?.view ?? null,
     galleryError: currentGallery?.error ?? null,
-    accept: (draftId: string) => reviewDraft(draftId, "accept"),
-    reject: (draftId: string) => reviewDraft(draftId, "reject"),
+    accept: (draftIds: string[]) => reviewDrafts(draftIds, "accept"),
+    reject: (draftIds: string[]) => reviewDrafts(draftIds, "reject"),
     // Wall
     wall: items,
     wallLoading: wall === null && !wallError,

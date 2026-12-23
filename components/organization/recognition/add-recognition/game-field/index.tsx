@@ -1,10 +1,11 @@
 "use client";
 
-import { Trophy } from "lucide-react";
 import Select from "@/components/common/select";
+import { WIZARD_LABEL } from "@/components/organization/recognition/add-recognition/wizard-card";
 import EventSelect from "@/components/organization/event-select";
 import type { MediaGame } from "@/components/organization/media/data";
 import { useOrgGames } from "@/components/organization/media/use-org-games";
+import { cn } from "@/utils/cn";
 
 interface GameFieldProps {
   gameId: string;
@@ -12,19 +13,22 @@ interface GameFieldProps {
   error?: string;
 }
 
-const gameLabel = (g: MediaGame) =>
-  `${g.home.shortName} vs ${g.away.shortName} · ${new Date(g.start).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-  })}, ${new Date(g.start).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+// Figma 14.3c: "vs Sparks · Thu, Jan 8 · 6:00 PM" (a school game, against the other side); a tournament game names
+// both teams.
+const gameLabel = (g: MediaGame) => {
+  const start = new Date(g.start);
+  const who = g.schoolSide ? `vs ${(g.schoolSide === "home" ? g.away : g.home).shortName}` : `${g.home.shortName} vs ${g.away.shortName}`;
+  const day = start.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  return `${who} · ${day} · ${start.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+};
 
 // The game of a "Game" template: a tournament picks the event (the shared picker) then one of its games;
 // a school picks one of its own games.
-export default function GameField({ gameId, onGame, error }: GameFieldProps) {
+export default function GameField({ gameId, onGame, error, className }: GameFieldProps & { className?: string }) {
   const { games = [], loading, isTournament, event, setEvent, noEvents } = useOrgGames({ teamNames: true });
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className={cn("flex flex-col gap-3", className)}>
       {isTournament && (
         <EventSelect
           value={event?.id ?? ""}
@@ -34,7 +38,6 @@ export default function GameField({ gameId, onGame, error }: GameFieldProps) {
         />
       )}
       <Select
-        variant="dark"
         label="Game"
         name="gameId"
         required
@@ -47,10 +50,9 @@ export default function GameField({ gameId, onGame, error }: GameFieldProps) {
         placeholder={
           loading ? "Loading…" : isTournament && noEvents ? "Pick an event first" : games.length ? "Choose a game" : "No games yet"
         }
-        icon={<Trophy className="size-5" strokeWidth={2} />}
         disabled={loading || games.length === 0}
         error={error}
-        labelClassName="text-white text-sm"
+        labelClassName={WIZARD_LABEL}
       />
     </div>
   );

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Users } from "lucide-react";
 import Select from "@/components/common/select";
+import { WIZARD_LABEL } from "@/components/organization/recognition/add-recognition/wizard-card";
 import EventSelect from "@/components/organization/event-select";
 import { useOrgTeams } from "@/components/organization/teams/use-org-teams";
 import { useSelectedEvent } from "@/context/selected-event";
@@ -63,7 +63,6 @@ function TournamentTeamField({ teamId, onTeam, error }: TeamFieldProps) {
         selectedName={event?.name}
       />
       <Select
-        variant="dark"
         label="Team"
         name="teamId"
         required
@@ -74,10 +73,9 @@ function TournamentTeamField({ teamId, onTeam, error }: TeamFieldProps) {
         }}
         options={teams.map((t) => ({ label: `${t.name} · ${t.division}`, value: t.id }))}
         placeholder={loading ? "Loading…" : noEvents ? "Pick an event first" : teams.length ? "Choose a team" : "No teams yet"}
-        icon={<Users className="size-5" strokeWidth={2} />}
         disabled={loading || teams.length === 0}
         error={error}
-        labelClassName="text-white text-sm"
+        labelClassName={WIZARD_LABEL}
       />
     </div>
   );
@@ -88,7 +86,6 @@ function SchoolTeamField({ teamId, onTeam, error }: TeamFieldProps) {
   const { teams, loading } = useOrgTeams();
   return (
     <Select
-      variant="dark"
       label="Team"
       name="teamId"
       required
@@ -99,10 +96,9 @@ function SchoolTeamField({ teamId, onTeam, error }: TeamFieldProps) {
       }}
       options={teams.map((t) => ({ label: `${t.name} · ${t.sport} · ${t.level}`, value: t.id }))}
       placeholder={loading ? "Loading…" : teams.length ? "Choose a team" : "No teams yet"}
-      icon={<Users className="size-5" strokeWidth={2} />}
       disabled={loading || teams.length === 0}
       error={error}
-      labelClassName="text-white text-sm"
+      labelClassName={WIZARD_LABEL}
     />
   );
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Inter, Sofia_Sans_Extra_Condensed } from "next/font/google";
+import { Fredoka, Geist_Mono, Inter, Sofia_Sans_Extra_Condensed } from "next/font/google";
 import { Toaster } from "react-hot-toast";
 import { AuthProvider } from "@/context/auth";
 import { QueryProvider } from "@/context/query-client";
@@ -14,7 +14,16 @@ const inter = Inter({
 const sofia = Sofia_Sans_Extra_Condensed({
   variable: "--font-sofia",
   subsets: ["latin"],
-  weight: ["800"],
+  // 900: the initials on a recognition card's giver avatar.
+  weight: ["800", "900"],
+});
+
+// The recognition award badge ("PLAYER OF THE GAME"), as in the fan app. Not preloaded: only Recognition uses it.
+const fredoka = Fredoka({
+  variable: "--font-fredoka",
+  subsets: ["latin"],
+  weight: ["700"],
+  preload: false,
 });
 
 const geistMono = Geist_Mono({
@@ -35,7 +44,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${sofia.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${sofia.variable} ${fredoka.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-black text-white">
         <QueryProvider>

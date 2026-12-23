@@ -26,16 +26,18 @@ export const cardBackground = (color: string) =>
 // The hex sent to the API for a colour: a hex as is, a preset by its first (lightest) stop; "" for the template's.
 export const cardHexOf = (color: string) => (HEX_COLOR.test(color) ? color : (color.match(/#[0-9a-f]{6}/i)?.[0] ?? "")).toUpperCase();
 
-// The card colours offered in Details; "" keeps the template's own colour.
-export const CARD_COLORS: { name: string; gradient: string }[] = [
-  { name: "Template", gradient: "" },
-  { name: "Blue", gradient: "linear-gradient(160deg,#2563EB,#1D4ED8 55%,#1E3A8A)" },
-  { name: "Teal", gradient: "linear-gradient(160deg,#0F766E,#115E59 60%,#134E4A)" },
-  { name: "Purple", gradient: "linear-gradient(160deg,#7C3AED,#6D28D9 55%,#4C1D95)" },
-  { name: "Red", gradient: "linear-gradient(160deg,#DC2626,#B91C1C 55%,#7F1D1D)" },
-  { name: "Orange", gradient: "linear-gradient(160deg,#EA580C,#C2410C 55%,#7C2D12)" },
-  { name: "Gold", gradient: "linear-gradient(160deg,#CA8A04,#A16207 55%,#713F12)" },
-  { name: "Green", gradient: "linear-gradient(160deg,#16A34A,#15803D 55%,#14532D)" },
-  { name: "Pink", gradient: "linear-gradient(160deg,#DB2777,#BE185D 55%,#831843)" },
-  { name: "Slate", gradient: "linear-gradient(160deg,#475569,#334155 55%,#0F172A)" },
+// The card colour a new recognition starts with (Figma 14.3c's selected swatch).
+export const DEFAULT_CARD_HEX = "#2563EB";
+
+// Figma 14.3c's card colour swatches: each colour into its darker shade, top to bottom (its duplicate teal left out).
+export const CARD_SWATCHES: { name: string; hex: string; to: string }[] = [
+  { name: "Teal", hex: "#0F766E", to: "#134E4A" },
+  { name: "Blue", hex: "#2563EB", to: "#1E3A8A" },
+  { name: "Purple", hex: "#7C3AED", to: "#4C1D95" },
+  { name: "Red", hex: "#DC2626", to: "#7F1D1D" },
+  { name: "Orange", hex: "#EA580C", to: "#7C2D12" },
+  { name: "Gold", hex: "#CA8A04", to: "#713F12" },
+  { name: "Green", hex: "#16A34A", to: "#14532D" },
+  { name: "Pink", hex: "#DB2777", to: "#831843" },
+  { name: "Slate", hex: "#475569", to: "#0F172A" },
 ];

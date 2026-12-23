@@ -38,6 +38,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-inter);
   --font-display: var(--font-sofia);
+  --font-badge: var(--font-fredoka);
   --font-mono: var(--font-geist-mono);
 
   /* Brand */
@@ -256,4 +257,21 @@ body {
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* Figma's 2px CTA-gradient stroke round a picked option (a recognition template or award badge). Drawn on ::before
+   and masked to the ring, so the option's see-through fill isn't covered by the gradient. */
+.gradient-ring {
+  position: relative;
+}
+.gradient-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  background-image: var(--gradient-cta-button);
+  background-size: 100% 100%;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
 }

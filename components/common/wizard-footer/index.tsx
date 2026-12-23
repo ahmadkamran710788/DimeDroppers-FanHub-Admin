@@ -9,6 +9,8 @@ interface WizardFooterProps {
   onBack?: () => void;
   // Label for the left-hand button (e.g. "Cancel" on the Add Team form).
   backLabel?: string;
+  // Extra utilities for the left-hand button, e.g. Add Recognition's 24px side padding (Figma 14.3).
+  backClassName?: string;
   onSaveExit?: () => void;
   // Optional so a page can show just Back / Save & Exit (e.g. Schedule → Import Schedule).
   primaryLabel?: string;
@@ -18,6 +20,8 @@ interface WizardFooterProps {
   secondaryLabel?: string;
   secondaryIcon?: ReactNode;
   onSecondary?: () => void;
+  // The extra action's look: "primary" (default, steel blue) or "glass" (Figma's grey "Save Draft", Add Recognition 14.3c).
+  secondaryVariant?: "primary" | "glass";
   primaryIcon?: ReactNode;
   primaryIconPosition?: "start" | "end";
   // Extra utilities for the primary button, e.g. Edit game's fixed 177px "Save changes".
@@ -34,6 +38,7 @@ interface WizardFooterProps {
 export default function WizardFooter({
   onBack,
   backLabel = "Back",
+  backClassName,
   onSaveExit,
   primaryLabel,
   onPrimary,
@@ -41,6 +46,7 @@ export default function WizardFooter({
   secondaryLabel,
   secondaryIcon,
   onSecondary,
+  secondaryVariant = "primary",
   primaryIcon,
   primaryIconPosition,
   primaryClassName,
@@ -58,7 +64,7 @@ export default function WizardFooter({
       )}
     >
       <div className="flex items-center gap-4">
-        {onBack ? <Button variant="glass" label={backLabel} onClick={onBack} /> : <span />}
+        {onBack ? <Button variant="glass" label={backLabel} onClick={onBack} className={backClassName} /> : <span />}
         {destructiveLabel && onDestructive && (
           <Button
             variant="text"
@@ -74,7 +80,13 @@ export default function WizardFooter({
       <div className="flex gap-4">
         {onSaveExit && <Button className="cursor-pointer" variant="glass" label="Save & Exit" onClick={onSaveExit} />}
         {secondaryLabel && onSecondary && (
-          <Button variant="primary" label={secondaryLabel} icon={secondaryIcon} onClick={onSecondary} />
+          <Button
+            variant={secondaryVariant}
+            label={secondaryLabel}
+            icon={secondaryIcon}
+            onClick={onSecondary}
+            className={secondaryVariant === "glass" ? "px-6" : undefined}
+          />
         )}
         {primaryLabel && onPrimary && (
           <Button
