@@ -1,51 +1,46 @@
-import DonutBreakdown, { type DonutSlice } from "@/components/common/donut-breakdown";
-import { formatMoney } from "@/utils/helper";
+import { ProgressBar } from "@/components/organization/fundraising/campaign-cells";
+import TeamCrest from "@/components/organization/teams/team-crest";
+import { formatMoney, plural } from "@/utils/helper";
 import type { TeamDonations } from "@/utils/types/campaign";
 
-// Teams beyond this many are summed into one "Other teams" slice.
-const MAX_SLICES = 5;
-const COLORS = ["#3030FF", "#FF8D2A", "#65C162", "#9D62C1", "#638BFE", "#B8B8B8"];
-
-const percentOf = (amount: number, total: number) => Math.round((amount / total) * 1000) / 10;
-
-// Biggest teams first; only teams that raised something get a slice.
-function teamSlices(teams: TeamDonations[], total: number): DonutSlice[] {
-  if (total <= 0) return [];
-  const raised = teams.filter((t) => t.totalRaised > 0).sort((a, b) => b.totalRaised - a.totalRaised);
-  const shown = raised.length > MAX_SLICES ? raised.slice(0, MAX_SLICES - 1) : raised;
-  const otherAmount = raised.slice(shown.length).reduce((sum, t) => sum + t.totalRaised, 0);
-  const slices = shown.map((t, i) => ({
-    label: t.team.name,
-    detail: formatMoney(t.totalRaised),
-    percent: percentOf(t.totalRaised, total),
-    color: COLORS[i],
-  }));
-  if (otherAmount > 0) {
-    slices.push({
-      label: "Other teams",
-      detail: formatMoney(otherAmount),
-      percent: percentOf(otherAmount, total),
-      color: COLORS[COLORS.length - 1],
-    });
-  }
-  return slices;
-}
+// "99.9%", one decimal.
+const percentOf = (amount: number, total: number) => `${(Math.round((amount / total) * 1000) / 10).toFixed(1)}%`;
 
 interface GivingOverviewProps {
   teams: TeamDonations[];
   loading: boolean;
 }
 
-// Total raised and how it splits across the organisation's teams (paid donations).
+// Figma 1401:10496 "Giving overview": the total and how many teams raised it, then each team that raised something,
+// biggest first: its crest and name, a bar of its share and the amount with that share under it.
 export default function GivingOverview({ teams, loading }: GivingOverviewProps) {
-  const total = teams.reduce((sum, t) => sum + t.totalRaised, 0);
+  const raised = teams.filter((t) => t.totalRaised > 0).sort((a, b) => b.totalRaised - a.totalRaised);
+  const total = raised.reduce((sum, t) => sum + t.totalRaised, 0);
   return (
-    <DonutBreakdown
-      title="Giving Overview"
-      centerValue={loading ? "—" : formatMoney(total)}
-      centerLabel="Total Raised"
-      slices={teamSlices(teams, total)}
-      emptyText={loading ? "Loading donations…" : "No donations yet."}
-    />
+    <section className="rounded-[8px] bg-[#ffffff0f] p-6 flex flex-col gap-6 isolate">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+        <h3 className="flex-1 min-w-0 font-display font-extrabold text-[28px] leading-9 uppercase text-white">Giving Overview</h3>
+        <p className="text-sm leading-5 text-[#ffffffb3] whitespace-nowrap">
+          {loading ? "—" : `${formatMoney(total)} raised across ${plural(raised.length, "team")}`}
+        </p>
+      </div>
+      {loading ? null : raised.length === 0 ? (
+        <p className="text-sm leading-5 text-white/40">No donations yet.</p>
+      ) : (
+        <div className="flex flex-col gap-4">
+          {raised.map((t) => (
+            <div key={t.team.id} className="flex items-center gap-4">
+              <TeamCrest logoUrl={t.team.logoUrl} />
+              <p className="w-[120px] sm:w-[296px] shrink-0 text-base font-semibold leading-6 text-white truncate">{t.team.name}</p>
+              <ProgressBar percent={(t.totalRaised / total) * 100} className="flex-1 min-w-0 shadow-none" />
+              <div className="w-[120px] shrink-0 flex flex-col items-end gap-1 whitespace-nowrap">
+                <span className="text-base font-semibold leading-6 text-white">{formatMoney(t.totalRaised)}</span>
+                <span className="text-xs leading-[19px] text-[#ffffff99]">{percentOf(t.totalRaised, total)}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }

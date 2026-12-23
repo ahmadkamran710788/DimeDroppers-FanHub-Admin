@@ -4,18 +4,19 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/common/button";
 import type { Stat } from "@/components/common/stat-card";
+import EmptyState from "@/components/common/empty-state";
+import PageHeading from "@/components/common/page-heading";
 import Tabs from "@/components/common/tabs";
 import AllCampaigns from "@/components/organization/fundraising/all-campaigns";
 import GivingOverview from "@/components/organization/fundraising/giving-overview";
+import FundraisingTeams from "@/components/organization/fundraising/fundraising-teams";
 import StatCard from "@/components/organization/fundraising/stat-card";
 import { useCampaigns } from "@/components/organization/fundraising/use-campaigns";
 import { useDonationsByTeam } from "@/components/organization/fundraising/use-donations-by-team";
-import TeamsTable from "@/components/organization/teams/teams-table";
 import { useOrgTeams } from "@/components/organization/teams/use-org-teams";
 import Loader from "@/components/common/loader";
 import TournamentFundraising from "@/components/organization/fundraising/tournament-fundraising";
 import { orgKindOf, useAuth } from "@/context/auth";
-import { useSetup } from "@/context/setup";
 import { formatMoney } from "@/utils/helper";
 import { routes } from "@/utils/routes";
 import type { Campaign, CampaignStats } from "@/utils/types/campaign";
@@ -71,18 +72,23 @@ export default function FundraisingPage() {
   return kind === "tournament" ? <TournamentFundraising /> : <SchoolFundraising />;
 }
 
+// The three tabs the API can't fill yet (Figma 1381:10404, 1401:12726, 1401:12948).
+const COMING_SOON: Record<"Donations" | "Donors" | "Payouts", string> = {
+  Donations: "Soon you will see every donation here: who gave, how much and to which campaign.",
+  Donors: "Soon you will see everyone who has supported your teams here.",
+  Payouts: "Soon you will see the money sent to your school here.",
+};
+
+// A school's Fundraising (Figma 1375:13252): the title with Create Campaign, four stat tiles, the Giving Overview,
+// then the Teams / Donations / Donors / Fundraisers / Payouts card.
 function SchoolFundraising() {
   const router = useRouter();
-  const openCreate = () => router.push(routes.ui.createFundraisingCampaign);
   const [tab, setTab] = useState<Tab>("Teams");
-  const { teams, loading: teamsLoading } = useOrgTeams();
+  const { departments, loading: teamsLoading } = useOrgTeams();
   const { campaigns, stats, loading, reload } = useCampaigns();
   const { teams: teamDonations, loading: donationsLoading } = useDonationsByTeam();
-  const { savedSchool } = useSetup();
-  const { org } = useAuth();
-  const orgName = savedSchool?.name ?? org?.name;
 
-  // Campaigns grouped by team, shown under a team when it is clicked in the Teams tab.
+  // Campaigns grouped by team, shown under a team when it is opened in the Teams tab.
   const campaignsByTeam = useMemo(
     () =>
       campaigns.reduce<Record<string, Campaign[]>>((acc, c) => {
@@ -95,44 +101,42 @@ function SchoolFundraising() {
 
   return (
     <div className="flex flex-col gap-10">
-      {/* Title + create */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-        <div className="flex flex-col text-white">
-          <h2 className="font-display font-extrabold text-[32px] sm:text-[40px] lg:text-[56px] lg:leading-[68px] uppercase leading-none">
-            Fundraising
-          </h2>
-          <p className="text-base leading-[26px]">
-            {`Manage fundraising campaigns, track donations, and engage your community${orgName ? ` supporting ${orgName}` : ""}`}
-          </p>
-        </div>
-        <Button variant="cta" label="Create Campaign" className="shrink-0 whitespace-nowrap" onClick={openCreate} />
-      </div>
+      <PageHeading
+        title="Fundraising"
+        description="Manage fundraising campaigns, track donations and engage the community supporting your school."
+        // Figma keeps the heading block 94px tall, with the 92px of text and the button centred in it.
+        className="min-h-[94px]"
+        descriptionClassName="max-w-none"
+        actions={
+          <Button
+            variant="cta"
+            label="Create Campaign"
+            className="shrink-0 whitespace-nowrap"
+            onClick={() => router.push(routes.ui.createFundraisingCampaign)}
+          />
+        }
+      />
 
-      {/* Stat cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-10">
+      {/* Figma: four 250px tiles 40px apart at 1440. */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 xl:gap-10">
         {statCards(stats).map((stat) => (
-          <StatCard key={stat.label} {...stat} />
+          <StatCard key={stat.label} {...stat} tall singleLineWide />
         ))}
       </div>
 
       {/* How the money raised splits across the teams (paid donations). */}
       <GivingOverview teams={teamDonations} loading={donationsLoading} />
 
-      {/* Tabs */}
-      <div className="rounded-[8px] p-6 flex flex-col gap-6 isolate bg-surface-06">
-        <Tabs tabs={TABS} active={tab} onChange={setTab} counts={{ Fundraisers: campaigns.length }} />
+      <div className="rounded-[8px] p-6 flex flex-col gap-6 isolate bg-[#ffffff0f]">
+        {/* Figma's "Tab item": 38px tabs 6px under the 44px bar's top. */}
+        <Tabs tabs={TABS} active={tab} onChange={setTab} counts={loading ? {} : { Fundraisers: campaigns.length }} size="panel" />
 
         {tab === "Teams" ? (
-          <TeamsTable
-            teams={teams}
-            loading={teamsLoading || loading}
-            campaignsByTeam={campaignsByTeam}
-            onCampaignsChanged={reload}
-          />
+          <FundraisingTeams departments={departments} campaignsByTeam={campaignsByTeam} loading={teamsLoading || loading} />
         ) : tab === "Fundraisers" ? (
           <AllCampaigns campaigns={campaigns} loading={loading} onChanged={reload} />
         ) : (
-          <p className="py-12 text-center text-sm text-white/40">{tab} are coming soon.</p>
+          <EmptyState icon="/icons/icon-heart-24.svg" iconSize={24} size="sm" title={`${tab} are coming soon`} description={COMING_SOON[tab]} />
         )}
       </div>
     </div>

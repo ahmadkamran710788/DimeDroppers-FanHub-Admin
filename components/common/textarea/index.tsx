@@ -18,6 +18,8 @@ interface TextareaProps {
   variant?: "onDark" | "onLight";
   // Show the character counter on the label row instead of under the field.
   counterInLabel?: boolean;
+  // The label counter as a bare "0/250" in white at 60%, Inter 14/20 (Fundraising's description).
+  plainCounter?: boolean;
   // "light" (default): white field. "dark": translucent field with white text on dark cards.
   fieldVariant?: "light" | "dark";
   // Adds an asterisk after the label.
@@ -44,6 +46,7 @@ export default function Textarea({
   className,
   variant = "onDark",
   counterInLabel = false,
+  plainCounter = false,
   fieldVariant = "light",
   required,
   labelClassName,
@@ -53,7 +56,9 @@ export default function Textarea({
   onKeyDown,
 }: TextareaProps) {
   const onLight = variant === "onLight";
-  const counter = (
+  const counter = plainCounter ? (
+    <span className="shrink-0 text-sm leading-5 text-white/60 tabular-nums">{`${value.length}/${maxLength}`}</span>
+  ) : (
     <span className={cn("text-sm", onLight ? "text-midnight-navy/50" : "text-[rgba(255,255,255,0.4)]")}>
       {value.length}/{maxLength} Characters
     </span>

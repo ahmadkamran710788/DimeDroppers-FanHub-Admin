@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import WizardCard from "@/components/organization/recognition/add-recognition/wizard-card";
 import type { Audience } from "@/components/organization/recognition/add-recognition/who-step";
-import FanAppCard, { SAMPLE_CARD } from "@/components/organization/recognition/fan-app-card";
+import FanAppCard, { FAN_APP_SCALE, SAMPLE_CARD } from "@/components/organization/recognition/fan-app-card";
 import { PLAYER_TEMPLATES, type PlayerTemplate } from "@/components/organization/recognition/player-card";
 import { templateKeyOf } from "@/components/organization/recognition/recognition-api";
 import ThankYouCard, { AUTOMATIC_TEMPLATES } from "@/components/organization/recognition/thank-you-card";
@@ -22,11 +22,32 @@ interface TemplateStepProps {
 // The player templates offered: 5 ("Game") and 6 ("Profile").
 const SHOWN_PLAYER_TEMPLATES: PlayerTemplate[] = ["Game", "Profile"];
 
-// A template's sample in Figma's dark 312px box, tilted as the design draws it.
-function Preview({ children }: { children: ReactNode }) {
+// Figma's preview box at 1440 (1314:10369): 300×312 with the 265px card in it.
+const BOX_WIDTH = 300;
+const BOX_HEIGHT = 312;
+
+// A template's sample in Figma's dark box, upright and centred. The box keeps Figma's proportions as the card gets
+// wider or narrower than at 1440, and the card grows or shrinks with it, so the space around it stays as designed.
+// `fit`: the box is as tall as its card (the shorter thank-you cards), with the same padding around it.
+function Preview({ children, fit = false }: { children: (scale: number) => ReactNode; fit?: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [scale, setScale] = useState(1);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setScale(entry.contentRect.width / BOX_WIDTH));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <span className="h-[312px] w-full rounded-[8px] bg-[#00000066] p-4 flex items-center justify-center overflow-clip">
-      <span className="flex -rotate-[1.2deg]">{children}</span>
+    <span ref={ref} className="w-full block">
+      <span
+        className="w-full rounded-[8px] bg-[#00000066] flex items-center justify-center overflow-clip"
+        // The 16px padding scales with the box too, so the card sits in it exactly as at 1440.
+        style={{ height: fit ? undefined : BOX_HEIGHT * scale, padding: 16 * scale }}
+      >
+        {children(scale)}
+      </span>
     </span>
   );
 }
@@ -44,7 +65,8 @@ function TemplateText({ name, description, tag }: { name: string; description: s
   );
 }
 
-const OPTION = "flex-1 min-w-[260px] rounded-[8px] bg-[#ffffff0a] p-4 flex flex-col gap-4";
+// A clickable card is a <button>, which centres text by default; Figma's cards are left-aligned.
+const OPTION = "flex-1 min-w-[260px] rounded-[8px] bg-[#ffffff0a] p-4 flex flex-col gap-4 text-left";
 
 // Step 2 of Add Recognition (Figma 14.3b): the templates for who is recognized, each shown as a sample the way fans
 // see it. Players pick Game or Profile. A donor or a sponsor sees their thank-you template only: Fan Hub posts
@@ -82,10 +104,15 @@ export default function TemplateStep({ audience, playerTemplate, onPlayerTemplat
         </p>
         <div className="flex flex-wrap gap-6">
           {automatic.map(({ name, description, sample }) => (
-            <div key={name} className={cn(OPTION, "border border-[#ffffff1f]")}>
-              <span className="w-full rounded-[8px] bg-[#00000066] p-4 flex items-center justify-center">
-                <ThankYouCard recognition={sample} className="w-full max-w-[350px]" />
-              </span>
+            // Half the card's width, like one of the two player templates, with the same scaled preview box.
+            <div key={name} className={cn(OPTION, "border border-[#ffffff1f] sm:max-w-[calc(50%-12px)]")}>
+              <Preview fit>
+                {(scale) => (
+                  <span className="shrink-0" style={{ zoom: FAN_APP_SCALE * scale }}>
+                    <ThankYouCard recognition={sample} className="w-[350px]" />
+                  </span>
+                )}
+              </Preview>
               <TemplateText name={name} description={description} tag="Automatic" />
             </div>
           ))}
@@ -108,7 +135,7 @@ export default function TemplateStep({ audience, playerTemplate, onPlayerTemplat
               className={cn(OPTION, "cursor-pointer", selected ? "gradient-ring p-[18px]" : "border border-[#ffffff1f] hover:border-white/30")}
             >
               <Preview>
-                <FanAppCard template={name === "Profile" ? "Profile" : "Game"} data={SAMPLE_CARD} />
+                {(scale) => <FanAppCard template={name === "Profile" ? "Profile" : "Game"} data={SAMPLE_CARD} fill scale={scale} />}
               </Preview>
               <TemplateText name={name} description={description} />
             </button>

@@ -31,6 +31,9 @@ interface FilterDropdownProps {
   onLoadMore?: () => void;
   // Shows a loading row under the options while the next page loads.
   loadingMore?: boolean;
+  // Figma's Fundraising status menu (1379:10202): the picked option keeps its weight and gets a check at its end,
+  // and the trigger's chevron stays put while open. Off by default, so the other menus stay as they are.
+  checkSelected?: boolean;
 }
 
 // Single-select dropdown filter (Figma "Filter dropdown"): a 40px trigger with the option list in the
@@ -48,6 +51,7 @@ export default function FilterDropdown({
   className,
   onLoadMore,
   loadingMore = false,
+  checkSelected = false,
 }: FilterDropdownProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -81,7 +85,9 @@ export default function FilterDropdown({
           variant === "glass"
             ? cn(
                 size === "sm" ? "h-10" : "h-12",
-                "px-3 gap-1 rounded-[8px] bg-[#ebebeb40] hover:bg-[#ebebeb52] text-base font-medium leading-6"
+                "px-3 gap-1 rounded-[8px] bg-[#ebebeb40] hover:bg-[#ebebeb52] text-base font-medium leading-6",
+                // No browser focus ring on the open trigger; the keyboard still gets the lighter fill.
+                checkSelected && "outline-none focus-visible:bg-[#ebebeb52]"
               )
             : cn(
                 "h-10 px-4 rounded-[10px] border gap-2 text-[15px] font-medium leading-[1.21]",
@@ -99,7 +105,7 @@ export default function FilterDropdown({
             alt=""
             width={24}
             height={24}
-            className={cn("size-6 shrink-0 transition-transform", open && "rotate-180")}
+            className={cn("size-6 shrink-0 transition-transform", open && !checkSelected && "rotate-180")}
           />
         ) : (
           <Image
@@ -145,10 +151,14 @@ export default function FilterDropdown({
                 className={cn(
                   MENU_ITEM,
                   "cursor-pointer",
-                  isActive ? "bg-white/[0.06] font-semibold" : "hover:bg-white/[0.06]"
+                  checkSelected && "flex items-center justify-between gap-4",
+                  isActive ? cn("bg-white/[0.06]", !checkSelected && "font-semibold") : "hover:bg-white/[0.06]"
                 )}
               >
                 {o.label}
+                {checkSelected && isActive && (
+                  <Image src="/icons/icon-check-white-16.svg" alt="" width={16} height={16} className="size-4 shrink-0" />
+                )}
               </button>
             );
           })}

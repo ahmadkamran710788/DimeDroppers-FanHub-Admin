@@ -65,6 +65,8 @@ export const routes = {
     brackets: "/brackets",
     engagement: "/engagement",
     createFundraisingCampaign: "/fundraising/create",
+    // The same page with a team already picked (a school team, or a tournament event team).
+    createFundraisingCampaignFor: (teamId: string) => `/fundraising/create?team=${teamId}`,
     editFundraisingCampaign: (id: string) => `/fundraising/${id}/edit`,
     media: "/media",
     digitalCollectibles: "/digital-collectibles",

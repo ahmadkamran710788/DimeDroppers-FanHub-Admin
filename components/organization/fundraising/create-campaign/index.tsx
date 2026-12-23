@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import DateField from "@/components/common/date-field";
+import FormPage, { FIELD_LABEL } from "@/components/common/form-page";
 import CheckboxGroup from "@/components/common/checkbox-group";
 import Input from "@/components/common/input";
 import SectionCard from "@/components/common/section-card";
@@ -77,9 +76,13 @@ const changesFrom = (before: Form, form: Form): UpdateCampaignPayload => {
   };
 };
 
-const LABEL = "text-white";
-// Design fields are white with a 2px hairline border.
-const FIELD = "bg-white border-2 border-[rgba(11,28,45,0.11)]";
+// "5000.5" → "$5,000.5": the goal with its dollar sign and thousands commas, as Figma shows it.
+const goalDisplay = (raw: string) => {
+  if (!raw) return "";
+  const [whole, decimals] = raw.split(".");
+  const grouped = whole ? Number(whole).toLocaleString("en-US") : "0";
+  return `$${grouped}${decimals !== undefined ? `.${decimals}` : ""}`;
+};
 
 interface CampaignFormProps {
   // Set to edit that campaign instead of creating one.
@@ -100,7 +103,8 @@ export default function CreateCampaignPage({ campaignId, initialTeamId }: Campai
   const { event, setEvent } = useSelectedEvent();
   // An edited tournament campaign's team, division and event (shown, not changed).
   const [tournamentTeam, setTournamentTeam] = useState<TournamentTeamRef | null>(null);
-  const [form, setForm] = useState<Form>(() => ({ ...INITIAL_FORM, fanHubTeamId: initialTeamId ?? "" }));
+  // `initialTeamId` (from ?team=) is a school team, or a tournament event team.
+  const [form, setForm] = useState<Form>(() => ({ ...INITIAL_FORM, teamId: initialTeamId ?? "", fanHubTeamId: initialTeamId ?? "" }));
   const pickingFromEvent = isTournament && !campaignId ? (event?.id ?? "") : "";
   const { teams: eventTeams, loading: teamsLoading } = useEventTeams(pickingFromEvent);
   // The loaded campaign's values, to send only what changed.
@@ -198,187 +202,191 @@ export default function CreateCampaignPage({ campaignId, initialTeamId }: Campai
     if (success) back();
   };
 
-  const title = editing ? "Edit Campaign" : "Create Campaign";
+  const footer = editing ? (
+    <WizardFooter
+      onBack={back}
+      backLabel="Cancel"
+      primaryLabel={submitting ? "Saving…" : "Save Changes"}
+      onPrimary={handleSave}
+      primaryDisabled={!!submitting || !original}
+    />
+  ) : (
+    <WizardFooter
+      onBack={back}
+      backLabel="Cancel"
+      secondaryLabel={submitting === "DRAFT" ? "Saving…" : "Save As Draft"}
+      secondaryVariant="glass"
+      onSecondary={submitting ? undefined : () => void handleCreate("DRAFT")}
+      primaryLabel={submitting === "ACTIVE" ? "Creating…" : "Create Campaign"}
+      onPrimary={() => void handleCreate("ACTIVE")}
+      primaryDisabled={!!submitting}
+    />
+  );
 
   return (
-    <div className="flex flex-col gap-10 pb-24">
-      <Link
-        href={routes.ui.fundraising}
-        className="self-start flex items-center gap-3 text-base leading-6 font-medium text-white hover:opacity-80 transition-opacity"
-      >
-        <ArrowLeft className="size-6" strokeWidth={1.5} />
-        Back to Fundraising
-      </Link>
-
-      <div className="flex flex-col text-white">
-        <h2 className="font-display font-extrabold text-[32px] sm:text-[40px] lg:text-[56px] lg:leading-[68px] uppercase leading-none">
-          {title}
-        </h2>
-        <p className="text-base leading-[26px]">
-          {editing ? "Update the details of this fundraising campaign." : "Set up a new fundraising campaign for your organization."}
-        </p>
-      </div>
-
+    <FormPage
+      back={{ href: routes.ui.fundraising, label: "Back to Fundraising" }}
+      title={editing ? "Edit campaign" : "Create campaign"}
+      description={
+        editing ? "Update the details of this fundraising campaign." : "Set up a fundraising campaign fans can support from the Fan Hub."
+      }
+      descriptionClassName="leading-6"
+      info={{
+        title: "What happens next?",
+        body: editing
+          ? "Fans see your changes in Support a Team right after you save. The start date can't be changed once the campaign is live."
+          : "Fans see the campaign in Support a Team on the Fan Hub from the start date. Save as draft to finish it later.",
+      }}
+      footer={footer}
+    >
       {editing && !original ? (
         <p className="py-16 text-center text-sm text-white/60">
           {loadFailed ? "This campaign could not be found." : "Loading campaign…"}
         </p>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,639fr)_minmax(0,445fr)] gap-6 lg:gap-10 items-start">
-          <SectionCard title="Campaign Information" className="lg:p-6">
-            <Input
-              label="Campaign Name"
-              name="name"
-              value={form.name}
-              onChange={(e) => update("name", e.target.value)}
-              placeholder={isTournament ? "Ballhawks game-day fund" : "Twin Lakes Boys Basketball: new uniforms"}
-              maxLength={NAME_MAX}
-              error={errors.name}
-              hintClassName="text-white/60"
-              labelClassName={LABEL}
-              inputClassName={FIELD}
+        <SectionCard title="Campaign information" relaxed>
+          <Input
+            label="Campaign name"
+            required
+            name="name"
+            value={form.name}
+            onChange={(e) => update("name", e.target.value)}
+            placeholder={isTournament ? "e.g. Ballhawks: Game Day Fund" : "e.g. Boys Basketball: New Uniforms"}
+            maxLength={NAME_MAX}
+            counterInLabel
+            error={errors.name}
+            labelClassName={FIELD_LABEL}
+          />
+          {!isTournament ? (
+            <Select
+              label="Team"
+              // Figma 1401:13162: the team can be changed while editing, so it isn't marked required there.
+              required={!editing}
+              name="teamId"
+              value={form.teamId}
+              onChange={(e) => update("teamId", e.target.value)}
+              options={teamOptions}
+              placeholder="Select team"
+              error={errors.teamId}
+              labelClassName={FIELD_LABEL}
             />
-            {!isTournament ? (
+          ) : editing ? (
+            // A tournament campaign's team can't change once created.
+            <div className="flex flex-col gap-2 text-white">
+              <span className="text-base font-medium leading-6">Team</span>
+              <span className="text-sm leading-5 text-white/80">
+                {tournamentTeam
+                  ? [tournamentTeam.name, tournamentTeam.division?.name, tournamentTeam.event.name].filter(Boolean).join(" · ")
+                  : "—"}
+              </span>
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-col gap-2">
+                <span className="text-base font-medium leading-6 text-white">Event</span>
+                <EventSelect
+                  value={event?.id ?? ""}
+                  onChange={(id, name) => {
+                    setEvent(id ? { id, name } : null);
+                    // Teams belong to one event.
+                    update("divisionId", "");
+                    update("fanHubTeamId", "");
+                  }}
+                  allowAll={false}
+                  selectedName={event?.name}
+                />
+              </div>
+              <Select
+                label="Division"
+                name="divisionId"
+                value={form.divisionId}
+                onChange={(e) => {
+                  update("divisionId", e.target.value);
+                  update("fanHubTeamId", "");
+                }}
+                options={divisionOptions}
+                labelClassName={FIELD_LABEL}
+              />
               <Select
                 label="Team"
-                name="teamId"
-                value={form.teamId}
-                onChange={(e) => update("teamId", e.target.value)}
-                options={teamOptions}
-                placeholder="Select team"
-                error={errors.teamId}
-                labelClassName={LABEL}
-                selectClassName={FIELD}
+                required
+                name="fanHubTeamId"
+                value={form.fanHubTeamId}
+                onChange={(e) => update("fanHubTeamId", e.target.value)}
+                options={teamPickOptions}
+                placeholder={teamsLoading ? "Loading teams…" : teamPickOptions.length ? "Select team" : "No teams in this event"}
+                error={errors.fanHubTeamId}
+                labelClassName={FIELD_LABEL}
               />
-            ) : editing ? (
-              // A tournament campaign's team can't change once created.
-              <div className="flex flex-col gap-1 text-white">
-                <span className="text-sm font-medium">Team</span>
-                <span className="text-sm text-white/80">
-                  {tournamentTeam
-                    ? [tournamentTeam.name, tournamentTeam.division?.name, tournamentTeam.event.name].filter(Boolean).join(" · ")
-                    : "—"}
-                </span>
-              </div>
-            ) : (
-              <>
-                <div className="flex flex-col gap-2">
-                  <span className="text-sm font-medium text-white">Event</span>
-                  <EventSelect
-                    value={event?.id ?? ""}
-                    onChange={(id, name) => {
-                      setEvent(id ? { id, name } : null);
-                      // Teams belong to one event.
-                      update("divisionId", "");
-                      update("fanHubTeamId", "");
-                    }}
-                    allowAll={false}
-                    selectedName={event?.name}
-                  />
-                </div>
-                <Select
-                      label="Division"
-                      name="divisionId"
-                      value={form.divisionId}
-                      onChange={(e) => {
-                        update("divisionId", e.target.value);
-                        update("fanHubTeamId", "");
-                      }}
-                      options={divisionOptions}
-                      labelClassName={LABEL}
-                      selectClassName={FIELD}
-                    />
-                    <Select
-                      label="Team"
-                      name="fanHubTeamId"
-                      value={form.fanHubTeamId}
-                      onChange={(e) => update("fanHubTeamId", e.target.value)}
-                      options={teamPickOptions}
-                      placeholder={teamsLoading ? "Loading teams…" : teamPickOptions.length ? "Select team" : "No teams in this event"}
-                      error={errors.fanHubTeamId}
-                      labelClassName={LABEL}
-                      selectClassName={FIELD}
-                    />
-              </>
-            )}
-            <Input
-              label="Goal Amount"
-              name="goal"
-              value={form.goal}
-              // Digits and one decimal point, max 2 decimals.
-              onChange={(e) => {
-                const v = e.target.value.replace(/[^\d.]/g, "");
-                if (/^\d*(\.\d{0,2})?$/.test(v)) update("goal", v);
-              }}
-              placeholder="0.00"
-              icon={<span className="text-base font-medium">$</span>}
-              error={errors.goal}
-              labelClassName={LABEL}
-              inputMode="decimal"
-              inputClassName={FIELD}
+            </>
+          )}
+          <Input
+            label="Goal amount"
+            required
+            name="goal"
+            // Shown as "$5,000"; kept as plain digits ("5000").
+            value={goalDisplay(form.goal)}
+            onChange={(e) => {
+              const v = e.target.value.replace(/[^\d.]/g, "");
+              if (/^\d*(\.\d{0,2})?$/.test(v)) update("goal", v);
+            }}
+            placeholder="$0.00"
+            error={errors.goal}
+            labelClassName={FIELD_LABEL}
+            inputMode="decimal"
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <DateField
+              label="Start date"
+              required
+              name="startDate"
+              value={form.startDate}
+              onChange={(v) => update("startDate", v)}
+              // Figma: "Select date" beside a 24px calendar.
+              placeholder="Select date"
+              iconSize={24}
+              error={errors.startDate}
+              // A campaign starts when it is created; the date can't be moved afterwards.
+              disabled={editing}
             />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <DateField
-                label="Start Date"
-                name="startDate"
-                value={form.startDate}
-                onChange={(v) => update("startDate", v)}
-                error={errors.startDate}
-                // A campaign starts when it is created; the date can't be moved afterwards.
-                disabled={editing}
-              />
-              <DateField
-                label="End Date"
-                name="endDate"
-                value={form.endDate}
-                min={form.startDate || undefined}
-                onChange={(v) => update("endDate", v)}
-                error={errors.endDate}
-              />
-            </div>
-            {!editing && (
-              <CheckboxGroup
-                label="Purpose"
-                options={IMPACT_OPTIONS}
-                value={form.impact}
-                onChange={(v) => update("impact", v)}
-                error={errors.impact}
-              />
-            )}
-            <Textarea
-              label="Description (Optional)"
-              name="description"
-              value={form.description}
-              onChange={(e) => update("description", e.target.value)}
-              placeholder="Help our team cover tournament entry fees, travel, and meals this season."
-              maxLength={DESCRIPTION_MAX}
-              rows={3}
-              counterInLabel
-              error={errors.description}
+            <DateField
+              label="End date"
+              required
+              name="endDate"
+              value={form.endDate}
+              min={form.startDate || undefined}
+              onChange={(v) => update("endDate", v)}
+              // Figma: "Select date" beside a 24px calendar.
+              placeholder="Select date"
+              iconSize={24}
+              error={errors.endDate}
             />
-          </SectionCard>
-        </div>
+          </div>
+          {!editing && (
+            <CheckboxGroup
+              label="Purpose"
+              variant="outline"
+              options={IMPACT_OPTIONS}
+              value={form.impact}
+              onChange={(v) => update("impact", v)}
+              error={errors.impact}
+            />
+          )}
+          <Textarea
+            label="Description (optional)"
+            name="description"
+            value={form.description}
+            onChange={(e) => update("description", e.target.value)}
+            placeholder="Help our team cover tournament entry fees, travel and meals this season."
+            maxLength={DESCRIPTION_MAX}
+            counterInLabel
+            plainCounter
+            labelClassName="leading-6"
+            fieldClassName="h-[120px]"
+            error={errors.description}
+          />
+        </SectionCard>
       )}
-
-      {editing ? (
-        <WizardFooter
-          onBack={back}
-          backLabel="Cancel"
-          primaryLabel={submitting ? "Saving…" : "Save Changes"}
-          onPrimary={handleSave}
-          primaryDisabled={!!submitting || !original}
-        />
-      ) : (
-        <WizardFooter
-          onBack={back}
-          backLabel="Cancel"
-          secondaryLabel={submitting === "DRAFT" ? "Saving…" : "Save as Draft"}
-          onSecondary={submitting ? undefined : () => void handleCreate("DRAFT")}
-          primaryLabel={submitting === "ACTIVE" ? "Creating…" : "Create Campaign"}
-          onPrimary={() => void handleCreate("ACTIVE")}
-          primaryDisabled={!!submitting}
-        />
-      )}
-    </div>
+    </FormPage>
   );
 }

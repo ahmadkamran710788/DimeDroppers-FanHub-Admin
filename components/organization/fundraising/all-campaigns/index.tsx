@@ -1,16 +1,34 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import FilterChips, { type FilterChipOption } from "@/components/common/filter-chips";
+import FilterDropdown from "@/components/common/filter-dropdown";
+import Loader from "@/components/common/loader";
 import Pagination from "@/components/common/pagination";
+import RowActionsMenu from "@/components/common/row-actions-menu";
 import SearchInput from "@/components/common/search-input";
+import {
+  BODY,
+  CampaignNameCell,
+  CampaignStatusChip,
+  EndDateCell,
+  HeadCell,
+  ProgressCell,
+  RaisedCell,
+  RULE,
+} from "@/components/organization/fundraising/campaign-cells";
 import { campaignStatusLabel, type CampaignStatusLabel } from "@/components/organization/fundraising/campaign-status";
-import CampaignsTable from "@/components/organization/fundraising/campaigns-table";
+import { hasCampaignActions, useCampaignActions } from "@/components/organization/fundraising/use-campaign-actions";
+import { cn } from "@/utils/cn";
+import { formatMoney } from "@/utils/helper";
 import type { Campaign } from "@/utils/types/campaign";
 
 const PAGE_SIZE = 10;
 
-type StatusFilter = "" | CampaignStatusLabel;
+const STATUSES: CampaignStatusLabel[] = ["Active", "Draft", "Ended", "Cancelled"];
+
+// Figma 1379:10202 at its 1072px table: Campaign 288 (the rest when wider), Team 144, Goal 80, Raised 112, Progress
+// 144, Status 96, End date 120, Actions 88.
+const COLUMNS = "grid grid-cols-[minmax(288px,1fr)_144px_80px_112px_144px_96px_120px_88px]";
 
 interface AllCampaignsProps {
   campaigns: Campaign[];
@@ -18,12 +36,13 @@ interface AllCampaignsProps {
   onChanged: () => void;
 }
 
-// The Fundraisers tab: every campaign of the organisation, filtered by status and searched by
-// title, description, team or sponsor.
+// The Fundraisers tab (Figma 1379:10202): every campaign of the organisation, newest first, searched by title,
+// description, team or sponsor and filtered by status, ten a page, with each running campaign's menu.
 export default function AllCampaigns({ campaigns, loading, onChanged }: AllCampaignsProps) {
-  const [status, setStatus] = useState<StatusFilter>("");
+  const [status, setStatus] = useState<CampaignStatusLabel | "">("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
+  const { actionsFor, confirmModal } = useCampaignActions(onChanged);
 
   const counts = useMemo(() => {
     const byStatus: Record<CampaignStatusLabel, number> = { Active: 0, Draft: 0, Ended: 0, Cancelled: 0 };
@@ -31,30 +50,33 @@ export default function AllCampaigns({ campaigns, loading, onChanged }: AllCampa
     return byStatus;
   }, [campaigns]);
 
-  const options: FilterChipOption<StatusFilter>[] = [
-    { value: "", label: `All (${campaigns.length})` },
-    ...(["Active", "Draft", "Ended", "Cancelled"] as const).map((s) => ({ value: s, label: `${s} (${counts[s]})` })),
+  const statusOptions = [
+    { label: `All Statuses (${campaigns.length})`, value: "" },
+    ...STATUSES.map((s) => ({ label: `${s} (${counts[s]})`, value: s })),
   ];
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return campaigns.filter(
-      (c) =>
-        (!status || campaignStatusLabel(c) === status) &&
-        (!q ||
-          [c.title, c.description, c.team?.name ?? c.tournamentTeam?.name, c.sponsorName].some((v) => v?.toLowerCase().includes(q)))
-    );
+    return campaigns
+      .filter(
+        (c) =>
+          (!status || campaignStatusLabel(c) === status) &&
+          (!q ||
+            [c.title, c.description, c.team?.name ?? c.tournamentTeam?.name, c.sponsorName].some((v) => v?.toLowerCase().includes(q)))
+      )
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }, [campaigns, status, query]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const currentPage = Math.min(page, pageCount);
-  const rows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-  const from = filtered.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
-  const to = Math.min(currentPage * PAGE_SIZE, filtered.length);
+  const current = Math.min(page, pageCount);
+  const rows = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+  const from = filtered.length === 0 ? 0 : (current - 1) * PAGE_SIZE + 1;
+  const to = Math.min(current * PAGE_SIZE, filtered.length);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <>
+      {/* Figma: the search and the status selector 24px apart. */}
+      <div className="flex items-start gap-6">
         <SearchInput
           value={query}
           onChange={(e) => {
@@ -63,30 +85,97 @@ export default function AllCampaigns({ campaigns, loading, onChanged }: AllCampa
           }}
           placeholder="Search campaigns"
           aria-label="Search campaigns"
-          className="lg:max-w-sm"
+          className="flex-1 min-w-0"
         />
-        <FilterChips
-          options={options}
+        <FilterDropdown
+          variant="glass"
+          label={statusOptions[0].label}
+          options={statusOptions}
           value={status}
           onChange={(v) => {
-            setStatus(v);
+            setStatus(v as CampaignStatusLabel | "");
             setPage(1);
           }}
+          align="right"
+          // A tick by the picked status, as Figma draws the open menu.
+          checkSelected
+          // "All Statuses" stays picked when chosen again.
+          clearable={false}
+          className="shrink-0"
         />
       </div>
+
       <div className="flex flex-col">
-        <CampaignsTable
-          campaigns={rows}
-          loading={loading}
-          onChanged={onChanged}
-          showTeam
-          empty={campaigns.length === 0 ? "No campaigns yet." : "No campaigns match your filters."}
-        />
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-4 border-b border-white/20">
-          <span className="text-xs text-white/80">{`Showing ${from} to ${to} of ${filtered.length} campaigns`}</span>
-          <Pagination page={currentPage} pageCount={pageCount} onChange={setPage} />
+        <div className="overflow-x-auto">
+          <div className={cn(COLUMNS, "min-w-[1072px]")}>
+            <HeadCell className="pl-4">Campaign</HeadCell>
+            <HeadCell>Team</HeadCell>
+            <HeadCell className="justify-end">Goal</HeadCell>
+            <HeadCell className="justify-end">Raised</HeadCell>
+            <HeadCell className="justify-end pr-6">Progress</HeadCell>
+            <HeadCell>Status</HeadCell>
+            <HeadCell>End date</HeadCell>
+            <HeadCell className="justify-end pr-4">Actions</HeadCell>
+
+            {loading ? (
+              <div className="col-span-full flex justify-center py-12">
+                <Loader />
+              </div>
+            ) : rows.length === 0 ? (
+              <p className="col-span-full py-12 text-center text-sm text-white/40">
+                {campaigns.length === 0 ? "No campaigns yet." : "No campaigns match your search or filter."}
+              </p>
+            ) : (
+              rows.map((c) => (
+                <div key={c.id} className={cn("col-span-full grid grid-cols-subgrid items-center py-4 bg-[#ffffff0a]", RULE)}>
+                  <div className="min-w-0 pl-4 pr-2">
+                    <CampaignNameCell campaign={c} />
+                  </div>
+                  <div className="min-w-0 px-2">
+                    {/* Long team names ("TWIN LAKES Boys Basketball Team") wrap to two lines. */}
+                    <p className={cn(BODY, "line-clamp-2")}>{c.team?.name ?? c.tournamentTeam?.name ?? "—"}</p>
+                  </div>
+                  <div className="px-2 flex justify-end">
+                    <span className={cn(BODY, "whitespace-nowrap")}>{formatMoney(c.goalAmount)}</span>
+                  </div>
+                  <div className="px-2">
+                    <RaisedCell campaign={c} />
+                  </div>
+                  <div className="pl-2 pr-6">
+                    <ProgressCell campaign={c} barClassName="w-[72px]" />
+                  </div>
+                  <div className="px-2 flex">
+                    <CampaignStatusChip campaign={c} />
+                  </div>
+                  <div className="px-2">
+                    <EndDateCell campaign={c} />
+                  </div>
+                  <div className="pl-2 pr-4 flex justify-end">
+                    {hasCampaignActions(c) && (
+                      <RowActionsMenu
+                        ariaLabel={`Actions for ${c.title}`}
+                        items={actionsFor(c)}
+                        // Figma 1401:12184: the open menu's button turns white-bordered on a 12% fill.
+                        className="aria-expanded:border-white aria-expanded:bg-[#ffffff1f]"
+                      />
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </div>
+        {!loading && filtered.length > 0 && (
+          <Pagination
+            page={current}
+            pageCount={pageCount}
+            onChange={setPage}
+            summary={`Showing ${from} to ${to} of ${filtered.length} ${filtered.length === 1 ? "campaign" : "campaigns"}`}
+            className="px-2"
+          />
+        )}
       </div>
-    </div>
+      {confirmModal}
+    </>
   );
 }
