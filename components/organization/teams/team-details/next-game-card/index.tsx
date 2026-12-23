@@ -19,10 +19,10 @@ interface NextGameCardProps {
   sportIcon: string;
 }
 
-// A 48px glass crest (15% white, 12px blur, 1.5px white 50% ring), the logo 32.9x34.6, 2.3px below the middle.
+// A 48px glass crest (15% white, 1.5px white 50% ring; Figma's 12px blur is left out for smooth scrolling), the logo 32.9x34.6, 2.3px below the middle.
 function Crest({ logo }: { logo: string }) {
   return (
-    <span className="relative size-12 shrink-0 overflow-hidden rounded-full border-[1.5px] border-[#ffffff80] bg-[#ffffff26] backdrop-blur-[12px]">
+    <span className="relative size-12 shrink-0 overflow-hidden rounded-full border-[1.5px] border-[#ffffff80] bg-[#ffffff26]">
       <Image
         src={logo}
         alt=""
@@ -79,7 +79,7 @@ export default function NextGameCard({ game, loading, school, sportIcon }: NextG
     const away = game.homeAway === "away";
     const [home, visitor] = away ? [opponent, school] : [school, opponent];
     body = (
-      <div className="w-full overflow-hidden rounded-[12px] border-2 border-white bg-[#ffffff0f] backdrop-blur-[4px] p-[14px] flex flex-col gap-4">
+      <div className="w-full overflow-hidden rounded-[12px] border-2 border-white bg-[#ffffff0f] p-[14px] flex flex-col gap-4">
         {/* Figma draws the 2px ring inside its 16px padding, hence 14px here. Its row is 322 wide in the 268 card:
             it runs 27px past both sides, under the card's clip, with the sides at its edges. On a wider card the
             row keeps that overhang and the sides stay at the edges, the middle column centred between them. */}
@@ -87,7 +87,7 @@ export default function NextGameCard({ game, loading, school, sportIcon }: NextG
             <Team side={home} tag="(H)" inner="right" />
             <div className="w-[110px] shrink-0 -mr-0.5 flex flex-col items-center gap-2 text-white">
               <Image src={sportIcon} alt="" width={24} height={24} className="shrink-0" />
-              <span className="h-6 px-2 rounded-[70px] bg-[#0e11374d] backdrop-blur-[52px] flex items-center text-xs font-medium leading-[normal] whitespace-nowrap">
+              <span className="h-6 px-2 rounded-[70px] bg-[#0e11374d] flex items-center text-xs font-medium leading-[normal] whitespace-nowrap">
                 {dayLabel(start)}
               </span>
               <span className="text-base font-bold leading-6 text-center whitespace-nowrap">
@@ -113,7 +113,7 @@ export default function NextGameCard({ game, loading, school, sportIcon }: NextG
   }
 
   return (
-    <section className="w-full rounded-[8px] p-6 flex flex-col gap-4 overflow-hidden bg-[#ffffff14] backdrop-blur-[24px]">
+    <section className="w-full rounded-[8px] p-6 flex flex-col gap-4 overflow-hidden isolate bg-[#ffffff14]">
       <h3 className="font-display font-extrabold text-[28px] leading-[34px] uppercase text-white">Next Game</h3>
       {body}
     </section>

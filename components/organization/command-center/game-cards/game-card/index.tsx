@@ -104,7 +104,7 @@ export default function GameCard({ game }: { game: LiveGame }) {
   return (
     <Link
       href={routes.ui.gameRecap(game.id)}
-      className="min-w-0 rounded-[12px] border-2 border-white bg-[#ffffff0f] backdrop-blur-[4px] p-4 flex flex-col gap-4 transition-colors hover:bg-[#ffffff1a]"
+      className="min-w-0 rounded-[12px] border-2 border-white bg-[#ffffff0f] isolate p-4 flex flex-col gap-4 transition-colors hover:bg-[#ffffff1a]"
     >
       <div className="flex items-center justify-between">
         <TeamColumn side={game.home} points={game.live.homePoints} />

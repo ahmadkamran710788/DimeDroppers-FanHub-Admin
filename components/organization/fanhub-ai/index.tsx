@@ -106,7 +106,7 @@ export default function FanHubAiPage({ threadId }: FanHubAiPageProps) {
 
       {/* Figma "Messages card": the page's last 652px at 900px tall (80px top bar, 40px padding, the 48px header row and
           40px gap above it, 40px under it). Below xl the chats and the open chat take turns. */}
-      <div className="h-[calc(100vh-248px)] min-h-[560px] flex rounded-[8px] overflow-hidden bg-[#ffffff0f] backdrop-blur-[24px] isolate">
+      <div className="h-[calc(100vh-248px)] min-h-[560px] flex rounded-[8px] overflow-hidden bg-[#ffffff0f] isolate">
         <section
           aria-label="Chats"
           className={cn(

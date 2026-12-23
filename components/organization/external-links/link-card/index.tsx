@@ -48,7 +48,7 @@ export default function LinkCard({
   children,
 }: LinkCardProps) {
   return (
-    <section className="w-full rounded-[8px] bg-[#ffffff0f] backdrop-blur-[24px] p-6 flex flex-col gap-6 overflow-hidden isolate">
+    <section className="w-full rounded-[8px] bg-[#ffffff0f] p-6 flex flex-col gap-6 overflow-hidden isolate">
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
         {logo && (
           <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-[8px] border border-[#ffffff1a] bg-[#ffffff0f]">

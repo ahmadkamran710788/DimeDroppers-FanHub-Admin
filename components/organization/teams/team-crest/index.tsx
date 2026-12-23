@@ -9,14 +9,14 @@ interface TeamCrestProps {
   logoUrl?: string | null;
 }
 
-// Figma's 40px team crest in the Teams table: a 39.83px glass circle (15% white, 9.96px blur) with a 1.245px
+// Figma's 40px team crest in the Teams table: a 39.83px glass circle (15% white; Figma's 9.96px blur is left out, one per row made scrolling stutter) with a 1.245px
 // 50% white ring and a faint bottom edge, the logo 27.31x28.71 in the middle, 1.91px low.
 export default function TeamCrest({ logoUrl }: TeamCrestProps) {
   const { savedSchool } = useSetup();
   const src = logoUrl || savedSchool?.logoUrl || FALLBACK_CREST;
   return (
     <span className="relative size-10 shrink-0 overflow-hidden">
-      <span className="absolute left-0 top-0 size-[39.833px] overflow-hidden rounded-full border-[1.245px] border-[#ffffff80] bg-[#ffffff26] backdrop-blur-[9.958px] shadow-[inset_0px_-1px_0px_0px_#ffffff33]">
+      <span className="absolute left-0 top-0 size-[39.833px] overflow-hidden rounded-full border-[1.245px] border-[#ffffff80] bg-[#ffffff26] shadow-[inset_0px_-1px_0px_0px_#ffffff33]">
         <Image
           src={src}
           alt=""

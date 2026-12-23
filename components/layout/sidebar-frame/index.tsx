@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/utils/cn";
+import MaskIcon from "@/components/common/mask-icon";
 import Image from "next/image";
 import Link from "next/link";
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
@@ -47,13 +48,7 @@ function NavIcon({ icon }: { icon: NavLink["icon"] }) {
     return <span className="size-[22px] shrink-0 flex items-center justify-center [&>svg]:size-[22px]">{icon}</span>;
   }
   // The SVG's shape in the current text colour: #A8A8B3 normally, white when active.
-  return (
-    <span
-      aria-hidden
-      className="size-[22px] shrink-0 bg-current"
-      style={{ maskImage: `url(${icon})`, maskSize: "100% 100%", maskRepeat: "no-repeat" }}
-    />
-  );
+  return <MaskIcon src={icon} className="size-[22px]" />;
 }
 
 // Redesign "Nav item": 48px, 16px in, the 22px icon, then the label; the open page gets the gradient.

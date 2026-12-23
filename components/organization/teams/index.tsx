@@ -24,11 +24,11 @@ import { orgKindOf, useAuth } from "@/context/auth";
 import { useSetup } from "@/context/setup";
 import { routes } from "@/utils/routes";
 
-// The sport modal: a new sport, or the sport being renamed.
-type SportEditing = { sport: Department | null } | null;
+// The sport modal: the sport being renamed.
+type SportEditing = { sport: Department } | null;
 
-// Teams. A school sees its activities (sports) with their teams: add / rename an activity and edit
-// a team here; a team is added on its own page. A tournament sees Events → Divisions → Teams from
+// Teams. A school sees its activities (sports) with their teams: rename an activity and edit a team
+// here; a team is added on its own page. A tournament sees Events → Divisions → Teams from
 // its synced events and adds nothing.
 export default function TeamsPage() {
   const router = useRouter();
@@ -141,11 +141,9 @@ export default function TeamsPage() {
               selectedName={pickedEvent?.name}
             />
           ) : !kindUnknown ? (
-            // Figma: a 25% glass "Add Activity" (24px in) and the 177px gradient "Add Team", 16px apart.
-            <div className="flex flex-wrap gap-4 shrink-0">
-              <Button variant="glass" label="Add Activity" className="px-6 backdrop-blur-none" onClick={() => setSportEditing({ sport: null })} />
-              <Button variant="cta" label="Add Team" className="w-[177px]" onClick={() => router.push(routes.ui.addTeam)} />
-            </div>
+            // Figma's 177px gradient "Add Team". Figma also has an "Add Activity" beside it, left out on request:
+            // a school's activities aren't added from here (an existing one can still be renamed from its tab).
+            <Button variant="cta" label="Add Team" className="w-[177px] shrink-0" onClick={() => router.push(routes.ui.addTeam)} />
           ) : undefined
         }
       />
@@ -170,12 +168,13 @@ export default function TeamsPage() {
         )
       )}
 
-      {/* Sports and their teams. Figma's school card: 6% white glass with a 24px blur. */}
+      {/* Sports and their teams. Figma's school card: 6% white glass. Figma's 24px backdrop blur is left out
+          (see no-backdrop-blur-on-cards): blurring a card this size made scrolling stutter. */}
       <div
         className={
           isTournament || kindUnknown
             ? "rounded-[8px] p-6 flex flex-col gap-6 isolate bg-surface-07"
-            : "rounded-[8px] p-6 flex flex-col gap-6 isolate bg-[#ffffff0f] backdrop-blur-[24px]"
+            : "rounded-[8px] p-6 flex flex-col gap-6 isolate bg-[#ffffff0f]"
         }
       >
         {kindUnknown ? (

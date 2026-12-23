@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Users } from "lucide-react";
 import { cn } from "@/utils/cn";
+import { stableSignedUrl } from "@/utils/stable-signed-url";
 
 const initials = (name: string) =>
   name
@@ -31,7 +32,8 @@ export default function ContactAvatar({ name, src, group = false, className }: C
   if (src) {
     return (
       <Image
-        src={src}
+        // The conversations poll signs every avatar afresh; the kept link stops the browser downloading it again.
+        src={stableSignedUrl(src)}
         alt=""
         width={40}
         height={40}

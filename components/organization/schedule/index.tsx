@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/common/button";
 import FiltersPopover from "@/components/common/filters-popover";
@@ -51,6 +51,11 @@ const HOME_AWAY_OPTIONS = [
 
 // The API's "today" for Upcoming / Past (the same split the Media page uses).
 const apiToday = () => new Date().toISOString().slice(0, 10);
+// This month as "YYYY-MM", the calendar's month when there's no next game.
+const thisMonth = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+};
 
 function tabParams(tab: GamesTab): Record<string, string> {
   if (tab === "Upcoming") return { from: apiToday() };
@@ -149,6 +154,8 @@ export default function SchedulePage() {
   const [counts, setCounts] = useState<Partial<Record<GamesTab, number>>>({});
   const [summary, setSummary] = useState<ScheduleSummary | null>(null);
   const [venues, setVenues] = useState<string[]>([]);
+  // The refreshKey the venues were read for (null: not yet, or the read failed).
+  const venuesFor = useRef<number | null>(null);
   const [nextGame, setNextGame] = useState<ScheduleItem | null>(null);
   const [draftCount, setDraftCount] = useState<{ key: string; count: number } | null>(null);
   const { teams } = useOrgTeams(!isTournament);
@@ -204,25 +211,46 @@ export default function SchedulePage() {
     };
   }, [isTournament, filters, debouncedSearch, refreshKey]);
 
-  // The season's totals for the KPI cards and the venues for the Venue filter, from every game (no filters).
+  // The season's totals for the KPI cards, from every game (no filters). The summary counts every game whatever
+  // the page size, so one row is asked for.
   useEffect(() => {
     if (isTournament) return;
     let cancelled = false;
     apiCall<ScheduleListResponse>({
       endpoint: routes.api.listSchedules,
       method: "GET",
-      data: { page: 1, limit: 100, sortOrder: "asc" },
+      data: { page: 1, limit: 1 },
     }).then((result) => {
       if (cancelled || !result.success) return;
       const body = result.data?.data?.[0];
       if (body?.summary) setSummary(body.summary);
-      const names = new Set((body?.items ?? []).map((g) => g.location?.trim()).filter((l): l is string => !!l));
-      setVenues([...names].sort((a, b) => a.localeCompare(b)));
     });
     return () => {
       cancelled = true;
     };
   }, [isTournament, refreshKey]);
+
+  // The Venue filter's choices, from the season's games: read when the filters first open (and again after a game
+  // changes), not with the page, as it's the page's largest read.
+  const loadVenues = () => {
+    if (venuesFor.current === refreshKey) return;
+    const key = refreshKey;
+    venuesFor.current = key;
+    apiCall<ScheduleListResponse>({
+      endpoint: routes.api.listSchedules,
+      method: "GET",
+      data: { page: 1, limit: 100, sortOrder: "asc" },
+    }).then((result) => {
+      if (!result.success) {
+        if (venuesFor.current === key) venuesFor.current = null;
+        return;
+      }
+      if (venuesFor.current !== key) return;
+      const items = result.data?.data?.[0]?.items ?? [];
+      const names = new Set(items.map((g) => g.location?.trim()).filter((l): l is string => !!l));
+      setVenues([...names].sort((a, b) => a.localeCompare(b)));
+    });
+  };
 
   // The next game (Next Game card, and the month the calendar opens on), whatever the filters.
   useEffect(() => {
@@ -374,7 +402,10 @@ export default function SchedulePage() {
                 <SearchInput value={search} onChange={(e) => setSearch(e.target.value)} className="flex-1" />
                 <FiltersPopover
                   activeCount={filterCount(filters)}
-                  onOpen={() => setDraft(filters)}
+                  onOpen={() => {
+                    setDraft(filters);
+                    loadVenues();
+                  }}
                   onClear={() => setDraft(DEFAULT_FILTERS)}
                   onCancel={() => setDraft(filters)}
                   applyLabel={applyLabel}
@@ -416,8 +447,9 @@ export default function SchedulePage() {
         {/* Right column: Next Game, Calendar, Schedule tools. */}
         <aside className="w-full xl:w-[348px] shrink-0 flex flex-col gap-6 lg:gap-10">
           {isTournament ? <TournamentNextGameCard /> : <NextGameCard game={nextGame} />}
-          {/* Opens on the next game's month; remounts there once it's known. */}
-          <MiniCalendar key={nextGame?.start.slice(0, 7) ?? "now"} initialDate={nextGame?.start} refreshKey={refreshKey} />
+          {/* Opens on the next game's month. Keyed by the month it shows, so it remounts only when the next game
+              turns out to be in another month, and this month isn't read twice. */}
+          <MiniCalendar key={nextGame?.start.slice(0, 7) ?? thisMonth()} initialDate={nextGame?.start} refreshKey={refreshKey} />
           {!isTournament && <ScheduleTools onAddGame={() => router.push(routes.ui.addGame)} />}
         </aside>
       </div>

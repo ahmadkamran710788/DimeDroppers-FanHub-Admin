@@ -146,7 +146,7 @@ export default function TeamDetailsPage({ teamId }: { teamId: string }) {
 
       <div className="flex flex-col xl:flex-row xl:items-start gap-10">
         {/* Roster tabs */}
-        <div className="flex-1 min-w-0 rounded-[8px] p-6 flex flex-col gap-6 isolate bg-[#ffffff0f] backdrop-blur-[24px]">
+        <div className="flex-1 min-w-0 rounded-[8px] p-6 flex flex-col gap-6 isolate bg-[#ffffff0f]">
           <Tabs
             tabs={TABS}
             active={tab}

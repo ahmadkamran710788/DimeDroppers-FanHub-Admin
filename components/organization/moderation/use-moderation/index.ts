@@ -112,6 +112,8 @@ async function loadStaff(role: StaffRole): Promise<ModeratedStaff[] | null> {
   const poolEndpoint = role === "Scorekeeper" ? routes.api.listScorekeeperPool : routes.api.listVideographerPool;
   const requestEndpoint = role === "Scorekeeper" ? routes.api.listScorekeeperRequests : routes.api.listVideographerRequests;
 
+  // The pool is read alongside the requests, not after them.
+  const poolRead = getJson<StaffPoolResponse>(`${poolEndpoint}?${query({ status: "REVOKED" })}`);
   const requests: GameRequest[] = [];
   let requestsRead = false;
   for (let page = 1; page <= REQUEST_PAGES; page++) {
@@ -122,7 +124,7 @@ async function loadStaff(role: StaffRole): Promise<ModeratedStaff[] | null> {
     requests.push(...data.items);
     if (data.pagination.isLast || page >= data.pagination.totalPages) break;
   }
-  const pool = await getJson<StaffPoolResponse>(`${poolEndpoint}?${query({ status: "REVOKED" })}`);
+  const pool = await poolRead;
   if (!pool && !requestsRead) return null;
 
   const poolRows = (Array.isArray(pool?.data) ? pool.data : [])

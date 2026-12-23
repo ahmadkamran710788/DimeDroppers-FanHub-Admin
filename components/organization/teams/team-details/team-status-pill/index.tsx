@@ -14,7 +14,7 @@ export default function TeamStatusPill({ label, green = ["Active"] }: TeamStatus
     <StatusPill
       label={label}
       color={on ? "bg-success" : "bg-[#ffffff1f]"}
-      className="backdrop-blur-[52px] shadow-[inset_0px_-1px_0px_0px_#ffffff33]"
+      className="shadow-[inset_0px_-1px_0px_0px_#ffffff33]"
       textClassName={on ? undefined : "text-[#bfbfc7]"}
     />
   );

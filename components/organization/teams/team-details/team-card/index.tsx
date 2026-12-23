@@ -14,7 +14,7 @@ interface TeamCardProps {
 // Figma 3.4 "Card · Team": the Fan Hub hero for the team, then the Information line under it.
 export default function TeamCard({ name, logoUrl, initials, color, sport, information }: TeamCardProps) {
   return (
-    <section className="w-full rounded-[8px] p-6 flex flex-col gap-4 overflow-hidden bg-[#ffffff14] backdrop-blur-[24px]">
+    <section className="w-full rounded-[8px] p-6 flex flex-col gap-4 overflow-hidden isolate bg-[#ffffff14]">
       <h3 className="font-display font-extrabold text-[28px] leading-[34px] uppercase text-white">Team</h3>
       <FanHubHero name={name} logoUrl={logoUrl} initials={initials} color={color} sport={sport} />
       <div className="flex items-start gap-2 text-white">

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import FiltersPopover from "@/components/common/filters-popover";
 import GenericTable, { type Column } from "@/components/common/generic-table";
+import MaskIcon from "@/components/common/mask-icon";
 import Pagination from "@/components/common/pagination";
 import RowActionsMenu from "@/components/common/row-actions-menu";
 import SearchInput from "@/components/common/search-input";
@@ -139,7 +140,7 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
     {
       header: "Status",
       cls: "w-26 shrink-0",
-      cell: () => <StatusPill label={STATUS} color="bg-success" className="backdrop-blur-[52px] shadow-[inset_0px_-1px_0px_0px_#ffffff33]" />,
+      cell: () => <StatusPill label={STATUS} color="bg-success" className="shadow-[inset_0px_-1px_0px_0px_#ffffff33]" />,
     },
     {
       header: "Actions",
@@ -174,12 +175,10 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
           }}
           labels={Object.fromEntries([[ALL, "All teams"], ...departments.map((d) => [d.id, d.name])])}
           counts={Object.fromEntries([[ALL, rows.length], ...departments.map((d) => [d.id, d.teams.length])])}
+          // Figma's 24px icons in the tab's text colour: #a8a8a8 when closed, white when open or hovered.
           icons={Object.fromEntries([
-            [ALL, <Image key={ALL} src="/icons/icon-grid-20.svg" alt="" width={20} height={20} className="size-5" />],
-            ...departments.map((d) => [
-              d.id,
-              <Image key={d.id} src={sportTabIcon(d.name)} alt="" width={20} height={20} className="size-5" />,
-            ]),
+            [ALL, <MaskIcon key={ALL} src="/icons/icon-grid-20.svg" className="size-6" />],
+            ...departments.map((d) => [d.id, <MaskIcon key={d.id} src={sportTabIcon(d.name)} className="size-6" />]),
           ])}
           // Figma's "Tab item": a 24px label 10px under the bar's top; closed tabs are #a8a8a8.
           size="item"
