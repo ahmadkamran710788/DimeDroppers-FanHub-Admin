@@ -9,6 +9,10 @@ import FloatingPanel, { MENU_ITEM } from "@/components/common/floating-panel";
 interface SelectOption {
   label: string;
   value: string;
+  // Shown but can't be picked (e.g. a choice the backend doesn't support yet).
+  disabled?: boolean;
+  // Small text at the option's right edge (e.g. "Coming soon").
+  hint?: string;
 }
 
 interface SelectProps {
@@ -26,6 +30,9 @@ interface SelectProps {
   labelClassName?: string;
   // Extra utilities for the field (e.g. a white fill).
   selectClassName?: string;
+  // Extra utilities for the option list, e.g. "flex flex-col gap-1" for Figma menus with 4px between rows
+  // (Add Recognition's Recognize menu, Figma 14.3a). Off by default: the rows touch.
+  listClassName?: string;
   disabled?: boolean;
   // Adds an asterisk after the label.
   required?: boolean;
@@ -50,6 +57,7 @@ export default function Select({
   className,
   labelClassName,
   selectClassName,
+  listClassName,
   disabled,
   required,
   variant = "light",
@@ -78,6 +86,7 @@ export default function Select({
   }
 
   function pick(index: number) {
+    if (options[index]?.disabled) return;
     close();
     const next = options[index]?.value;
     const native = nativeRef.current;
@@ -264,7 +273,7 @@ export default function Select({
 
       {open && (
         <FloatingPanel anchorRef={triggerRef} onClose={close} align="start">
-          <ul id={listId} role="listbox" aria-label={label} className="max-h-[320px] overflow-y-auto">
+          <ul id={listId} role="listbox" aria-label={label} className={cn("max-h-[320px] overflow-y-auto", listClassName)}>
             {options.map((opt, i) => {
               const isSelected = i === selectedIndex;
               return (
@@ -273,18 +282,21 @@ export default function Select({
                   id={optionId(i)}
                   role="option"
                   aria-selected={isSelected}
+                  aria-disabled={opt.disabled || undefined}
                   // Keep focus on the trigger so the keyboard handling keeps working.
                   onMouseDown={(e) => e.preventDefault()}
                   onMouseEnter={() => setActive(i)}
                   onClick={() => pick(i)}
                   className={cn(
                     MENU_ITEM,
-                    "flex items-center justify-between gap-3 cursor-pointer",
-                    i === active && "bg-white/[0.06]",
+                    "flex items-center justify-between gap-3",
+                    opt.disabled ? "cursor-not-allowed text-white/50" : "cursor-pointer",
+                    i === active && !opt.disabled && "bg-white/[0.06]",
                     isSelected && "font-semibold"
                   )}
                 >
                   {opt.label}
+                  {opt.hint && <span className="shrink-0 text-xs leading-[19px] text-white/50">{opt.hint}</span>}
                   {isSelected && <Check className="size-4 shrink-0" strokeWidth={2.5} />}
                 </li>
               );

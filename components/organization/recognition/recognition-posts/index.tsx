@@ -1,65 +1,48 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
 import Button from "@/components/common/button";
 import ConfirmModal from "@/components/common/confirm-modal";
-import FilterChipMenu from "@/components/common/filter-chip-menu";
 import Loader from "@/components/common/loader";
-import RowActionsMenu from "@/components/common/row-actions-menu";
+import type { RowAction } from "@/components/common/row-actions-menu";
 import SearchInput from "@/components/common/search-input";
-import StatusPill from "@/components/common/status-pill";
+import Select from "@/components/common/select";
 import EventSelect from "@/components/organization/event-select";
-import { cardBackground } from "@/components/organization/recognition/add-recognition/data";
-import PlayerCard from "@/components/organization/recognition/player-card";
-import { badgeLabelOf, cardOf, playerTemplateOf } from "@/components/organization/recognition/recognition-api";
-import ThankYouCard from "@/components/organization/recognition/thank-you-card";
-import { useRecognitions, type PostsCategory } from "@/components/organization/recognition/use-recognitions";
+import PostCard, { postViewOf } from "@/components/organization/recognition/post-card";
+import { badgeLabelOf } from "@/components/organization/recognition/recognition-api";
+import { useRecognitions } from "@/components/organization/recognition/use-recognitions";
 import { orgKindOf, useAuth } from "@/context/auth";
 import { useSelectedEvent } from "@/context/selected-event";
 import { routes } from "@/utils/routes";
 import { isPlayerRecognition, type Recognition, type RecognitionStatus } from "@/utils/types/recognition";
 
 const STATUS_OPTIONS: { label: string; value: RecognitionStatus | "" }[] = [
-  { label: "All Status", value: "" },
+  { label: "All statuses", value: "" },
   { label: "Published", value: "PUBLISHED" },
   { label: "Draft", value: "DRAFT" },
 ];
 
-const CATEGORY_OPTIONS: { label: string; value: PostsCategory | "" }[] = [
-  { label: "All Types", value: "" },
-  { label: "Players", value: "PLAYER" },
-  { label: "Donors", value: "DONOR" },
-  { label: "Sponsors", value: "SPONSOR" },
-];
-
-// Who a recognition is for: the player, the donor or the sponsor.
-const subjectOf = (r: Recognition) => r.player.name || r.donor?.name || r.sponsor?.name || "";
+// The 18px icons of Figma's post menu (14.1b).
+const menuIcon = (name: string) => <Image src={`/icons/menu/${name}.svg`} alt="" width={18} height={18} className="size-[18px]" />;
 
 // The words the search matches: names, badge, giver, text, and a donor's campaign or a sponsor's package.
-const searchTextOf = (r: Recognition) =>
-  [subjectOf(r), badgeLabelOf(r.awardBadge), r.recognizedBy.name, r.description, r.donation?.campaign.title, r.sponsorPackage?.name, r.sponsorPackage?.eventName]
+const searchTextOf = (r: Recognition, orgName?: string) => {
+  const view = postViewOf(r, orgName);
+  return [view.name, badgeLabelOf(r.awardBadge), view.giver, view.details, r.description, r.sponsorPackage?.eventName]
     .filter(Boolean)
     .join(" ")
     .toLowerCase();
-
-const EMPTY_TEXT: Record<PostsCategory | "", string> = {
-  "": "No recognitions yet. Add one to celebrate a player.",
-  PLAYER: "No player recognitions yet. Add one to celebrate a player.",
-  DONOR: "No donor thank-yous yet. One appears here when a signed-in fan's donation is paid.",
-  SPONSOR: "No sponsor thank-yous yet. One appears here when a sponsor's package goes active.",
 };
 
-
-// Recognition Posts: every recognition (GET /fanhub/org/recognitions) as its card, in rows, newest first,
-// with a type filter (players, donors, sponsors). A player card's ⋮ menu edits, publishes / unpublishes or
-// deletes it; a donor or sponsor card (made by the backend) can only be deleted. The search narrows the loaded
-// page here (the API has no search).
+// Recognition posts (Figma 14.1): every recognition (players, donors and sponsors, GET /fanhub/org/recognitions)
+// as a card, newest first, three to a row. A player card's ⋮ menu edits, publishes / unpublishes or deletes it; a
+// donor or sponsor card (made by the backend) can only be deleted. The search narrows the loaded list here (the
+// API has no search).
 export default function RecognitionPosts() {
   const router = useRouter();
   const [status, setStatus] = useState<RecognitionStatus | "">("");
-  const [category, setCategory] = useState<PostsCategory | "">("");
   const [query, setQuery] = useState("");
   const [deleting, setDeleting] = useState<Recognition | null>(null);
   const { org } = useAuth();
@@ -68,23 +51,34 @@ export default function RecognitionPosts() {
   const { event, setEvent } = useSelectedEvent();
   const { recognitions, loading, failed, reload, setStatus: setRecognitionStatus, remove } = useRecognitions(
     status,
-    isTournament ? event?.id : undefined,
-    category
+    isTournament ? event?.id : undefined
   );
 
   const q = query.trim().toLowerCase();
-  const shown = recognitions.filter((r) => !q || searchTextOf(r).includes(q));
+  const shown = recognitions.filter((r) => !q || searchTextOf(r, org?.name).includes(q));
+
+  const actionsOf = (r: Recognition): RowAction[] => {
+    const del: RowAction = { label: "Delete Recognition", variant: "destructive", icon: menuIcon("trash"), onSelect: () => setDeleting(r) };
+    // Made by the backend from a donation or a sponsor package: it can only be deleted.
+    if (!isPlayerRecognition(r)) return [del];
+    return [
+      { label: "Edit Recognition", icon: menuIcon("edit"), onSelect: () => router.push(routes.ui.editRecognition(r.id)) },
+      r.status === "DRAFT"
+        ? { label: "Publish", icon: menuIcon("eye"), onSelect: () => void setRecognitionStatus(r, "PUBLISHED") }
+        : { label: "Unpublish", icon: menuIcon("archive"), onSelect: () => void setRecognitionStatus(r, "DRAFT") },
+      del,
+    ];
+  };
 
   return (
-    <div className="flex flex-col gap-4 min-w-0">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-col gap-10 min-w-0">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
         <SearchInput
-          variant="dark"
-          placeholder="Search recognitions..."
+          placeholder="Search recognitions"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           aria-label="Search recognitions"
-          className="w-full sm:w-56"
+          className="flex-1 min-w-0"
         />
         {isTournament && (
           <EventSelect
@@ -94,22 +88,14 @@ export default function RecognitionPosts() {
             selectedName={event?.name}
           />
         )}
-        <FilterChipMenu
-          label={CATEGORY_OPTIONS.find((o) => o.value === category)?.label ?? "All Types"}
-          ariaLabel="Filter by type"
-          items={CATEGORY_OPTIONS.map((o) => ({ label: o.label, onSelect: () => setCategory(o.value) }))}
-        />
-        <FilterChipMenu
-          label={STATUS_OPTIONS.find((o) => o.value === status)?.label ?? "All Status"}
-          ariaLabel="Filter by status"
-          items={STATUS_OPTIONS.map((o) => ({ label: o.label, onSelect: () => setStatus(o.value) }))}
-        />
-        <Button
-          variant="cta"
-          label="Add Recognition"
-          icon={<Plus className="size-5" strokeWidth={2} />}
-          className="h-12 ml-auto"
-          onClick={() => router.push(routes.ui.addRecognition)}
+        <Select
+          variant="glass"
+          label="Status"
+          name="recognition-status"
+          value={status}
+          onChange={(e) => setStatus(e.target.value as RecognitionStatus | "")}
+          options={STATUS_OPTIONS}
+          className="shrink-0"
         />
       </div>
 
@@ -118,53 +104,20 @@ export default function RecognitionPosts() {
       ) : failed ? (
         <div className="py-16 flex flex-col items-center gap-3 text-center">
           <p className="text-sm text-white/50">Couldn&apos;t load the recognitions.</p>
-          <Button label="Try again" onClick={reload} className="h-10 min-w-0 px-4 text-sm border border-white/15 bg-white/[0.06]" />
+          <Button variant="glass" label="Try again" onClick={reload} className="px-6" />
         </div>
       ) : shown.length === 0 ? (
         <p className="py-16 text-center text-sm text-white/50">
-          {recognitions.length || status ? "No recognitions match these filters." : EMPTY_TEXT[category]}
+          {recognitions.length || status ? "No recognitions match these filters." : "No recognitions yet. Add one to celebrate a player."}
         </p>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-5 items-start">
-          {shown.map((r) => {
-            const player = isPlayerRecognition(r) ? r : null;
-            return (
-              <div key={r.id} className="flex flex-col gap-2">
-                <div className="relative">
-                  {player ? (
-                    <PlayerCard template={playerTemplateOf(player.template)} data={cardOf(player, org?.name)} gradient={cardBackground(r.hexColor ?? "")} />
-                  ) : (
-                    <ThankYouCard recognition={r} />
-                  )}
-                  <RowActionsMenu
-                    ariaLabel={`Actions for ${subjectOf(r) || "this"} recognition`}
-                    className="absolute top-3 right-3 size-9 bg-black/30"
-                    items={
-                      player
-                        ? [
-                            { label: "Edit Recognition", onSelect: () => router.push(routes.ui.editRecognition(r.id)) },
-                            r.status === "DRAFT"
-                              ? { label: "Publish", onSelect: () => void setRecognitionStatus(player, "PUBLISHED") }
-                              : { label: "Unpublish", onSelect: () => void setRecognitionStatus(player, "DRAFT") },
-                            { label: "Delete", variant: "destructive", onSelect: () => setDeleting(r) },
-                          ]
-                        : // Made by the backend from a donation or a sponsor package: it can only be deleted.
-                          [{ label: "Delete", variant: "destructive", onSelect: () => setDeleting(r) }]
-                    }
-                  />
-                </div>
-                <div className="flex items-center justify-end gap-2 px-1">
-                  {!player && <span className="text-xs text-white/50">{r.category === "DONOR" ? "From a donation" : "From a sponsor package"}</span>}
-                  <StatusPill
-                    label={r.status === "PUBLISHED" ? "Published" : "Draft"}
-                    color={r.status === "PUBLISHED" ? "bg-[#1F5F3A]" : "bg-[#5C4A12]"}
-                    textClassName={r.status === "PUBLISHED" ? "text-[#7BE39A]" : "text-[#F2C94C]"}
-                    className="h-7 px-2.5 shrink-0"
-                  />
-                </div>
-              </div>
-            );
-          })}
+        <div className="flex flex-col gap-10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+            {shown.map((r, i) => (
+              <PostCard key={r.id} recognition={r} tone={i % 2 ? "green" : "blue"} orgName={org?.name} actions={actionsOf(r)} />
+            ))}
+          </div>
+          <p className="text-xs leading-[19px] text-[#ffffff99]">{`Showing ${shown.length} of ${recognitions.length} recognitions`}</p>
         </div>
       )}
 
@@ -174,8 +127,8 @@ export default function RecognitionPosts() {
         title="Delete Recognition"
         message={
           deleting && !isPlayerRecognition(deleting)
-            ? `The thank-you to ${subjectOf(deleting) || "this supporter"} will be removed from the fan wall. It won't be made again for the same ${deleting.category === "DONOR" ? "donation" : "sponsor package"}.`
-            : `${deleting?.player.name || "This player"}'s recognition will be removed from the fan wall.`
+            ? `The thank-you to ${postViewOf(deleting).name} will be removed from the Recognition Wall. It won't be made again for the same ${deleting.category === "DONOR" ? "donation" : "sponsor package"}.`
+            : `${deleting?.player.name || "This player"}'s recognition will be removed from the Recognition Wall.`
         }
         confirmLabel="Delete"
         busyLabel="Deleting…"

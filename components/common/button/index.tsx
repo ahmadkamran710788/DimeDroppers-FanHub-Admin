@@ -24,6 +24,8 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "c
     icon?: ReactNode;
     // Which side of the label the icon renders on.
     iconPosition?: "start" | "end";
+    // The icon keeps its own size instead of the 20px slot (Figma's 16/18px icons, e.g. the Fan Wall's Accept).
+    iconFit?: boolean;
     disabled?: boolean;
     type?: "button" | "submit" | "reset";
     fullWidth?: boolean;
@@ -48,6 +50,7 @@ export default function Button({
   onClick,
   icon,
   iconPosition = "start",
+  iconFit = false,
   disabled = false,
   type = "button",
   fullWidth = false,
@@ -58,7 +61,8 @@ export default function Button({
 }: ButtonProps) {
   // Icon-only buttons let the icon keep its own size; otherwise a 20px slot that grows for a bigger icon
   // (the Filters button's 24px one) so the label still starts after it.
-  const iconWrapper = size === "icon" ? "flex items-center justify-center" : "min-w-5 min-h-5 flex items-center justify-center";
+  const iconWrapper =
+    size === "icon" || iconFit ? "flex items-center justify-center" : "min-w-5 min-h-5 flex items-center justify-center";
   return (
     <button
       {...rest}
