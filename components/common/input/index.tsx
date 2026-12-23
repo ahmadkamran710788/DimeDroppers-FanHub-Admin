@@ -39,6 +39,8 @@ interface InputProps {
   hintClassName?: string;
   // Stops typing at this many characters and shows a live "42/60" counter under the field.
   maxLength?: number;
+  // Shows that counter at the end of the label row instead, white at 60% (Fundraising's "Campaign name *  0/60").
+  counterInLabel?: boolean;
   // Browser autofill hint, e.g. "email" or "new-password".
   autoComplete?: string;
   // Which on-screen keyboard to show, e.g. "numeric" for a digits-only field.
@@ -68,6 +70,7 @@ export default function Input({
   hint,
   hintClassName,
   maxLength,
+  counterInLabel = false,
   autoComplete,
   inputMode,
 }: InputProps) {
@@ -90,6 +93,11 @@ export default function Input({
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           {labelEl}
           <span id={hintId}>{labelHint}</span>
+        </div>
+      ) : counterInLabel && maxLength !== undefined ? (
+        <div className="flex items-center justify-between gap-4">
+          {labelEl}
+          <span className="shrink-0 text-sm leading-5 text-white/60 tabular-nums">{`${value.length}/${maxLength}`}</span>
         </div>
       ) : (
         labelEl
@@ -165,7 +173,7 @@ export default function Input({
           </button>
         )}
       </div>
-      {(error || hint || maxLength !== undefined) && (
+      {(error || hint || (maxLength !== undefined && !counterInLabel)) && (
         <div className="flex items-start justify-between gap-3">
           {error ? (
             <p className="text-sm text-error">{error}</p>
@@ -174,7 +182,7 @@ export default function Input({
               <p className={cn("text-sm", dark ? "text-white/70" : "text-midnight-navy/60", hintClassName)}>{hint}</p>
             )
           )}
-          {maxLength !== undefined && (
+          {maxLength !== undefined && !counterInLabel && (
             <span
               className={cn(
                 "ml-auto shrink-0 text-sm tabular-nums",

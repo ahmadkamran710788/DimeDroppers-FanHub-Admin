@@ -91,7 +91,7 @@ export default function EventTeamsTable({ eventId }: { eventId: string }) {
     [allTeams]
   );
 
-  const createFor = (teamId: string) => router.push(`${routes.ui.createFundraisingCampaign}?team=${teamId}`);
+  const createFor = (teamId: string) => router.push(routes.ui.createFundraisingCampaignFor(teamId));
 
   const columns: Column<TournamentTeamDonations>[] = [
     {
