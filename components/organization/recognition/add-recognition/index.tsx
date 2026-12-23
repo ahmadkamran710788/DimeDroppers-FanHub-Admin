@@ -10,17 +10,22 @@ import WizardFooter from "@/components/common/wizard-footer";
 import type { MediaGame } from "@/components/organization/media/data";
 import CustomizeStep, { type CustomizeForm } from "@/components/organization/recognition/add-recognition/customize-step";
 import { customizeRecognitionSchema } from "@/components/organization/recognition/add-recognition/schema";
-import TemplateStep, { type TemplateKind } from "@/components/organization/recognition/add-recognition/template-step";
+import TemplateStep from "@/components/organization/recognition/add-recognition/template-step";
 import type { PickedTeam } from "@/components/organization/recognition/add-recognition/team-field";
 import { useGamePeople, type PeopleSource } from "@/components/organization/recognition/add-recognition/use-game-people";
 import WhoStep, { type Audience } from "@/components/organization/recognition/add-recognition/who-step";
-import DonorCard, { SAMPLE_DONOR, type DonorTemplate } from "@/components/organization/recognition/donor-card";
 import PlayerCard, { type PlayerRecognition, type PlayerTemplate } from "@/components/organization/recognition/player-card";
 import { cardBackground, cardHexOf } from "@/components/organization/recognition/add-recognition/data";
 import RecognitionPreview from "@/components/organization/recognition/recognition-preview";
 import { badgeKeyOf, badgeLabelOf, cardOf, playerTemplateOf, roleLabelOf, templateHexOf, templateKeyOf } from "@/components/organization/recognition/recognition-api";
 import apiCall from "@/utils/api-call";
-import type { Recognition, RecognitionBody, RecognitionStatus } from "@/utils/types/recognition";
+import {
+  isPlayerRecognition,
+  type PlayerRecognitionRow,
+  type Recognition,
+  type RecognitionBody,
+  type RecognitionStatus,
+} from "@/utils/types/recognition";
 import type { RecognitionTemplate } from "@/components/organization/recognition/recognitions-data";
 import { orgKindOf, useAuth } from "@/context/auth";
 import { useSelectedEvent } from "@/context/selected-event";
@@ -49,7 +54,7 @@ const schoolSourceOf = (game: MediaGame, side: "home" | "away"): PeopleSource =>
   return schoolTeamId ? { key: `${game.id}:${schoolTeamId}`, schoolTeamId } : { key: `${game.id}:${side}`, teams: [] };
 };
 
-// Add Recognition wizard: pick who to recognize, then one of the six templates (donor and player),
+// Add Recognition wizard: pick who to recognize, then a player template (the donor and sponsor ones are shown, made automatically),
 // then write the details with a live preview. With `editId` it edits that recognition: it opens on Details,
 // filled from GET /recognitions/:id, keeps its game and people unless the admin changes them, and saves with
 // a full PATCH.
@@ -57,8 +62,10 @@ export default function AddRecognitionPage({ editId }: { editId?: string }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>(editId ? "details" : "who");
   // The recognition being edited, once loaded; null while loading or when adding.
-  const [original, setOriginal] = useState<Recognition | null>(null);
+  const [original, setOriginal] = useState<PlayerRecognitionRow | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  // A donor or sponsor card opened here: the backend makes those and they can't be edited.
+  const [automatic, setAutomatic] = useState(false);
   // Editing keeps the recognition's game and people until "Change" is pressed.
   const [keepPeople, setKeepPeople] = useState(true);
   const [audience, setAudience] = useState<Audience | "">("");
@@ -67,11 +74,7 @@ export default function AddRecognitionPage({ editId }: { editId?: string }) {
   const [badge, setBadge] = useState<RecognitionTemplate>("Hustle");
   // The card colour picked in Details: "" (the template's), a preset gradient or a hex. Preview only: the API has no colour field yet.
   const [color, setColor] = useState("");
-  const [donorTemplate, setDonorTemplate] = useState<DonorTemplate>("Profile & Campaign");
   const [playerTemplate, setPlayerTemplate] = useState<PlayerTemplate>("Game");
-  // Every template is offered whoever is recognized (for now); this is the group the picked one is from.
-  const [kind, setKind] = useState<TemplateKind>("player");
-  const isDonor = kind === "donor";
   const { org } = useAuth();
   const isTournament = orgKindOf(org) === "tournament";
   // A tournament's recognition belongs to an event: the one picked in the shared event picker (Details).
@@ -89,9 +92,9 @@ export default function AddRecognitionPage({ editId }: { editId?: string }) {
       if (cancelled) return;
       const r = result.success ? result.data?.data?.[0] : undefined;
       if (!r) return setLoadFailed(true);
+      if (!isPlayerRecognition(r)) return setAutomatic(true);
       setOriginal(r);
       setAudience("Players");
-      setKind("player");
       setPlayerTemplate(playerTemplateOf(r.template));
       setBadge(badgeLabelOf(r.awardBadge));
       setColor(r.hexColor ?? "");
@@ -205,15 +208,19 @@ export default function AddRecognitionPage({ editId }: { editId?: string }) {
   const index = STEPS.indexOf(step);
   const steps = [
     { title: "Recognize", subtitle: index > 0 && audience ? audience : "Choose who" },
-    { title: "Template", subtitle: index > 1 ? (isDonor ? donorTemplate : playerTemplate) : "Choose template" },
+    { title: "Template", subtitle: index > 1 ? playerTemplate : "Choose template" },
     { title: "Details", subtitle: "Write shout-out" },
   ];
+
+  // A donor or a sponsor is thanked automatically: their template is only shown, and the wizard ends there.
+  const automaticAudience = audience === "Donor" || audience === "Sponsor";
 
   const next = () => {
     if (step === "who") {
       if (!audience) return setAudienceError("Choose who you want to recognize");
       return setStep("template");
     }
+    if (automaticAudience) return router.push(routes.ui.recognitionPosts);
     setStep("details");
   };
 
@@ -283,6 +290,11 @@ export default function AddRecognitionPage({ editId }: { editId?: string }) {
       {editId && !original ? (
         loadFailed ? (
           <p className="py-16 text-center text-sm text-white/60">This recognition couldn&apos;t be loaded. It may have been deleted.</p>
+        ) : automatic ? (
+          <p className="py-16 text-center text-sm text-white/60">
+            Donor and sponsor recognitions are made automatically from a donation or a sponsor package, so they can&apos;t be
+            edited. You can delete one from Recognition Posts.
+          </p>
         ) : (
           <Loader className="m-10" />
         )
@@ -297,10 +309,7 @@ export default function AddRecognitionPage({ editId }: { editId?: string }) {
         />
       ) : step === "template" ? (
         <TemplateStep
-          kind={kind}
-          onKind={setKind}
-          donorTemplate={donorTemplate}
-          onDonorTemplate={setDonorTemplate}
+          audience={audience}
           playerTemplate={playerTemplate}
           onPlayerTemplate={setPlayerTemplate}
         />
@@ -337,13 +346,7 @@ export default function AddRecognitionPage({ editId }: { editId?: string }) {
           <div className="xl:sticky xl:top-6">
             <RecognitionPreview
               recognition={null}
-              card={
-                isDonor ? (
-                  <DonorCard template={donorTemplate} data={SAMPLE_DONOR} />
-                ) : (
-                  <PlayerCard template={playerTemplate} data={previewData} gradient={cardBackground(color)} />
-                )
-              }
+              card={<PlayerCard template={playerTemplate} data={previewData} gradient={cardBackground(color)} />}
               description="This is how it will appear on the fan app."
             />
           </div>
@@ -367,7 +370,7 @@ export default function AddRecognitionPage({ editId }: { editId?: string }) {
         <WizardFooter
           onBack={step === "who" ? () => router.push(routes.ui.recognitionPosts) : () => setStep("who")}
           backLabel={step === "who" ? "Cancel" : "Back"}
-          primaryLabel={step === "template" ? "Use This Template" : "Continue"}
+          primaryLabel={step === "template" ? (automaticAudience ? "Back to Recognitions" : "Use This Template") : "Continue"}
           primaryIcon={<ArrowRight className="size-5" strokeWidth={2} />}
           primaryIconPosition="end"
           onPrimary={next}

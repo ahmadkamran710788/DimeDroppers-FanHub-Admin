@@ -3,27 +3,22 @@
 import { useEffect, useState, type ReactNode } from "react";
 import SectionHeading from "@/components/organization/recognition/add-recognition/section-heading";
 import Selectable from "@/components/organization/recognition/add-recognition/selectable";
-import DonorCard, { DONOR_TEMPLATES, SAMPLE_DONOR, type DonorTemplate } from "@/components/organization/recognition/donor-card";
 import PlayerCard, { PLAYER_TEMPLATES, SAMPLE_PLAYER, type PlayerTemplate } from "@/components/organization/recognition/player-card";
 import { templateKeyOf } from "@/components/organization/recognition/recognition-api";
+import type { Audience } from "@/components/organization/recognition/add-recognition/who-step";
+import ThankYouCard, { AUTOMATIC_TEMPLATES } from "@/components/organization/recognition/thank-you-card";
 import apiCall from "@/utils/api-call";
 import { routes } from "@/utils/routes";
 import type { Paged, RecognitionTemplateKey, RecognitionWallTemplate } from "@/utils/types/recognition";
 
-// Which group the picked template is from.
-export type TemplateKind = "donor" | "player";
-
 interface TemplateStepProps {
-  kind: TemplateKind;
-  onKind: (k: TemplateKind) => void;
-  donorTemplate: DonorTemplate;
-  onDonorTemplate: (t: DonorTemplate) => void;
+  // Who is recognized (step 1): a donor or a sponsor sees only their thank-you template, anyone else the player ones.
+  audience: Audience | "";
   playerTemplate: PlayerTemplate;
   onPlayerTemplate: (t: PlayerTemplate) => void;
 }
 
-// Hidden for now: only players are recognized, with templates 5 ("Game") and 6 ("Profile").
-const SHOW_DONOR_TEMPLATES = false;
+// The player templates offered: 5 ("Game") and 6 ("Profile").
 const SHOWN_PLAYER_TEMPLATES: PlayerTemplate[] = ["Game", "Profile"];
 
 const GRID ="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4";
@@ -53,25 +48,43 @@ function TemplateTile({
   );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+// A template the backend fills in by itself (donor and sponsor thank-yous): shown like the others, with an
+// "Automatic" tag beside its name (off the card, so it never covers the card's top right), but it can't be
+// picked (POST refuses those templates).
+function AutomaticTile({ name, description, children }: { name: string; description: string; children: ReactNode }) {
+  return (
+    <div className="rounded-[16px] border-2 border-transparent p-1 flex flex-col gap-3">
+      {children}
+      <span className="px-2 pb-2 flex flex-col gap-0.5 text-white">
+        <span className="flex items-center gap-2">
+          <span className="text-base font-semibold">{name}</span>
+          <span className="h-6 px-2 rounded-full bg-white/10 text-[11px] font-semibold uppercase tracking-wide text-white/80 flex items-center">
+            Automatic
+          </span>
+        </span>
+        <span className="text-sm text-white/70">{description}</span>
+      </span>
+    </div>
+  );
+}
+
+function Group({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-3">
-      <h4 className="text-base font-semibold text-white">{title}</h4>
+      <div className="flex flex-col gap-1">
+        <h4 className="text-base font-semibold text-white">{title}</h4>
+        {note && <p className="text-sm text-white/60">{note}</p>}
+      </div>
       <div className={GRID}>{children}</div>
     </div>
   );
 }
 
-// Step 2 of Add Recognition: the templates (for now player templates 5 and 6, whoever is recognized), each shown as a sample
-// the way fans see it. One is picked across the groups shown.
-export default function TemplateStep({
-  kind,
-  onKind,
-  donorTemplate,
-  onDonorTemplate,
-  playerTemplate,
-  onPlayerTemplate,
-}: TemplateStepProps) {
+// Step 2 of Add Recognition: the templates for who is recognized, each shown as a sample the way fans see it.
+// A donor or a sponsor gets their thank-you template only (Fan Hub posts those by itself, so it can't be
+// picked); players and coaches pick one of the player templates (5 and 6).
+export default function TemplateStep({ audience, playerTemplate, onPlayerTemplate }: TemplateStepProps) {
+  const automatic = AUTOMATIC_TEMPLATES.filter((t) => t.audience === audience);
   // The templates the backend offers (GET /recognition-wall-templates?category=PLAYER); until it answers,
   // or if it fails, the panel's own two.
   const [offered, setOffered] = useState<RecognitionTemplateKey[] | null>(null);
@@ -98,44 +111,43 @@ export default function TemplateStep({
       <SectionHeading
         step={2}
         title="Choose a Template"
-        description="Pick the look of your recognition. You'll write the details next."
+        description={
+          automatic.length > 0
+            ? "This is the card fans see. It's filled in for you, so there's nothing to write."
+            : "Pick the look of your recognition. You'll write the details next."
+        }
       />
 
-      {SHOW_DONOR_TEMPLATES && (
-        <Group title="Donor Templates">
-          {DONOR_TEMPLATES.map(({ name, description }) => (
+      {automatic.length > 0 ? (
+        <Group
+          title={audience === "Donor" ? "Donor Templates" : "Sponsor Templates"}
+          note={
+            audience === "Donor"
+              ? "Fan Hub posts this to your wall by itself when a signed-in fan's donation to one of your campaigns is paid. You can delete it from Recognition Posts."
+              : "Fan Hub posts this to your wall by itself when a sponsor's package goes active. You can delete it from Recognition Posts."
+          }
+        >
+          {automatic.map(({ name, description, sample }) => (
+            <AutomaticTile key={name} name={name} description={description}>
+              <ThankYouCard recognition={sample} />
+            </AutomaticTile>
+          ))}
+        </Group>
+      ) : (
+        <Group title="Player Templates">
+          {PLAYER_TEMPLATES.filter((t) => isOffered(t.name)).map(({ name, description }) => (
             <TemplateTile
               key={name}
               name={name}
               description={description}
-              selected={kind === "donor" && name === donorTemplate}
-              onSelect={() => {
-                onKind("donor");
-                onDonorTemplate(name);
-              }}
+              selected={name === playerTemplate}
+              onSelect={() => onPlayerTemplate(name)}
             >
-              <DonorCard template={name} data={SAMPLE_DONOR} />
+              <PlayerCard template={name} data={SAMPLE_PLAYER} />
             </TemplateTile>
           ))}
         </Group>
       )}
-
-      <Group title="Player Templates">
-        {PLAYER_TEMPLATES.filter((t) => isOffered(t.name)).map(({ name, description }) => (
-          <TemplateTile
-            key={name}
-            name={name}
-            description={description}
-            selected={kind === "player" && name === playerTemplate}
-            onSelect={() => {
-              onKind("player");
-              onPlayerTemplate(name);
-            }}
-          >
-            <PlayerCard template={name} data={SAMPLE_PLAYER} />
-          </TemplateTile>
-        ))}
-      </Group>
     </section>
   );
 }
