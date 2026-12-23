@@ -42,12 +42,31 @@ interface FanAppCardProps {
   data: FanAppCardData;
   // The card's width in the app: 350 (template previews) or 354 (Details' live preview).
   width?: number;
+  // Template previews (Figma 1314:10369): both cards fill the 280px preview box, so the Profile card is as tall as
+  // the Game card (370 in the app) and its shout-out takes the extra room. Off: the Details preview's 322px card.
+  fill?: boolean;
+  // Grows or shrinks the preview beyond Figma's size (1 = Figma's 265px card), e.g. to keep the template card's
+  // proportions on wider screens.
+  scale?: number;
   className?: string;
 }
 
 // The shout-out box: a fixed height that scrolls in the app; here the text is cut, with the app's fade and
 // scroll bar once it runs over.
-function Bio({ text, height, fade, thumb }: { text: string; height: number; fade: { top: number; height: number; to: string }; thumb: number }) {
+function Bio({
+  text,
+  height,
+  fade,
+  thumb,
+  track,
+}: {
+  text: string;
+  height: number;
+  fade: { top: number; height: number; to: string };
+  thumb: number;
+  // The scroll bar's track height; the box's own height when not given.
+  track?: number;
+}) {
   const ref = useRef<HTMLParagraphElement>(null);
   const [overflows, setOverflows] = useState(false);
   useEffect(() => {
@@ -67,7 +86,7 @@ function Bio({ text, height, fade, thumb }: { text: string; height: number; fade
             className="absolute left-0 w-[322px]"
             style={{ top: fade.top, height: fade.height, backgroundImage: `linear-gradient(to bottom, transparent, ${fade.to})` }}
           />
-          <span aria-hidden className="absolute left-[319px] top-0 w-[3px] h-full rounded-[2px] bg-[#ffffff26]" />
+          <span aria-hidden className="absolute left-[319px] top-0 w-[3px] rounded-[2px] bg-[#ffffff26]" style={{ height: track ?? height }} />
           <span aria-hidden className="absolute left-[319px] top-0 w-[3px] rounded-[2px] bg-[#ffffffb3]" style={{ height: thumb }} />
         </>
       )}
@@ -98,7 +117,7 @@ function Photo({ src, initials, className }: { src?: string; initials: string; c
 function GameCard({ data, width }: { data: FanAppCardData; width: number }) {
   const accent = accentOf(data.hex);
   return (
-    <div className="rounded-[14px] overflow-clip flex flex-col text-white" style={{ width, backgroundImage: backgroundOf(accent, 36.9153) }}>
+    <div className="rounded-[14px] overflow-clip flex flex-col text-white text-left" style={{ width, backgroundImage: backgroundOf(accent, 36.9153) }}>
       <div className="relative h-60 shrink-0 overflow-clip">
         <Photo src={data.photo} initials={photoInitials(data)} className="[object-position:50%_45%]" />
         <span aria-hidden className="absolute inset-0 bg-linear-to-b from-transparent from-55% to-[#000000f2]" />
@@ -129,11 +148,11 @@ function GameCard({ data, width }: { data: FanAppCardData; width: number }) {
 
 // "Profile" (template 6): the framed photo beside the badge, month, name and details, then the shout-out and
 // the giver.
-function ProfileCard({ data, width }: { data: FanAppCardData; width: number }) {
+function ProfileCard({ data, width, fill }: { data: FanAppCardData; width: number; fill: boolean }) {
   const accent = accentOf(data.hex);
   return (
     <div
-      className="h-[322px] rounded-[14px] overflow-clip p-4 flex flex-col gap-3 text-white"
+      className={cn("rounded-[14px] overflow-clip p-4 flex flex-col gap-3 text-white text-left", fill ? "h-[370px]" : "h-[322px]")}
       style={{ width, backgroundImage: backgroundOf(accent, 33.1759) }}
     >
       <div className="flex items-center gap-3">
@@ -153,11 +172,17 @@ function ProfileCard({ data, width }: { data: FanAppCardData; width: number }) {
         </div>
       </div>
       <span aria-hidden className="h-px w-full shrink-0 bg-[#ffffff26]" />
+      {/* Figma's preview: the 152px shout-out with a 61px fade from 89px down, the bar's track 96px. */}
       <Bio
         text={data.bio}
-        height={96}
+        height={fill ? 152 : 96}
         thumb={36}
-        fade={{ top: 68, height: 28, to: `color-mix(in srgb, ${accent} 90%, transparent)` }}
+        track={96}
+        fade={
+          fill
+            ? { top: 89.4, height: 60.76, to: `color-mix(in srgb, ${accent} 90%, transparent)` }
+            : { top: 68, height: 28, to: `color-mix(in srgb, ${accent} 90%, transparent)` }
+        }
       />
       <div className="flex items-center gap-2">
         <GiverAvatar initials={giverInitials(data)} />
@@ -171,10 +196,10 @@ function ProfileCard({ data, width }: { data: FanAppCardData; width: number }) {
 }
 
 // A recognition card as fans see it, scaled to Figma's preview size.
-export default function FanAppCard({ template, data, width = 350, className }: FanAppCardProps) {
+export default function FanAppCard({ template, data, width = 350, fill = false, scale = 1, className }: FanAppCardProps) {
   return (
-    <div className={cn("shrink-0", className)} style={{ zoom: FAN_APP_SCALE }}>
-      {template === "Game" ? <GameCard data={data} width={width} /> : <ProfileCard data={data} width={width} />}
+    <div className={cn("shrink-0", className)} style={{ zoom: FAN_APP_SCALE * scale }}>
+      {template === "Game" ? <GameCard data={data} width={width} /> : <ProfileCard data={data} width={width} fill={fill} />}
     </div>
   );
 }
