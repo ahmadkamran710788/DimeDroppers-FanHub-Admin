@@ -1,27 +1,13 @@
-import type { ReactNode } from "react";
 import StatusPill from "@/components/common/status-pill";
+import { BODY, RULE, SUB } from "@/components/common/table-cells";
 import { CAMPAIGN_STATUS_CHIP, campaignStatusLabel } from "@/components/organization/fundraising/campaign-status";
 import { cn } from "@/utils/cn";
 import { formatMoney, plural } from "@/utils/helper";
 import type { Campaign } from "@/utils/types/campaign";
 
-// The pieces the Fundraising tables share (Figma 1375:13252, 1379:10202): a 1px bottom rule on every row and header
-// cell, the 40px header cells, the status chip, the gradient progress bar and the money / date cells.
-
-export const RULE = "shadow-[inset_0px_-1px_0px_0px_#ffffff33]";
-
-// A header cell: Inter Medium 12/16 white capitals on an 8% fill.
-export function HeadCell({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <div className={cn("h-10 flex items-center bg-[#ffffff14] px-2", RULE, className)}>
-      <span className="text-xs font-medium leading-4 uppercase text-white whitespace-nowrap">{children}</span>
-    </div>
-  );
-}
-
-// Body text: Inter Regular 14/20 white; the second line Regular 12/19 at 70%.
-export const BODY = "text-sm leading-5 text-white";
-export const SUB = "text-xs leading-[19px] text-white/70";
+// The pieces the Fundraising tables share (Figma 1375:13252, 1379:10202): the status chip, the gradient progress bar
+// and the money / date cells. The rule, header cell and text styles are the common table cells (re-exported here).
+export { BODY, HeadCell, RULE, SUB } from "@/components/common/table-cells";
 
 // Figma's 24px status chip (Active green, Ended grey) with its faint bottom edge.
 export function CampaignStatusChip({ campaign }: { campaign: Campaign }) {

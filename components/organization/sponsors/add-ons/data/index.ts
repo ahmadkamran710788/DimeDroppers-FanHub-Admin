@@ -1,7 +1,5 @@
-// SAMPLE DATA — there is no add-ons endpoint yet. Mirrors the Figma design (5.3 Sponsors – Add-Ons);
-// replace with API calls once the backend exposes sponsorship add-ons.
-
-import type { Stat } from "@/components/common/stat-card";
+// Sample data until the backend lets an organisation manage add-ons: today they are a fixed catalog Dime sets,
+// with no prices, statuses or order of their own. Mirrors Figma 16.6 (Sponsors – Add-ons).
 
 export type AddOnStatus = "Active" | "Inactive";
 
@@ -9,6 +7,7 @@ export interface AddOn {
   id: string;
   name: string;
   description: string;
+  // Whole dollars.
   price: number;
   status: AddOnStatus;
   // Position in the list sponsors see.
@@ -19,43 +18,33 @@ export interface AddOn {
 
 export const ADD_ON_STATUSES: readonly AddOnStatus[] = ["Active", "Inactive"];
 
-// Hover repeats the fill so the status dropdown keeps its colour (the menu trigger has a hover bg).
-export const ADD_ON_STATUS_COLOR: Record<AddOnStatus, string> = {
-  Active: "bg-success hover:bg-success",
-  Inactive: "bg-white/30 hover:bg-white/30",
+// Each status pill's fill (Figma "Status": Active is green with navy text; Inactive isn't drawn, so a grey one).
+export const ADD_ON_STATUS_FILL: Record<AddOnStatus, string> = {
+  Active: "bg-success",
+  Inactive: "bg-[#a8a8a8]",
 };
 
-export const SAMPLE_STATS: Stat[] = [
-  { label: "Total Package Options", value: "14", tint: "rgba(99,139,254,0.5)", caption: "All Time" },
-  { label: "Active Options", value: "12", tint: "rgba(101,193,98,0.5)", change: 85.7, caption: "of Total" },
-  { label: "Inactive Options", value: "2", tint: "rgba(184,184,184,0.5)", change: 14.3, caption: "of All Options" },
-  { label: "Average Price", value: "$288.50", tint: "rgba(193,127,82,0.45)", caption: "Across all active options" },
-];
-
-const NAMES = [
-  "Physical Signature",
-  "Live Announcements",
-  "Social Media Blast",
-  "Newsletter Blast",
-  "Website Listing",
-  "Premium Logo Placement",
-  "Photo Opportunity",
-  "Video Board AD",
-  "Ticket Giveaway",
-  "Halftime Recognition",
-  "Jersey Patch",
-  "Scoreboard Sponsor",
-  "Team Banner",
-  "Concession Coupon",
-];
-
-export const SAMPLE_ADD_ONS: AddOn[] = NAMES.map((name, i) => ({
-  id: `sample-add-on-${i + 1}`,
+const addOn = (name: string, description: string, price: number, status: AddOnStatus = "Active") => ({
   name,
-  description: "Custom Signature displayed at game",
-  price: i === 1 ? 199 : 500,
-  // The last two are inactive, matching the "2 Inactive Options" stat.
-  status: i >= NAMES.length - 2 ? "Inactive" : "Active",
-  displayOrder: i + 1,
-  packages: 8,
-}));
+  description,
+  price,
+  status,
+});
+
+// Figma's ten on page 1, then four more so the stats read as drawn: 14 in all, 12 active at $288.50 on average.
+export const SAMPLE_ADD_ONS: AddOn[] = [
+  addOn("Physical Signature", "Your logo on a sign at the venue", 250),
+  addOn("Live Announcements", "Sponsor named by the announcer during the game", 199),
+  addOn("Social Media Blast", "Post about the sponsor on your social accounts", 300),
+  addOn("Newsletter Blast", "Sponsor block in your email newsletter", 150),
+  addOn("Website Listing", "Logo and link on your website", 175),
+  addOn("Premium Logo Placement", "Logo in the main spot of the Fan Hub", 500),
+  addOn("Photo Opportunity", "Sponsor photo with the team", 225),
+  addOn("Video Board Ad", "Sponsor ad on the venue screen", 400),
+  addOn("Ticket Giveaway", "Sponsor gives fans free tickets", 350),
+  addOn("Halftime Recognition", "Sponsor thanked on court at halftime", 450),
+  addOn("Jersey Patch", "Sponsor patch on the team’s warm-up shirts", 225),
+  addOn("Scoreboard Sponsor", "Logo beside the scoreboard", 238),
+  addOn("Team Banner", "Sponsor banner behind the team bench", 300, "Inactive"),
+  addOn("Concession Coupon", "Sponsor coupon handed out at concessions", 100, "Inactive"),
+].map((a, i) => ({ ...a, id: `sample-add-on-${i + 1}`, displayOrder: i + 1, packages: 8 }));

@@ -1,24 +1,27 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import DonutBreakdown, { type DonutSlice } from "@/components/common/donut-breakdown";
-import GenericTable, { type Column } from "@/components/common/generic-table";
+import EmptyState from "@/components/common/empty-state";
+import Loader from "@/components/common/loader";
 import Pagination from "@/components/common/pagination";
-import RankedList from "@/components/common/ranked-list";
 import SearchInput from "@/components/common/search-input";
 import StatCard, { type Stat } from "@/components/common/stat-card";
 import StatusPill from "@/components/common/status-pill";
+import { HeadCell, RULE, SUB, TITLE, BODY } from "@/components/common/table-cells";
 import Tabs from "@/components/common/tabs";
-import { storeNames } from "@/components/sponsor/data";
+import SponsorLogo from "@/components/organization/sponsors/sponsor-logo";
+import SponsorshipSummary, { type BreakdownRow, type TopSponsor } from "@/components/organization/sponsors/sponsorship-summary";
+import { useSponsorBrands, type SponsorBrand } from "@/components/organization/sponsors/use-sponsor-brands";
 import { formatCents, sponsorRequest } from "@/components/sponsor/sponsor-api";
 import { gamesSummary } from "@/components/sponsor/package-splits/data";
-import { distinctFrom } from "@/utils/helper";
+import { cn } from "@/utils/cn";
+import { plural } from "@/utils/helper";
 import { routes } from "@/utils/routes";
 import type { PackageActivation, PackageActivationsPage, PackageActivationStatus } from "@/utils/types/sponsor-packages";
 
-const PAGE_SIZE = 16;
-// The side panels and stat cards read the active activations, up to the API's page cap.
+const PAGE_SIZE = 10;
+// The stat tiles and the two cards under the table read the active sponsorships, up to the API's page cap.
 const ACTIVE_LIMIT = 100;
 const TABS = ["All", "Active", "Expired", "Cancelled"] as const;
 type Tab = (typeof TABS)[number];
@@ -29,61 +32,41 @@ const TAB_STATUS: Record<Tab, PackageActivationStatus | undefined> = {
   Cancelled: "CANCELLED",
 };
 
-const STATUS_COLOR: Record<PackageActivationStatus, string> = {
-  ACTIVE: "bg-success",
-  EXPIRED: "bg-white/30",
-  CANCELLED: "bg-error/70",
-  // The API never lists unpaid activations to the organisation; here only to complete the type.
-  PENDING_PAYMENT: "bg-white/30",
-  PAYMENT_FAILED: "bg-error/70",
+// Figma 1492:13733 at its 1072px table: Sponsor 304 (the rest when wider), Package 328, Event 216, Value 112, Status 112.
+const COLUMNS = "grid grid-cols-[minmax(304px,1fr)_328px_216px_112px_112px]";
+
+// Figma's chips: Active green with navy text, Expired and Cancelled a 12% white with white text at 70%.
+const STATUS_CHIP: Record<PackageActivationStatus, { fill: string; text: string }> = {
+  ACTIVE: { fill: "bg-success", text: "text-midnight-navy" },
+  EXPIRED: { fill: "bg-[#ffffff1f]", text: "text-white/70" },
+  CANCELLED: { fill: "bg-[#ffffff1f]", text: "text-white/70" },
+  // The API never lists unpaid sponsorships to the organisation; here only to complete the type.
+  PENDING_PAYMENT: { fill: "bg-[#ffffff1f]", text: "text-white/70" },
+  PAYMENT_FAILED: { fill: "bg-[#ffffff1f]", text: "text-white/70" },
 };
 
-const SLICE_COLORS = ["#3030FF", "#638BFE", "#FF8D2A", "#65C162", "#FF34BF", "rgba(255,255,255,0.1)"];
+const statusLabel = (status: PackageActivationStatus) => {
+  const words = status.toLowerCase().split("_").join(" ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
 
-const sponsorName = (a: PackageActivation) => a.sponsor.brandName || a.sponsor.name || "Sponsor";
-const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+// The sponsor's brand name as fans see it, else the name on the sponsorship.
+const sponsorName = (a: PackageActivation, brand: SponsorBrand | undefined) =>
+  brand?.name || a.sponsor.brandName || a.sponsor.name || "Sponsor";
 
-const columns: Column<PackageActivation>[] = [
-  {
-    header: "Sponsor",
-    cls: "flex-1 min-w-[180px]",
-    cell: (a) => (
-      <div className="flex flex-col gap-1 min-w-0 text-xs text-white">
-        <span className="font-semibold leading-[18px] truncate">{sponsorName(a)}</span>
-        {a.sponsor.brandName && a.sponsor.name && <span className="leading-[19px] opacity-40 truncate">{a.sponsor.name}</span>}
-      </div>
-    ),
-  },
-  {
-    header: "Package",
-    cls: "w-[200px] shrink-0",
-    cell: (a) => (
-      <div className="flex flex-col gap-1 min-w-0 text-xs">
-        <span className="leading-4 break-words">{a.packageName}</span>
-        <span className="opacity-50">
-          {a.kind === "PHYSICAL_ASSET"
-            ? ["Physical asset", distinctFrom(a.physicalAsset?.assetCategory?.label, a.packageName), a.physicalAsset?.size]
-                .filter(Boolean)
-                .join(" · ")
-            : // The games of the part this sponsor bought.
-              ["Package", gamesSummary(a.games)].filter(Boolean).join(" · ")}
-        </span>
-        {/* The sponsor's stores it is for (as they were when activated). */}
-        {a.locations.length > 0 && <span className="opacity-70 break-words">{`For: ${storeNames(a.locations, 2)}`}</span>}
-      </div>
-    ),
-  },
-  { header: "Event", cls: "w-[150px] shrink-0", cell: (a) => <span className="leading-4 break-words">{a.event?.name ?? "—"}</span> },
-  { header: "Value", cls: "w-[96px] shrink-0", cell: (a) => <span className="leading-4">{formatCents(a.totalCents, a.currency)}</span> },
-  {
-    header: "Status",
-    cls: "w-[96px] shrink-0",
-    cell: (a) => (
-      <StatusPill label={a.status.charAt(0) + a.status.slice(1).toLowerCase()} color={STATUS_COLOR[a.status]} className="px-2" textClassName="text-white" />
-    ),
-  },
-  { header: "Activated", cls: "w-[110px] shrink-0", cell: (a) => <span className="leading-4">{fmtDate(a.activatedAt)}</span> },
-];
+// "Package · 21 games · Dec 22, 2026 – Feb 17, 2027" or "Physical asset · 10 ft × 10 ft".
+const packageLine = (a: PackageActivation) =>
+  (a.kind === "PHYSICAL_ASSET" ? ["Physical asset", a.physicalAsset?.size] : ["Package", gamesSummary(a.games)])
+    .filter(Boolean)
+    .join(" · ");
+
+// "$4,620" for whole dollars, "$4,620.50" otherwise (the stat tile's value).
+const wholeMoney = (cents: number) =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+  }).format(cents / 100);
 
 interface Loaded {
   key: string;
@@ -91,16 +74,19 @@ interface Loaded {
   error?: string;
 }
 
-// The Sponsorships tab: who activated which of the organization's packages and physical assets
-// (GET /org/sponsor-packages/activations), with the active ones in the stat cards and side panels.
+// The Sponsorships tab (Figma 16.1, 1492:13630; empty 16.1b, 1492:13916): who bought which of the organisation's
+// packages and physical assets (GET /org/sponsor-packages/activations), filtered by status, with the active ones
+// counted in the stat tiles, broken down by package and ranked by value under the table.
 export default function SponsorshipsList() {
   const [tab, setTab] = useState<Tab>("All");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [list, setList] = useState<Loaded | null>(null);
   const [active, setActive] = useState<PackageActivationsPage | null>(null);
+  const brands = useSponsorBrands();
+  const cardRef = useRef<HTMLElement>(null);
 
-  // The active ones, for the stat cards and side panels.
+  // The active ones, for the stat tiles and the cards under the table.
   useEffect(() => {
     sponsorRequest<PackageActivationsPage>("GET", routes.api.orgSponsorActivations, {
       params: { status: "ACTIVE", page: 1, limit: ACTIVE_LIMIT },
@@ -126,9 +112,13 @@ export default function SponsorshipsList() {
   const loading = list?.key !== key;
   const current = loading ? undefined : list?.page;
   const q = query.trim().toLowerCase();
-  // The search narrows the page shown.
+  // The API has no search: it narrows the page shown.
   const rows = (current?.items ?? []).filter(
-    (a) => !q || [sponsorName(a), a.sponsor.name ?? "", a.packageName, a.event?.name ?? ""].some((v) => v.toLowerCase().includes(q))
+    (a) =>
+      !q ||
+      [sponsorName(a, brands.get(a.id)), a.sponsor.name ?? "", a.packageName, a.event?.name ?? ""].some((v) =>
+        v.toLowerCase().includes(q)
+      )
   );
   const total = current?.pagination.total ?? 0;
   const pageCount = Math.max(1, current?.pagination.totalPages ?? 1);
@@ -137,91 +127,129 @@ export default function SponsorshipsList() {
 
   const activeItems = useMemo(() => active?.items ?? [], [active]);
   const activeValue = activeItems.reduce((sum, a) => sum + a.totalCents, 0);
-  const sponsors = new Set(activeItems.map((a) => a.sponsorFanHubUserId ?? sponsorName(a))).size;
+  const sponsorCount = new Set(activeItems.map((a) => a.sponsorFanHubUserId ?? sponsorName(a, brands.get(a.id)))).size;
 
   const stats: Stat[] = [
-    { label: "Active Sponsorships", value: String(active?.pagination.total ?? 0), tint: "#3d6f3e", caption: "packages and physical assets" },
-    { label: "Active Value", value: formatCents(activeValue), tint: "#3d5194", caption: "of the active ones" },
-    { label: "Sponsors", value: String(sponsors), tint: "#5e4277", caption: "with an active sponsorship" },
-    { label: "Physical Assets", value: String(activeItems.filter((a) => a.kind === "PHYSICAL_ASSET").length), tint: "#7a4a2e", caption: "active" },
+    { label: "Active Sponsorships", value: String(active?.pagination.total ?? 0), caption: "Packages and physical assets" },
+    { label: "Active Value", value: wholeMoney(activeValue), caption: "Of the active ones" },
+    { label: "Sponsors", value: String(sponsorCount), caption: "With an active sponsorship" },
+    { label: "Physical Assets", value: String(activeItems.filter((a) => a.kind === "PHYSICAL_ASSET").length), caption: "Active" },
   ];
 
-  // Active ones by package (or physical asset) name.
-  const slices: DonutSlice[] = useMemo(() => {
+  // The active ones by package, the physical assets together, most first.
+  const breakdown: BreakdownRow[] = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const a of activeItems) counts.set(a.packageName, (counts.get(a.packageName) ?? 0) + 1);
-    return [...counts.entries()]
-      .sort((x, y) => y[1] - x[1])
-      .map(([label, count], i) => ({
-        label,
-        detail: String(count),
-        percent: Math.round((count / activeItems.length) * 1000) / 10,
-        color: SLICE_COLORS[i % SLICE_COLORS.length],
-      }));
+    for (const a of activeItems) {
+      const label = a.kind === "PHYSICAL_ASSET" ? "Physical Assets" : a.packageName;
+      counts.set(label, (counts.get(label) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((x, y) => y[1] - x[1]).map(([label, count]) => ({ label, count }));
   }, [activeItems]);
 
-  // Sponsors by active value, in dollars.
-  const topSponsors = useMemo(() => {
-    const byName = new Map<string, number>();
-    for (const a of activeItems) byName.set(sponsorName(a), (byName.get(sponsorName(a)) ?? 0) + a.totalCents);
-    return [...byName.entries()]
-      .sort((x, y) => y[1] - x[1])
-      .slice(0, 5)
-      .map(([name, cents]) => ({ name, amount: cents / 100 }));
-  }, [activeItems]);
+  // The three sponsors with the most active value.
+  const topSponsors: TopSponsor[] = useMemo(() => {
+    const bySponsor = new Map<string, TopSponsor>();
+    for (const a of activeItems) {
+      const brand = brands.get(a.id);
+      const name = sponsorName(a, brand);
+      const id = a.sponsorFanHubUserId ?? name;
+      const prev = bySponsor.get(id);
+      bySponsor.set(id, { id, name, logoUrl: brand?.logoUrl ?? null, cents: (prev?.cents ?? 0) + a.totalCents });
+    }
+    return [...bySponsor.values()].sort((x, y) => y.cents - x.cents).slice(0, 3);
+  }, [activeItems, brands]);
 
   return (
     <div className="flex flex-col gap-10">
-      {/* Stat cards */}
+      {/* Stat tiles */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-10">
         {stats.map((stat) => (
-          <StatCard key={stat.label} {...stat} />
+          <StatCard key={stat.label} {...stat} tall plainZero />
         ))}
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_348px] gap-10 items-start">
-        {/* Sponsorships list */}
-        <div className="rounded-[8px] p-6 flex flex-col gap-6 isolate bg-surface-06 min-w-0">
-          <Tabs
-            tabs={TABS}
-            active={tab}
-            onChange={(t) => {
-              setTab(t);
-              setPage(1);
-            }}
+      {/* Sponsorships */}
+      <section ref={cardRef} className="rounded-[8px] p-6 flex flex-col gap-6 isolate bg-surface-06 min-w-0">
+        <Tabs
+          tabs={TABS}
+          active={tab}
+          size="panel"
+          onChange={(t) => {
+            setTab(t);
+            setPage(1);
+          }}
+        />
+
+        <SearchInput value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search sponsorships" />
+
+        {loading ? (
+          <Loader />
+        ) : total === 0 ? (
+          <EmptyState
+            icon="/icons/icon-briefcase-24.svg"
+            iconSize={24}
+            size="sm"
+            title={list?.error ? "Couldn't load your sponsorships" : "No sponsorships yet"}
+            description={list?.error ?? "When a sponsor buys a package or a physical asset, it will show up here."}
           />
-
-          <SearchInput value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search sponsors" />
-
+        ) : (
           <div className="flex flex-col">
-            <GenericTable
-              columns={columns}
-              rows={rows}
-              getKey={(a) => a.id}
-              loading={loading}
-              empty={list?.error ?? (q ? "No sponsors match your search." : "No sponsorships yet.")}
-              headerCellClassName="bg-white/[0.08]"
-              cellClassName="bg-white/[0.04] py-4"
-            />
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-4">
-              <span className="text-xs text-white/80">{`Showing ${from} to ${to} of ${total} sponsorships`}</span>
-              <Pagination page={page} pageCount={pageCount} onChange={setPage} />
-            </div>
-          </div>
-        </div>
+            <div className="overflow-x-auto">
+              <div className={cn(COLUMNS, "min-w-[1072px]")}>
+                <HeadCell className="pl-4">Sponsor</HeadCell>
+                <HeadCell>Package</HeadCell>
+                <HeadCell>Event</HeadCell>
+                <HeadCell className="justify-end pr-8">Value</HeadCell>
+                <HeadCell className="pr-4">Status</HeadCell>
 
-        {/* Side panels */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-10 items-start">
-          <DonutBreakdown
-            title="Sponsorship Breakdown"
-            centerValue={String(activeItems.length)}
-            centerLabel="Active"
-            slices={slices}
-            emptyText="No active sponsorships yet."
-          />
-          <RankedList title="Top Sponsors by Value" items={topSponsors} onViewAll={() => setTab("Active")} />
-        </div>
-      </div>
+                {rows.length === 0 ? (
+                  <p className="col-span-full py-12 text-center text-sm text-white/40">No sponsorships match your search.</p>
+                ) : (
+                  rows.map((a) => {
+                    const brand = brands.get(a.id);
+                    const name = sponsorName(a, brand);
+                    const chip = STATUS_CHIP[a.status];
+                    return (
+                      <div key={a.id} className={cn("col-span-full grid grid-cols-subgrid items-center py-4 bg-[#ffffff0a]", RULE)}>
+                        <div className="min-w-0 pl-4 pr-2 flex items-center gap-2">
+                          <SponsorLogo name={name} src={brand?.logoUrl} />
+                          <p className={cn(TITLE, "flex-1 min-w-0 break-words")}>{name}</p>
+                        </div>
+                        <div className="min-w-0 px-2 flex flex-col gap-1 break-words">
+                          <p className={TITLE}>{a.packageName}</p>
+                          <p className={SUB}>{packageLine(a)}</p>
+                        </div>
+                        <p className={cn(BODY, "min-w-0 px-2 break-words")}>{a.event?.name ?? "Season"}</p>
+                        <p className={cn(BODY, "min-w-0 pl-2 pr-8 text-right")}>{formatCents(a.totalCents, a.currency)}</p>
+                        <div className="pl-2 pr-4 flex">
+                          <StatusPill label={statusLabel(a.status)} color={chip.fill} textClassName={chip.text} />
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+            <Pagination
+              page={page}
+              pageCount={pageCount}
+              onChange={setPage}
+              summary={`Showing ${from} to ${to} of ${plural(total, "sponsorship")}`}
+            />
+          </div>
+        )}
+      </section>
+
+      <SponsorshipSummary
+        activeCount={activeItems.length}
+        breakdown={breakdown}
+        topSponsors={topSponsors}
+        onViewAll={() => {
+          setTab("Active");
+          setPage(1);
+          cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }}
+      />
     </div>
   );
 }
