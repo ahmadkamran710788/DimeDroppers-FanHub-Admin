@@ -1,37 +1,43 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, ChevronDown, Filter, GripVertical, Info } from "lucide-react";
+import Image from "next/image";
 import toast from "react-hot-toast";
+import BackLink from "@/components/common/back-link";
 import Button from "@/components/common/button";
-import GenericTable, { type Column } from "@/components/common/generic-table";
+import PageHeading from "@/components/common/page-heading";
 import Pagination from "@/components/common/pagination";
 import RowActionsMenu from "@/components/common/row-actions-menu";
 import SearchInput from "@/components/common/search-input";
-import StatCard from "@/components/common/stat-card";
+import StatCard, { type Stat } from "@/components/common/stat-card";
+import { BODY, HeadCell, RULE, SUB, TITLE } from "@/components/common/table-cells";
 import Tabs from "@/components/common/tabs";
 import {
   ADD_ON_STATUSES,
-  ADD_ON_STATUS_COLOR,
+  ADD_ON_STATUS_FILL,
   SAMPLE_ADD_ONS,
-  SAMPLE_STATS,
   type AddOn,
   type AddOnStatus,
 } from "@/components/organization/sponsors/add-ons/data";
 import { cn } from "@/utils/cn";
-import { formatMoney } from "@/utils/helper";
+import { formatMoney, plural } from "@/utils/helper";
 import { routes } from "@/utils/routes";
 
 const PAGE_SIZE = 10;
 const TABS = ["All Options", "Active", "Inactive"] as const;
 type Tab = (typeof TABS)[number];
 
-// Creating, editing and reordering add-ons need the add-ons API, which doesn't exist yet.
+// Figma's columns (1492:16241): 448 / 112 / 144 / 136 / 136 / 96 = the card's 1072. The first takes any extra width.
+const COLUMNS = "grid grid-cols-[minmax(448px,1fr)_112px_144px_136px_136px_96px]";
+
+// Adding, editing, deleting and reordering add-ons need an add-ons API, which doesn't exist yet.
 const comingSoon = () => toast("Coming soon.");
 
+const MENU_ICON = (src: string) => <Image src={src} alt="" width={18} height={18} className="size-[18px]" />;
+
+// Add-ons (Figma 16.6–16.6c): the items sponsors can add to a package, with their price, status and order. Sample
+// data until the backend has add-ons the organisation can manage; a status change is kept on the page only.
 export default function AddOnsPage() {
-  // Kept in state so the status dropdown updates the row until there's an API to save to.
   const [addOns, setAddOns] = useState<AddOn[]>(SAMPLE_ADD_ONS);
   const [tab, setTab] = useState<Tab>("All Options");
   const [query, setQuery] = useState("");
@@ -55,104 +61,44 @@ export default function AddOnsPage() {
   const from = filtered.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
   const to = Math.min(currentPage * PAGE_SIZE, filtered.length);
 
-  const columns: Column<AddOn>[] = [
+  const active = addOns.filter((a) => a.status === "Active");
+  const share = (n: number) => (addOns.length ? `${((n / addOns.length) * 100).toFixed(1)}%` : "0%");
+  const average = active.length ? active.reduce((sum, a) => sum + a.price, 0) / active.length : 0;
+  const stats: Stat[] = [
+    { label: "Total Package Options", value: String(addOns.length), caption: "All time" },
+    { label: "Active Options", value: String(active.length), caption: `${share(active.length)} of total` },
     {
-      header: "Add-On Items",
-      cls: "flex-1 min-w-[240px]",
-      cell: (a) => (
-        <div className="flex items-start gap-2 min-w-0">
-          <GripVertical className="size-6 shrink-0 text-white/60" strokeWidth={1.5} aria-hidden />
-          <div className="flex flex-col gap-1 min-w-0 text-xs text-white">
-            <span className="font-semibold leading-[18px]">{a.name}</span>
-            <span className="leading-[19px] opacity-40">{a.description}</span>
-          </div>
-        </div>
-      ),
+      label: "Inactive Options",
+      value: String(addOns.length - active.length),
+      caption: `${share(addOns.length - active.length)} of all options`,
     },
-    { header: "Price", cls: "w-[62px] shrink-0", cell: (a) => <span className="leading-4">{formatMoney(a.price)}</span> },
-    {
-      header: "Status",
-      cls: "w-[94px] shrink-0",
-      cell: (a) => (
-        <RowActionsMenu
-          ariaLabel={`Change status of ${a.name}`}
-          className={cn(
-            "size-auto h-6 px-2 gap-2 rounded-full outline-0 isolate text-xs font-medium text-midnight-navy hover:opacity-80",
-            ADD_ON_STATUS_COLOR[a.status]
-          )}
-          trigger={
-            <>
-              {a.status}
-              <ChevronDown className="size-4" strokeWidth={2.5} />
-            </>
-          }
-          items={ADD_ON_STATUSES.map((status) => ({ label: status, onSelect: () => setStatus(a.id, status) }))}
-        />
-      ),
-    },
-    {
-      header: "Display Order",
-      cls: "w-[70px] shrink-0",
-      cell: (a) => (
-        <span className="h-12 w-10 flex items-center justify-center rounded-[8px] border border-white/25 bg-[rgba(235,235,235,0.25)] isolate text-base font-medium text-white">
-          {a.displayOrder}
-        </span>
-      ),
-    },
-    {
-      header: "Used In",
-      cls: "w-[93px] shrink-0",
-      cell: (a) => <span className="leading-5">{`${a.packages} Packages`}</span>,
-    },
-    {
-      header: "Actions",
-      cls: "w-[73px] shrink-0 justify-center",
-      cell: (a) => (
-        <RowActionsMenu
-          ariaLabel={`Actions for ${a.name}`}
-          className="h-12 w-[50px] px-3 rounded-[8px] outline-0 bg-[rgba(235,235,235,0.25)] hover:bg-white/35 isolate"
-          items={[
-            { label: "Edit Add-On", onSelect: comingSoon },
-            { label: "Delete Add-On", onSelect: comingSoon, variant: "destructive" },
-          ]}
-        />
-      ),
-    },
+    { label: "Average Price", value: formatMoney(Number(average.toFixed(2))), caption: "Across all active options" },
   ];
 
   return (
     <div className="flex flex-col gap-10">
-      <Link
-        href={routes.ui.sponsors}
-        className="self-start flex items-center gap-3 text-base leading-6 font-medium text-white hover:opacity-80 transition-opacity"
-      >
-        <ArrowLeft className="size-6" strokeWidth={1.5} />
-        Back to Sponsors
-      </Link>
+      <BackLink href={routes.ui.sponsors} label="Back to Sponsors" />
 
-      {/* Title + add */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-        <div className="flex flex-col text-white">
-          <h2 className="font-display font-extrabold text-[32px] sm:text-[40px] lg:text-[56px] lg:leading-[68px] uppercase leading-none">
-            Add-Ons
-          </h2>
-          <p className="text-base leading-[26px]">Add individual sponsorship items to be included in your packages</p>
-        </div>
-        <Button variant="cta" label="Add Add-On" className="shrink-0 whitespace-nowrap w-[177px]" onClick={comingSoon} />
-      </div>
+      <PageHeading
+        title="Add-ons"
+        description="Add individual sponsorship items to be included in your packages."
+        // Figma keeps the heading block 94px tall, the text and the button centred in it.
+        className="lg:min-h-[94px]"
+        descriptionClassName="max-w-none"
+        actions={<Button variant="cta" label="Add Add-On" className="shrink-0" onClick={comingSoon} />}
+      />
 
-      {/* Stat cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-10">
-        {SAMPLE_STATS.map((stat) => (
-          <StatCard key={stat.label} {...stat} />
+        {stats.map((stat) => (
+          <StatCard key={stat.label} {...stat} tall plainZero />
         ))}
       </div>
 
-      {/* Add-ons list */}
-      <div className="rounded-[8px] p-6 flex flex-col gap-6 isolate bg-surface-06">
+      <section className="rounded-[8px] p-6 flex flex-col gap-6 isolate bg-surface-06 min-w-0">
         <Tabs
           tabs={TABS}
           active={tab}
+          size="panel"
           onChange={(t) => {
             setTab(t);
             setPage(1);
@@ -169,45 +115,122 @@ export default function AddOnsPage() {
             aria-label="Search add-ons"
           />
           <Button
-            variant="ghost"
+            variant="glass"
             label="Filters"
-            icon={<Filter className="w-5 h-5" />}
-            className="shrink-0 min-w-0 w-[112px] px-3"
+            icon={<Image src="/icons/icon-filter.svg" alt="" width={24} height={24} className="size-6" />}
+            className="shrink-0"
             onClick={comingSoon}
           />
         </div>
 
         <div className="flex flex-col">
-          <GenericTable
-            columns={columns}
-            rows={rows}
-            getKey={(a) => a.id}
-            empty={query ? "No add-ons match your search." : "No add-ons yet."}
-            headerCellClassName="bg-white/[0.08]"
-            cellClassName="bg-white/[0.04] py-4"
-          />
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-4">
-            <span className="text-xs text-white/80">
-              Showing {from} to {to} of {filtered.length} add-ons
-            </span>
-            <Pagination page={currentPage} pageCount={pageCount} onChange={setPage} />
-          </div>
-        </div>
-      </div>
+          <div className="overflow-x-auto">
+            <div className={cn(COLUMNS, "min-w-[1072px]")}>
+              <HeadCell className="pl-4">Add-On Items</HeadCell>
+              <HeadCell className="justify-end pr-8">Price</HeadCell>
+              <HeadCell>Status</HeadCell>
+              <HeadCell>Display Order</HeadCell>
+              <HeadCell>Used In</HeadCell>
+              <HeadCell className="justify-end pr-4">Actions</HeadCell>
 
-      {/* About */}
-      <div className="rounded-[8px] p-6 flex flex-col gap-6 isolate bg-surface-06">
-        <div className="flex items-start gap-2 text-white">
-          <Info className="size-10 shrink-0" strokeWidth={1.5} />
-          <div className="flex flex-col gap-2">
-            <h3 className="text-2xl leading-8 font-bold">{"About Add-On's Options"}</h3>
-            <p className="text-base leading-6">Add-On options that sponsors can include with their sponsorship packages.</p>
-            <p className="text-base leading-6 mt-6">Set competitive pricing and clear descriptions to maximize value.</p>
+              {rows.length === 0 ? (
+                <p className="col-span-full py-12 text-center text-sm text-white/40">
+                  {query ? "No add-ons match your search." : "No add-ons yet."}
+                </p>
+              ) : (
+                rows.map((a) => (
+                  <div key={a.id} className={cn("col-span-full grid grid-cols-subgrid items-center py-4 bg-[#ffffff0a]", RULE)}>
+                    <div className="min-w-0 pl-4 pr-2 flex items-center gap-3">
+                      <Button
+                        variant="text"
+                        size="icon"
+                        aria-label={`Move ${a.name}`}
+                        onClick={comingSoon}
+                        className="size-6 shrink-0 rounded-none cursor-grab"
+                        icon={<Image src="/icons/icon-drag-24.svg" alt="" width={24} height={24} />}
+                      />
+                      <div className="flex-1 min-w-0 flex flex-col gap-1 break-words">
+                        <p className={TITLE}>{a.name}</p>
+                        <p className={SUB}>{a.description}</p>
+                      </div>
+                    </div>
+
+                    <p className={cn(BODY, "pl-2 pr-8 text-right")}>{formatMoney(a.price)}</p>
+
+                    <div className="px-2 flex">
+                      <RowActionsMenu
+                        ariaLabel={`Status of ${a.name}: ${a.status}`}
+                        align="start"
+                        // Figma 16.6c: open, the pill gains a 1px white border and grows to 77×28 (the label 1px further in),
+                        // and the menu sits 8.5px under it.
+                        offset={8.5}
+                        className={cn(
+                          "size-auto h-[26px] px-2 py-1 gap-1 rounded-[70px] border-0 shadow-none hover:opacity-90",
+                          "aria-expanded:h-7 aria-expanded:border aria-expanded:border-white",
+                          ADD_ON_STATUS_FILL[a.status],
+                          // The trigger's own hover fill, replaced by the pill's colour.
+                          a.status === "Active" ? "hover:bg-success" : "hover:bg-[#a8a8a8]"
+                        )}
+                        trigger={
+                          <>
+                            <span className="text-xs font-medium leading-4 text-midnight-navy whitespace-nowrap">{a.status}</span>
+                            <Image src="/icons/icon-chevron-down-navy-18.svg" alt="" width={18} height={18} className="size-[18px]" />
+                          </>
+                        }
+                        items={ADD_ON_STATUSES.map((status) => ({
+                          label: status,
+                          selected: status === a.status,
+                          onSelect: () => setStatus(a.id, status),
+                        }))}
+                      />
+                    </div>
+
+                    <div className="px-2 flex">
+                      <span className="size-10 rounded-[8px] bg-[#ffffff1f] flex items-center justify-center text-base font-medium leading-6 text-white">
+                        {a.displayOrder}
+                      </span>
+                    </div>
+
+                    <p className={cn(BODY, "px-2")}>{plural(a.packages, "package")}</p>
+
+                    <div className="pl-2 pr-4 flex justify-end">
+                      <RowActionsMenu
+                        ariaLabel={`Actions for ${a.name}`}
+                        // Figma 16.6b: the open menu's button turns to a 12% fill with a white border.
+                        className="aria-expanded:border-white aria-expanded:bg-[#ffffff1f]"
+                        items={[
+                          { label: "Edit Add-On", icon: MENU_ICON("/icons/menu/edit.svg"), onSelect: comingSoon },
+                          {
+                            label: "Delete Add-On",
+                            icon: MENU_ICON("/icons/menu/trash.svg"),
+                            variant: "destructive",
+                            onSelect: comingSoon,
+                          },
+                        ]}
+                      />
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
+          <Pagination
+            page={currentPage}
+            pageCount={pageCount}
+            onChange={setPage}
+            summary={`Showing ${from} to ${to} of ${plural(filtered.length, "add-on")}`}
+          />
         </div>
-        <hr className="border-white/10" />
-        <Button label="Learn More" className="w-full sm:w-[257px]" onClick={comingSoon} />
-      </div>
+      </section>
+
+      <section className="rounded-[8px] p-6 flex flex-col sm:flex-row sm:items-center gap-4 isolate bg-surface-06 text-white">
+        <div className="flex-1 min-w-0 flex flex-col gap-2">
+          <h3 className="font-display font-extrabold text-[28px] leading-9 uppercase">About add-on options</h3>
+          <p className="text-sm leading-5">Add-on options that sponsors can include with their sponsorship packages.</p>
+          <p className="text-sm leading-5 text-white/70">Set competitive pricing and clear descriptions to maximize value.</p>
+        </div>
+        <Button variant="glass" label="Learn More" className="shrink-0 self-start sm:self-auto px-6" onClick={comingSoon} />
+      </section>
     </div>
   );
 }

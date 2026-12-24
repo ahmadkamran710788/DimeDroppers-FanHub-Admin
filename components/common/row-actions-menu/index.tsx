@@ -13,6 +13,8 @@ export interface RowAction {
   icon?: ReactNode;
   // Shown faded and can't be picked, e.g. an action the backend can't do yet.
   disabled?: boolean;
+  // The current choice in a single-pick menu (Add-ons' status, Figma 16.6c): highlighted, with a check at the end.
+  selected?: boolean;
 }
 
 interface RowActionsMenuProps {
@@ -23,9 +25,21 @@ interface RowActionsMenuProps {
   trigger?: ReactNode;
   // Extra classes for the open menu, e.g. a wider minimum where Figma draws it wider than 200px.
   menuClassName?: string;
+  // "end" (default): right edges line up. "start": left edges line up (a dropdown such as Add-ons' status pill).
+  align?: "start" | "end";
+  // Gap under the trigger in px (8 by default).
+  offset?: number;
 }
 
-export default function RowActionsMenu({ items, ariaLabel, className, trigger, menuClassName }: RowActionsMenuProps) {
+export default function RowActionsMenu({
+  items,
+  ariaLabel,
+  className,
+  trigger,
+  menuClassName,
+  align = "end",
+  offset = 8,
+}: RowActionsMenuProps) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -56,7 +70,8 @@ export default function RowActionsMenu({ items, ariaLabel, className, trigger, m
         <FloatingPanel
           anchorRef={triggerRef}
           onClose={close}
-          offset={8}
+          align={align}
+          offset={offset}
           className={cn("min-w-[200px] max-w-[min(420px,calc(100vw-16px))]", menuClassName)}
         >
           <div role="menu" aria-label={ariaLabel} className="flex flex-col gap-1 max-h-[320px] overflow-y-auto">
@@ -66,7 +81,8 @@ export default function RowActionsMenu({ items, ariaLabel, className, trigger, m
                 {i === firstDestructive && i > 0 && <div role="separator" className="h-px shrink-0 bg-[#ffffff14]" />}
                 <button
                   type="button"
-                  role="menuitem"
+                  role={item.selected === undefined ? "menuitem" : "menuitemradio"}
+                  aria-checked={item.selected}
                   title={item.label}
                   disabled={item.disabled}
                   onClick={() => {
@@ -76,14 +92,18 @@ export default function RowActionsMenu({ items, ariaLabel, className, trigger, m
                   className={cn(
                     MENU_ITEM,
                     "flex items-center gap-3 enabled:hover:bg-white/[0.06] disabled:opacity-40 disabled:cursor-not-allowed",
-                    item.variant === "destructive" && "text-[#f05c5c]"
+                    item.variant === "destructive" && "text-[#f05c5c]",
+                    item.selected && "bg-[#ffffff0f]"
                   )}
                 >
                   {item.icon && (
                     // 18px icons (Figma redrew every menu's icons at 18px); a smaller icon is centred in the slot.
                     <span className="size-[18px] shrink-0 flex items-center justify-center">{item.icon}</span>
                   )}
-                  <span className="min-w-0 truncate">{item.label}</span>
+                  <span className="flex-1 min-w-0 truncate">{item.label}</span>
+                  {item.selected && (
+                    <Image src="/icons/icon-check-white-18-bold.svg" alt="" width={18} height={18} className="size-[18px] shrink-0" />
+                  )}
                 </button>
               </Fragment>
             ))}

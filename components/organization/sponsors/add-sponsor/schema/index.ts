@@ -35,5 +35,5 @@ export const addSponsorSchema = yup.object({
   phone: yup
     .string()
     .test("is-complete", "Enter a 10-digit phone number", (v) => !v || v.replace(/\D/g, "").length === 10),
-  website: yup.string().trim().url("Enter a full URL, e.g. https://www.nike.com"),
+  website: yup.string().trim().url("Enter a full URL, e.g. https://www.bayousubs.com"),
 });
