@@ -89,7 +89,7 @@ export default function StaffTab({ teamId, staff, loading, reload }: StaffTabPro
     return [
       // Figma 3.5: Staff member, Role (152), Access (88), Status (96), Actions (64). Access levels aren't in the
       // roster API yet.
-      { header: "Staff member", cls: PERSON_COL, cell: (s) => <PersonCell name={s.name} subtitle={s.email} size="lg" /> },
+      { header: "Staff member", cls: PERSON_COL, cell: (s) => <PersonCell name={s.name} subtitle={s.email} size="lg" avatarUrl={s.avatarUrl} /> },
       { header: "Phone", cls: "w-[176px] shrink-0", cell: (s) => <Text>{s.phone || "—"}</Text> },
       { header: "Role", cls: "w-[184px] shrink-0", cell: (s) => <Text>{s.role}</Text> },
       { header: "Access", cls: "w-[128px] shrink-0", cell: () => <Text>—</Text> },

@@ -5,6 +5,11 @@ import { INVITATION_LABEL, type InvitationStatus } from "@/components/organizati
 import apiCall from "@/utils/api-call";
 import { routes } from "@/utils/routes";
 
+// The Fan Hub account linked to a roster entry.
+interface FanAccount {
+  avatarUrl: string | null;
+}
+
 // One parent of a player in GET /fanhub/org/roster/players.
 interface ParentEntry {
   id: string;
@@ -12,6 +17,8 @@ interface ParentEntry {
   lastName: string | null;
   email: string | null;
   phone: string | null;
+  // Their Fan Hub account once they've joined; avatarUrl is its profile picture.
+  fan?: FanAccount | null;
   invitationStatus: InvitationStatus;
 }
 
@@ -26,6 +33,7 @@ interface PlayerEntry {
   email: string | null;
   phone: string | null;
   onRoster: boolean;
+  fan?: FanAccount | null;
   invitationStatus: InvitationStatus;
   parents: ParentEntry[];
 }
@@ -38,6 +46,8 @@ export interface RosterPlayer {
   email: string;
   phone: string;
   photoUrl: string | null;
+  // The row's picture: the player photo, else their Fan Hub profile picture.
+  avatarUrl: string | null;
   number: string;
   position: string;
   parentCount: number;
@@ -56,6 +66,8 @@ export interface RosterParent {
   phone: string;
   // The player this parent belongs to, e.g. "#14 Ravi Trainer".
   player: string;
+  // Their Fan Hub profile picture.
+  avatarUrl: string | null;
   status: string;
   invitationStatus: InvitationStatus;
 }
@@ -87,6 +99,7 @@ export function useTeamPlayers(schoolTeamId: string) {
           email: p.email ?? "",
           phone: p.phone ?? "",
           photoUrl: p.photoUrl,
+          avatarUrl: p.photoUrl || p.fan?.avatarUrl || null,
           number: p.number ?? "",
           position: p.position ?? "",
           parentCount: p.parents.length,
@@ -105,6 +118,7 @@ export function useTeamPlayers(schoolTeamId: string) {
             email: parent.email ?? "",
             phone: parent.phone ?? "",
             player: [p.number && `#${p.number}`, fullName(p.firstName, p.lastName)].filter(Boolean).join(" "),
+            avatarUrl: parent.fan?.avatarUrl || null,
             status: INVITATION_LABEL[parent.invitationStatus] ?? parent.invitationStatus,
             invitationStatus: parent.invitationStatus,
           })),

@@ -78,7 +78,7 @@ export default function ParentsTab({ teamId, rows, players, loading, reload }: P
     ];
     return [
       // Not in the design: laid out like the Staff tab (Figma 3.5), Player and Phone in its Role / Access places.
-      { header: "Parent", cls: PERSON_COL, cell: (p) => <PersonCell name={p.name} subtitle={p.email} size="lg" /> },
+      { header: "Parent", cls: PERSON_COL, cell: (p) => <PersonCell name={p.name} subtitle={p.email} size="lg" avatarUrl={p.avatarUrl} /> },
       { header: "Player", cls: "w-[216px] shrink-0", cell: (p) => <Text>{p.player}</Text> },
       { header: "Phone", cls: "w-[192px] shrink-0", cell: (p) => <Text>{p.phone || "—"}</Text> },
       { header: "Status", cls: "w-[168px] shrink-0", cell: (p) => <TeamStatusPill label={p.status} /> },

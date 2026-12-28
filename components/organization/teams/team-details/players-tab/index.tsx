@@ -79,7 +79,7 @@ export default function PlayersTab({ teamId, players, loading, reload }: Players
     // Figma 3.4: Player, # (56), Position (152), Parents (88), Status (96), Actions (64).
     return [
       // Figma's line under the name is the player's grade, which the roster API doesn't return yet.
-      { header: "Player", cls: PERSON_COL, cell: (p) => <PersonCell name={p.name} subtitle={null} size="lg" /> },
+      { header: "Player", cls: PERSON_COL, cell: (p) => <PersonCell name={p.name} subtitle={null} size="lg" avatarUrl={p.avatarUrl} /> },
       { header: "#", cls: "w-[87px] shrink-0", cell: (p) => <Text>{p.number || "—"}</Text> },
       { header: "Position", cls: "w-[237px] shrink-0", cell: (p) => <Text>{p.position || "—"}</Text> },
       { header: "Parents", cls: "w-[137px] shrink-0 justify-end pr-8", cell: (p) => <Text>{p.parentCount}</Text> },

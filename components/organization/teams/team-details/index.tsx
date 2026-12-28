@@ -22,17 +22,13 @@ import StaffTab from "@/components/organization/teams/team-details/staff-tab";
 import TeamStatusPill from "@/components/organization/teams/team-details/team-status-pill";
 import { useTeamFollowers, type TeamFollower } from "@/components/organization/teams/team-details/use-team-followers";
 import { useTeamGames } from "@/components/organization/teams/team-details/use-team-games";
+import { keepTabInUrl, SCHOOL_TEAM_TABS, type SchoolTeamTab } from "@/components/organization/teams/team-tabs";
 import { useTeamPlayers, type RosterParent, type RosterPlayer } from "@/components/organization/teams/team-details/use-team-players";
 import { useTeamStaff } from "@/components/organization/teams/team-details/use-team-staff";
 import { useOrgTeams } from "@/components/organization/teams/use-org-teams";
 import apiCall from "@/utils/api-call";
 import { FALLBACK_CREST } from "@/utils/constants/fallback-crest";
 import { routes } from "@/utils/routes";
-
-// Figma 3.4a's tab order: the team's schedule first.
-const TABS = ["Schedule", "Players", "Staff", "Parents", "Followers"] as const;
-
-type Tab = (typeof TABS)[number];
 
 // "Jaylen B.": a player's first name and last initial.
 const shortName = (p: RosterPlayer) => [p.firstName, p.lastName ? `${p.lastName[0]}.` : ""].filter(Boolean).join(" ");
@@ -57,7 +53,7 @@ const followerColumns = (
   players: RosterPlayer[],
   onRemove: (f: TeamFollower) => void
 ): Column<TeamFollower>[] => [
-  { header: "Follower", cls: PERSON_COL, cell: (f) => <PersonCell name={f.name} subtitle={f.email} size="lg" /> },
+  { header: "Follower", cls: PERSON_COL, cell: (f) => <PersonCell name={f.name} subtitle={f.email} size="lg" avatarUrl={f.avatarUrl} /> },
   { header: "Relation", cls: "w-[237px] shrink-0", cell: (f) => <Text>{relationOf(f, parents, players)}</Text> },
   { header: "Alerts", cls: "w-[137px] shrink-0", cell: () => <Text>—</Text> },
   { header: "Status", cls: "w-[150px] shrink-0", cell: () => <TeamStatusPill label="Active" /> },
@@ -83,8 +79,18 @@ const followerSearch = (f: TeamFollower) => [f.name, f.email, f.type];
 
 // Team detail (Figma 3.4–3.6): back link, the team's logo, name and summary with Edit Team, then the tabs card across
 // the full width.
-export default function TeamDetailsPage({ teamId }: { teamId: string }) {
-  const [tab, setTab] = useState<Tab>("Schedule");
+interface TeamDetailsPageProps {
+  teamId: string;
+  // From ?tab=, so a reload stays on the same tab.
+  initialTab?: SchoolTeamTab;
+}
+
+export default function TeamDetailsPage({ teamId, initialTab = "Schedule" }: TeamDetailsPageProps) {
+  const [tab, setTab] = useState<SchoolTeamTab>(initialTab);
+  const openTab = (next: SchoolTeamTab) => {
+    setTab(next);
+    keepTabInUrl(next);
+  };
   const router = useRouter();
   const { savedSchool } = useSetup();
   const { departments, teams, loading: teamsLoading } = useOrgTeams();
@@ -181,9 +187,9 @@ export default function TeamDetailsPage({ teamId }: { teamId: string }) {
       {/* Tabs card */}
       <div className="min-w-0 rounded-[8px] p-6 flex flex-col gap-6 isolate bg-[#ffffff0f]">
         <Tabs
-          tabs={TABS}
+          tabs={SCHOOL_TEAM_TABS}
           active={tab}
-          onChange={setTab}
+          onChange={openTab}
           size="card"
           className="overflow-x-auto overflow-y-hidden no-scrollbar"
           counts={{

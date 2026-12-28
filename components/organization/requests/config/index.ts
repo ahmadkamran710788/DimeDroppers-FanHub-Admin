@@ -14,6 +14,8 @@ export interface GameRequestConfig {
   done: string;
   // Who the approved fan is in the menu, e.g. "Message videographer" (Figma 5.2); a pending fan is "fan".
   approvedNoun: string;
+  // The Rating column's right padding: Figma 4.1 draws it 16px, 5.1 24px.
+  ratingInset: string;
   // The schedule row's columns that hold this role's approved fan, to count the games a fan has done.
   officialColumns: readonly string[];
   endpoints: {
@@ -30,6 +32,7 @@ export const SCOREKEEPER_REQUESTS: GameRequestConfig = {
   duty: "keep score",
   done: "scored",
   approvedNoun: "fan",
+  ratingInset: "pr-4",
   officialColumns: ["officialScorekeeperFanId", "officialAwayScorekeeperFanId"],
   endpoints: {
     list: routes.api.listScorekeeperRequests,
@@ -45,6 +48,7 @@ export const VIDEOGRAPHER_REQUESTS: GameRequestConfig = {
   duty: "film",
   done: "filmed",
   approvedNoun: "videographer",
+  ratingInset: "pr-6",
   officialColumns: ["officialVideographerFanId"],
   endpoints: {
     list: routes.api.listVideographerRequests,

@@ -80,7 +80,7 @@ function gameDay(game: GameRequest["game"]) {
 // "Girls Basketball": the game's gender and sport.
 export const teamLabel = (game: GameRequest["game"]) => [knownGender(game.gender), game.sport].filter(Boolean).join(" ");
 
-// Figma's 40px glass icon button (Message, open) with its 18px icon.
+// Figma's 40px glass icon button (Message) with its 18px icon.
 function IconButton({ icon, label, onClick }: { icon: string; label: string; onClick: () => void }) {
   return (
     <Button
@@ -104,7 +104,6 @@ export interface RequestActions {
   onRevoke: (r: GameRequest) => void;
   onMessage: (r: GameRequest) => void;
   onViewProfile: (r: GameRequest) => void;
-  onOpen: (r: GameRequest) => void;
 }
 
 interface RowProps extends RequestActions {
@@ -120,7 +119,6 @@ function RequestRow({ request: r, config, context, ...actions }: RowProps) {
   const day = gameDay(r.game);
   const games = context?.games;
   const team = teamLabel(r.game);
-  const open = config.role === "Videographer" && r.status === "ACCEPTED" ? "View uploads in Media" : "Open game";
 
   return (
     <div className={cn(COLUMNS, "h-[100px] py-3 bg-[#ffffff0a]", RULE)}>
@@ -152,8 +150,9 @@ function RequestRow({ request: r, config, context, ...actions }: RowProps) {
           <p className={cn(SMALL, "truncate")}>{[venueTime(r.game), team].filter(Boolean).join(" · ")}</p>
         </div>
       </div>
-      {/* RATING: the API has no rating yet, so the figure reads "—" over the games this fan has done. */}
-      <div className="min-w-0 pl-4 pr-2 flex flex-col justify-center">
+      {/* RATING: the API has no rating yet, so the figure reads "—" over the games this fan has done. Right-aligned,
+          as in Figma. */}
+      <div className={cn("min-w-0 pl-4 flex flex-col items-end justify-center text-right", config.ratingInset)}>
         <p className="text-base font-semibold leading-6 text-white">—</p>
         <p className={SMALL}>
           {games === undefined ? " " : `${games} ${games === 1 ? "game" : "games"} ${config.done}`}
@@ -165,7 +164,7 @@ function RequestRow({ request: r, config, context, ...actions }: RowProps) {
           {r.status === "PENDING" ? timeAgo(r.createdAt) : decidedOn(r.reviewedAt)}
         </p>
       </div>
-      {/* ACTIONS: Figma lets the pending row's buttons run 17px into the Requested column, so they overflow left. */}
+      {/* ACTIONS: Approve / Reject (or Revoke Approval) and Message, right-aligned. */}
       <div className="px-4 flex items-center justify-end gap-2">
         {canAnswer && r.status !== "ACCEPTED" && (
           <Button
@@ -189,7 +188,6 @@ function RequestRow({ request: r, config, context, ...actions }: RowProps) {
           />
         )}
         <IconButton icon="/icons/menu/message.svg" label={`Message ${r.status === "ACCEPTED" ? config.approvedNoun : "fan"}`} onClick={() => actions.onMessage(r)} />
-        <IconButton icon="/icons/icon-external-link-sm.svg" label={open} onClick={() => actions.onOpen(r)} />
       </div>
     </div>
   );
@@ -242,7 +240,7 @@ export default function RequestsTable({
             <div className="pl-4 pr-2 flex items-center">
               <span className={HEAD_TEXT}>Game</span>
             </div>
-            <div className="pl-4 pr-2 flex items-center">
+            <div className={cn("pl-4 flex items-center justify-end", config.ratingInset)}>
               <span className={HEAD_TEXT}>Rating</span>
             </div>
             <div className="pl-4 pr-2 flex items-center">

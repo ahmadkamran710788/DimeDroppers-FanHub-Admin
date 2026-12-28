@@ -2,6 +2,8 @@ export const routes = {
   ui: {
     indexRoute: "/",
     profile: "/profile",
+    // One Organization Profile section's edit page (Figma 9.2), e.g. /profile/edit/organization.
+    profileEdit: (section: string) => `/profile/edit/${section}`,
     // Public claim/registration flow (no session needed — allowed through in proxy.ts): enter an
     // email, pick your organization, submit; the result opens the success or failure screen.
     fanhubClaim: "/fanhub-claim",
@@ -35,7 +37,8 @@ export const routes = {
     inventory: "/inventory",
     teams: "/teams",
     addTeam: "/teams/add",
-    teamDetails: (teamId: string) => `/teams/${teamId}`,
+    // `tab` (e.g. "staff") opens that tab of the team's page.
+    teamDetails: (teamId: string, tab?: string) => (tab ? `/teams/${teamId}?tab=${tab}` : `/teams/${teamId}`),
     editTeam: (teamId: string) => `/teams/${teamId}/edit`,
     addTeamPlayer: (teamId: string) => `/teams/${teamId}/players/new`,
     addTeamStaff: (teamId: string) => `/teams/${teamId}/staff/new`,

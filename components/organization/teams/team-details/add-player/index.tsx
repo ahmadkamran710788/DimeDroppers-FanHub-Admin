@@ -57,7 +57,7 @@ function AddPlayerForm({ team, sport }: { team: DepartmentTeam; sport: string })
   const [form, setForm] = useState<Form>(INITIAL);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
-  const detailsHref = routes.ui.teamDetails(team.id);
+  const detailsHref = routes.ui.teamDetails(team.id, "players");
   const positions = positionsFor(sport);
 
   const update = (key: keyof Form, value: string) => {

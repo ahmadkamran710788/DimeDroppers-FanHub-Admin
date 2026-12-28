@@ -43,7 +43,7 @@ function AddStaffForm({ team }: { team: DepartmentTeam }) {
   const [form, setForm] = useState<Form>(INITIAL);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
-  const detailsHref = routes.ui.teamDetails(team.id);
+  const detailsHref = routes.ui.teamDetails(team.id, "staff");
 
   const update = (key: keyof Form, value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }));

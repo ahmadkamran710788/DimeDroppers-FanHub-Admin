@@ -13,6 +13,8 @@ interface PreviewCardProps {
   // The Profile page's "Fan Hub preview" shows the hero only.
   showDetails?: boolean;
   className?: string;
+  // The title's line, e.g. the Profile page's 36px (Figma 9.1).
+  titleClassName?: string;
 }
 
 // How the organization's Fan Hub looks to fans (redesign "Fan Hub preview"): the brand-tinted hero with the
@@ -24,6 +26,7 @@ export default function PreviewCard({
   subtitle,
   showDetails = true,
   className,
+  titleClassName,
 }: PreviewCardProps) {
   const initials = form.organizationName
     ? form.organizationName.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase()
@@ -34,7 +37,7 @@ export default function PreviewCard({
     <div className={cn("w-full rounded-[8px] p-6 flex flex-col gap-6 isolate bg-[#ffffff14]", className)}>
       <div className="flex flex-col gap-2">
         {/* Sofia's "normal" line height is 34px at 28px in Figma; the browser's comes out 33px. */}
-        <h3 className="font-display font-extrabold text-[28px] leading-[34px] uppercase text-white">{title}</h3>
+        <h3 className={cn("font-display font-extrabold text-[28px] leading-[34px] uppercase text-white", titleClassName)}>{title}</h3>
         {subtitle && <p className="text-sm text-white/60">{subtitle}</p>}
       </div>
 

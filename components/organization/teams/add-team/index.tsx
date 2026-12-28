@@ -35,11 +35,6 @@ type Form = typeof INITIAL_FORM;
 
 const LABEL = "text-white text-sm font-medium";
 
-// The created team, as POST /fanhub/org/teams answers it.
-interface CreatedTeam {
-  id: string;
-}
-
 export default function AddTeamPage() {
   const router = useRouter();
   const { savedSchool } = useSetup();
@@ -69,7 +64,7 @@ export default function AddTeamPage() {
     if (!(await validateAndSetErrors(addTeamSchema, form, setErrors))) return;
     setSaving(true);
     // apiCall toasts a refusal, e.g. 409 "A team with this name already exists in this sport".
-    const result = await apiCall<{ data: CreatedTeam[] }>({
+    const result = await apiCall({
       endpoint: routes.api.orgTeams,
       method: "POST",
       data: { sport: form.sport, name: form.teamName.trim(), level: form.level, gender: form.gender },
@@ -77,16 +72,17 @@ export default function AddTeamPage() {
       successMessage: "Team created",
     });
     setSaving(false);
-    const team = result.success ? result.data?.data?.[0] : undefined;
-    if (!team) return;
-    // Staff and roster are managed on the new team's page.
-    router.push(routes.ui.teamDetails(team.id));
+    if (!result.success) return;
+    // Back to the Teams list; the new team is opened from there.
+    router.push(routes.ui.teams);
   };
 
   // The org's own sports.
   const sportOptions = departments.map((d) => ({ label: d.name, value: d.name }));
 
-  const summaryTitle = savedSchool?.name || form.teamName || "Your Team";
+  // The summary follows the form as it's filled in; the school name only stands in until a team name is typed.
+  const summaryTitle = form.teamName.trim() || savedSchool?.name || "Your Team";
+  const summaryDetails = [form.level, form.gender].filter(Boolean);
 
   return (
     <div className="flex flex-col gap-10 pb-24">
@@ -174,12 +170,18 @@ export default function AddTeamPage() {
               className="object-cover opacity-30 mix-blend-luminosity"
             />
             <OrgCrest size={64} className="relative border-white/60" />
-            <p className="relative font-display font-black text-[32px] lg:text-[40px] uppercase text-white leading-[1.05]">
+            <p className="relative font-display font-black text-[32px] lg:text-[40px] uppercase text-white leading-[1.05] wrap-break-word">
               {summaryTitle}
             </p>
-            <div className="relative flex items-center gap-2 pt-3 border-t border-white/20 text-xs text-white">
+            <div className="relative flex flex-wrap items-center gap-2 pt-3 border-t border-white/20 text-xs text-white">
               <Image src="/icons/icon-dribbble.svg" alt="" width={16} height={16} />
               {form.sport || "Activity"}
+              {summaryDetails.map((detail) => (
+                <span key={detail} className="flex items-center gap-2">
+                  <span aria-hidden className="size-1 rounded-full bg-white/60" />
+                  {detail}
+                </span>
+              ))}
             </div>
           </div>
           <div className="h-px bg-border-divider" />
