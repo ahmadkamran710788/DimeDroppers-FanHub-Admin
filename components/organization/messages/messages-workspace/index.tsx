@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Button from "@/components/common/button";
+import EmptyState from "@/components/common/empty-state";
 import Loader from "@/components/common/loader";
 import { fetchConversation, startDirect } from "@/components/organization/messages/chat-api";
 import ChatBox from "@/components/organization/messages/chat-box";
@@ -14,7 +15,8 @@ import TeamPicker from "@/components/organization/messages/team-picker";
 import type { ChatAudience, ChatTeam, MemberTab, OrgConversation, TeamMember } from "@/components/organization/messages/types";
 import { cn } from "@/utils/cn";
 
-// What the right pane shows. "chat" is the conversation picked in the list (or the newest one).
+// What the right pane shows. "chat" is the conversation picked in the list; with none picked yet, a
+// "Select a chat" prompt (as in WhatsApp Web) instead of opening one on its own.
 type View =
   | { kind: "chat" }
   | { kind: "team" }
@@ -45,7 +47,7 @@ export default function MessagesWorkspace({
   initialChatId,
   chatHref,
 }: MessagesWorkspaceProps) {
-  // The chat the admin picked; none yet means the newest one.
+  // The chat the admin picked, or the linked one (/communications/:id); null until one is picked.
   const [chatId, setChatId] = useState<string | null>(initialChatId ?? null);
   // A linked or just-started chat that the polled list doesn't hold yet.
   const [extra, setExtra] = useState<OrgConversation | null>(null);
@@ -56,8 +58,7 @@ export default function MessagesWorkspace({
   const [selected, setSelected] = useState<string[]>([]);
   const [openingFanId, setOpeningFanId] = useState<string | null>(null);
 
-  const activeId = chatId ?? conversations[0]?.id ?? null;
-  const chat = conversations.find((c) => c.id === activeId) ?? (extra?.id === activeId ? extra : null);
+  const chat = chatId ? (conversations.find((c) => c.id === chatId) ?? (extra?.id === chatId ? extra : null)) : null;
 
   // A linked chat that isn't in the list (e.g. an old one): fetched once the list is in.
   useEffect(() => {
@@ -66,7 +67,7 @@ export default function MessagesWorkspace({
     fetchConversation(chatId).then((conversation) => {
       if (cancelled) return;
       if (conversation) setExtra(conversation);
-      // chat-api has toasted why; fall back to the newest chat.
+      // chat-api has toasted why; back to the "Select a chat" prompt.
       else setChatId(null);
     });
     return () => {
@@ -151,7 +152,7 @@ export default function MessagesWorkspace({
             </p>
           ) : (
             conversations.map((c) => (
-              <ConversationRow key={c.id} conversation={c} active={view.kind === "chat" && c.id === activeId} onClick={() => showChat(c)} />
+              <ConversationRow key={c.id} conversation={c} active={view.kind === "chat" && c.id === chatId} onClick={() => showChat(c)} />
             ))
           )}
         </div>
@@ -160,7 +161,15 @@ export default function MessagesWorkspace({
       {/* The open chat, or the steps of a new message */}
       <div className={cn("flex-1 min-w-0 min-h-0 flex-col", paneOpen ? "flex" : "hidden lg:flex")}>
         {pane.kind === "chat" ? (
-          loading || !chat ? (
+          !chatId ? (
+            <EmptyState
+              icon="/icons/icon-sponsor-messages.svg"
+              title="Select a chat to start messaging"
+              description="Pick a conversation on the left, or start a new message to a player, parent, coach or follower."
+              action={<Button variant="glass" label="New message" className="px-6" onClick={newMessage} />}
+              className="m-auto max-w-[420px] px-6"
+            />
+          ) : loading || !chat ? (
             <Loader className="m-auto" />
           ) : (
             <ChatBox key={chat.id} conversation={chat} onBack={backToList} onActivity={onRefresh} />

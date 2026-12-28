@@ -8,7 +8,7 @@ import Loader from "@/components/common/loader";
 import PageHeading from "@/components/common/page-heading";
 import WizardFooter from "@/components/common/wizard-footer";
 import DeleteGameModal from "@/components/organization/schedule/delete-game-modal";
-import CopiedBanner from "@/components/organization/schedule/game-form-page/copied-banner";
+import CopiedBanner from "@/components/common/copied-banner";
 import DateTimeCard from "@/components/organization/schedule/game-form-page/date-time-card";
 import {
   createBody,
@@ -203,7 +203,12 @@ export default function GameFormPage({ mode, gameId }: GameFormPageProps) {
         <p className="text-base text-white/70">{loadError}</p>
       ) : (
         <>
-          {mode === "duplicate" && <CopiedBanner />}
+          {mode === "duplicate" && (
+            <CopiedBanner
+              title="All details are copied from the original game"
+              description="Check the date, start time and home / away before you create it. The original game stays unchanged."
+            />
+          )}
 
           {/* Figma: the 736px form column and the 348px side column, 40px apart. At 1440px that is 4px more than the
               content width, and Figma lets the side column run past the edge rather than narrow the form. The

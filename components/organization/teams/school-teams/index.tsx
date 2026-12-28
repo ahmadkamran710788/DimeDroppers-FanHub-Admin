@@ -161,7 +161,7 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
             ariaLabel={`Actions for ${row.team.name}`}
             items={[
               { label: "Edit team", icon: menuIcon("edit"), onSelect: () => onEditTeam(row.team, row.sport) },
-              { label: "Duplicate team", icon: menuIcon("copy"), onSelect: () => {}, disabled: true },
+              { label: "Duplicate team", icon: menuIcon("copy"), onSelect: () => router.push(routes.ui.duplicateTeam(row.team.id)) },
               { label: "Delete team", icon: menuIcon("trash"), onSelect: () => {}, variant: "destructive", disabled: true },
             ]}
           />

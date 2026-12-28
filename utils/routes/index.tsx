@@ -40,6 +40,8 @@ export const routes = {
     // `tab` (e.g. "staff") opens that tab of the team's page.
     teamDetails: (teamId: string, tab?: string) => (tab ? `/teams/${teamId}?tab=${tab}` : `/teams/${teamId}`),
     editTeam: (teamId: string) => `/teams/${teamId}/edit`,
+    // Add Team started from this team's name, activity, level and gender.
+    duplicateTeam: (teamId: string) => `/teams/${teamId}/duplicate`,
     addTeamPlayer: (teamId: string) => `/teams/${teamId}/players/new`,
     addTeamStaff: (teamId: string) => `/teams/${teamId}/staff/new`,
     // A tournament team (Exposure team of one event): players, parents, staff, followers, stats, schedule.
