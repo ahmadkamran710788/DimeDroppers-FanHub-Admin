@@ -1,4 +1,4 @@
-import type { FanWallModerationStatus } from "@/utils/types/fan-wall";
+import type { FanWallModeration, FanWallModerationSeverity, FanWallModerationStatus } from "@/utils/types/fan-wall";
 
 // A status chip: its label, fill and text colour (the chips of Buy Tickets / External Links).
 export interface Chip {
@@ -30,6 +30,24 @@ export const PHOTO_STATUS: Record<ModeratedPhotoStatus, Chip & { note: string }>
     note: "Removed by Fan Hub moderation.",
   },
 };
+
+// The reason badge's colours by how serious the top reason is (CRITICAL red).
+export const SEVERITY_CHIP: Record<FanWallModerationSeverity, Omit<Chip, "label">> = {
+  CRITICAL: { color: "bg-[#f24d4d33]", text: "text-[#ff8080]" },
+  HIGH: { color: "bg-[#f5a82e33]", text: "text-[#ffc766]" },
+  NORMAL: { color: "bg-[#ffffff1a]", text: "text-[#cccccc]" },
+  LOW: { color: "bg-[#ffffff1a]", text: "text-[#cccccc]" },
+};
+
+// Why a photo was hidden or reported, as a badge. A hidden or removed post with no known reason reads "Hidden by
+// moderation"; null when the backend sent no reason (older backend, or never reported).
+export function reasonChip(moderation: FanWallModeration | null | undefined): Chip | null {
+  if (!moderation) return null;
+  const chip = SEVERITY_CHIP[moderation.severity] ?? SEVERITY_CHIP.NORMAL;
+  if (moderation.topReasonLabel) return { label: moderation.topReasonLabel, ...chip };
+  if (moderation.status === "HIDDEN" || moderation.status === "REMOVED") return { label: "Hidden by moderation", ...chip };
+  return null;
+}
 
 export const PHOTO_FILTERS = [
   { label: "All statuses", value: "" },

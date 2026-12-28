@@ -1,13 +1,17 @@
 import { TEAM_LEVEL_OPTIONS, withCurrent } from "@/components/organization/teams/team-options";
 import { GENDER_OPTIONS, SEASON_OPTIONS, SPORTS_OPTIONS } from "@/utils/constants/schedule";
-import type { ScheduleItem } from "@/utils/types/schedule";
+import type { OpponentSchoolRef, ScheduleItem } from "@/utils/types/schedule";
 
 // Add a game, edit one, or duplicate one into a new game (the original stays as it is).
 export type GameFormMode = "add" | "edit" | "duplicate";
 
 export interface GameForm {
   title: string;
+  // The opponent's name: typed, or the picked organisation's.
   opponent: string;
+  // The organisation on Fan Hub picked as the opponent; null while the opponent is free text. Saving a picked one
+  // links the game to both teams (matched by the backend from the sport, level and gender).
+  opponentSchool: OpponentSchoolRef | null;
   homeAway: string;
   status: string;
   gender: string;
@@ -29,6 +33,7 @@ export interface GameForm {
 export const EMPTY_FORM: GameForm = {
   title: "",
   opponent: "",
+  opponentSchool: null,
   homeAway: "",
   status: "confirmed",
   gender: "",
@@ -95,7 +100,8 @@ export function formFromGame(game: ScheduleItem, mode: GameFormMode): GameForm {
   const status = game.status ?? "confirmed";
   return {
     title: game.title ?? "",
-    opponent: game.opponent ?? "",
+    opponent: game.opponent ?? game.opponentSchool?.name ?? "",
+    opponentSchool: game.opponentSchool ?? null,
     homeAway: game.homeAway ?? "",
     status: duplicate && !KNOWN_STATUSES.includes(status) ? "confirmed" : status,
     gender: game.gender ?? "",
@@ -115,13 +121,38 @@ const startValue = (form: GameForm) => `${form.date}T${form.isAllDay ? "00:00" :
 
 const endValue = (form: GameForm) => (!form.isAllDay && form.endTime ? `${form.date}T${form.endTime}:00.000Z` : null);
 
+const same = (a: string | null | undefined, b: string | null | undefined) =>
+  (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
+
+// Whether saving this edit links the game to the picked organisation's team again: a different organisation,
+// or the same one with another sport, level or gender (which can match other teams). Re-linking also swaps
+// the opponent logo for that team's, so an unchanged game is left as it is.
+export function remapsOpponent(form: GameForm, original?: ScheduleItem | null): boolean {
+  const picked = form.opponentSchool;
+  if (!picked) return false;
+  if (!original?.opponentSchool) return true;
+  return (
+    picked.id !== original.opponentSchool.id ||
+    !same(form.sports, original.sports) ||
+    !same(form.level, original.level) ||
+    !same(form.gender, original.gender)
+  );
+}
+
 // PATCH body: every field the form shows; an emptied one is sent as null, which clears it. The opponent logo
 // goes separately (see the page). Description isn't on the form, so it's left as it is.
-export function updateBody(form: GameForm): Record<string, unknown> {
+// A picked organisation is sent as opponentSchoolId when the link changes (the backend then fills in the
+// opponent's name, logo and both teams); turning a linked game into a typed opponent sends null, which unlinks it.
+export function updateBody(form: GameForm, original?: ScheduleItem | null): Record<string, unknown> {
   const orNull = (v: string) => v.trim() || null;
+  const opponent: Record<string, unknown> = form.opponentSchool
+    ? remapsOpponent(form, original)
+      ? { opponentSchoolId: form.opponentSchool.id }
+      : {}
+    : { opponent: orNull(form.opponent), ...(original?.opponentSchool ? { opponentSchoolId: null } : {}) };
   return {
     title: form.title.trim(),
-    opponent: orNull(form.opponent),
+    ...opponent,
     location: orNull(form.location),
     start: startValue(form),
     end: endValue(form),
@@ -135,9 +166,13 @@ export function updateBody(form: GameForm): Record<string, unknown> {
   };
 }
 
-// POST body (add / duplicate): only the filled fields. A duplicate also keeps the original's team, the
-// opponent's Fan Hub team (two-team live scoring) and its description.
+// POST body (add / duplicate): only the filled fields. A picked organisation goes as opponentSchoolId, and the
+// backend fills in the opponent's name and logo and links both teams. A duplicate of a typed opponent keeps
+// the original's team and the opponent's Fan Hub team (two-team live scoring); a duplicate keeps the description.
 export function createBody(form: GameForm, original?: ScheduleItem | null): Record<string, string | boolean> {
+  const picked = form.opponentSchool;
+  // A linked original's team ids belong to its link, which the form now carries (or dropped).
+  const keepTeams = !picked && !original?.opponentSchool;
   const body: Record<string, string | boolean> = {
     title: form.title.trim(),
     start: startValue(form),
@@ -145,7 +180,8 @@ export function createBody(form: GameForm, original?: ScheduleItem | null): Reco
     status: form.status || "confirmed",
   };
   const optional: Record<string, string | null | undefined> = {
-    opponent: form.opponent.trim(),
+    opponentSchoolId: picked?.id,
+    opponent: picked ? null : form.opponent.trim(),
     location: form.location.trim(),
     end: endValue(form),
     homeAway: form.homeAway,
@@ -154,8 +190,8 @@ export function createBody(form: GameForm, original?: ScheduleItem | null): Reco
     sports: form.sports,
     level: form.level,
     description: original?.description,
-    teamId: original?.teamId,
-    opponentSchoolTeamId: original?.opponentSchoolTeamId,
+    teamId: keepTeams ? original?.teamId : null,
+    opponentSchoolTeamId: keepTeams ? original?.opponentSchoolTeamId : null,
   };
   Object.entries(optional).forEach(([key, value]) => {
     if (value) body[key] = value;
@@ -184,7 +220,7 @@ export function modeCopy(mode: GameFormMode, original?: ScheduleItem | null) {
     return {
       title: "Edit game",
       description: "Update the game details, date, location and opponent logo.",
-      primary: "Save changes",
+      primary: "Save Changes",
       next: "Your changes update the Schedule, the Next Game card and the Fan Hub app as soon as you save.",
       saved: "Game updated",
     };
@@ -193,7 +229,7 @@ export function modeCopy(mode: GameFormMode, original?: ScheduleItem | null) {
     return {
       title: "Duplicate game",
       description: `A copy of ${original?.title ?? "the game"}. Change the date, time and home / away, then create the game.`,
-      primary: "Create game",
+      primary: "Create Game",
       next: "The new game shows up on the Schedule, the Next Game card and in the Fan Hub app as soon as you create it.",
       saved: "Game created",
     };
@@ -201,7 +237,7 @@ export function modeCopy(mode: GameFormMode, original?: ScheduleItem | null) {
   return {
     title: "Add game",
     description: "Add the game details, date, location and opponent logo.",
-    primary: "Add game",
+    primary: "Add Game",
     next: "The new game shows up on the Schedule, the Next Game card and in the Fan Hub app as soon as you add it.",
     saved: "Game added",
   };

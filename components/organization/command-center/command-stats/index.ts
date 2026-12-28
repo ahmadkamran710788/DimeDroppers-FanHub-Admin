@@ -7,12 +7,12 @@ const n = (v: number) => v.toLocaleString("en-US");
 export type CommandStat = Stat & { captionClassName?: string };
 
 // The five stat tiles from the overview, in the design's order; "—" values while it loads or when it failed.
-// The API doesn't send how many sports the teams play yet, so Teams shows "— sports" until it does.
+// Teams: how many sports the teams play ("— sports" for a tournament, which has none, or before the API sends it).
 export function commandStats(overview: CommandCenterOverview | null): CommandStat[] {
   const c = overview?.cards;
   const gained = c?.followers.addedLast30Days ?? 0;
   return [
-    { label: "Teams", value: c ? n(c.teams.total) : "—", caption: "— sports" },
+    { label: "Teams", value: c ? n(c.teams.total) : "—", caption: `${c?.teams.sports != null ? n(c.teams.sports) : "—"} ${c?.teams.sports === 1 ? "sport" : "sports"}` },
     { label: "Games", value: c ? n(c.games.total) : "—", caption: c ? `${n(c.games.today)} today` : "— today" },
     {
       label: "Followers",

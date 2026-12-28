@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Button from "@/components/common/button";
 import Input from "@/components/common/input";
 import PhoneInput from "@/components/common/phone-input";
 import SectionCard from "@/components/common/section-card";
@@ -51,8 +52,9 @@ function AddStaffForm({ team }: { team: DepartmentTeam }) {
 
   // Adds the staff member, then emails their invitation. apiCall toasts a refusal (e.g. someone with this email
   // is already on the staff). If only the invitation fails, the member stays on the staff list, where it can be
-  // sent again.
-  const save = async () => {
+  // sent again. Figma 3.9: "Save" only adds them (the invite can be sent later from the staff list), "Save & Send
+  // Invite" also invites them, and "Save & Add Another Staff" invites them and clears the form for the next one.
+  const save = async (invite: boolean, another = false) => {
     if (!(await validateAndSetErrors(addStaffPageSchema, form, setErrors))) return;
     const email = form.email.trim();
     setSaving(true);
@@ -70,7 +72,7 @@ function AddStaffForm({ team }: { team: DepartmentTeam }) {
     });
     const staffId = added.success ? idOf(added.data?.data) : undefined;
     if (!added.success) return setSaving(false);
-    if (staffId) {
+    if (staffId && invite) {
       await apiCall({
         endpoint: routes.api.rosterStaffInvite(staffId),
         method: "POST",
@@ -79,7 +81,10 @@ function AddStaffForm({ team }: { team: DepartmentTeam }) {
       });
     }
     setSaving(false);
-    router.push(detailsHref);
+    if (!another) return router.push(detailsHref);
+    setForm(INITIAL);
+    setErrors({});
+    window.scrollTo({ top: 0 });
   };
 
   return (
@@ -91,14 +96,28 @@ function AddStaffForm({ team }: { team: DepartmentTeam }) {
         title: "One head coach",
         body: "A team can have only one Head Coach. Choosing Head Coach for someone else moves the current one to Assistant Coach.",
       }}
+      actions={
+        <Button
+          variant="glass"
+          label="Save & Add Another Staff"
+          onClick={() => void save(true, true)}
+          disabled={saving}
+          className="px-6 shrink-0 self-start sm:self-auto"
+        />
+      }
       footer={
         <WizardFooter
           onBack={() => router.push(detailsHref)}
           backLabel="Cancel"
-          primaryLabel={saving ? "Sending…" : "Send invite"}
-          onPrimary={() => void save()}
+          // Figma's Cancel: 24px either side of the label (101px).
+          backClassName="px-6"
+          secondaryLabel="Save"
+          secondaryVariant="glass"
+          onSecondary={() => void save(false)}
+          secondaryDisabled={saving}
+          primaryLabel={saving ? "Saving…" : "Save & Send Invite"}
+          onPrimary={() => void save(true)}
           primaryDisabled={saving}
-          primaryClassName="w-[177px]"
         />
       }
     >

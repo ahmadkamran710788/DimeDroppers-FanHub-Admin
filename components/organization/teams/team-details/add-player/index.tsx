@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Button from "@/components/common/button";
 import FileUpload from "@/components/common/file-upload";
 import Input from "@/components/common/input";
 import PhoneInput from "@/components/common/phone-input";
 import SectionCard from "@/components/common/section-card";
 import Select from "@/components/common/select";
-import Toggle from "@/components/common/toggle";
 import WizardFooter from "@/components/common/wizard-footer";
 import { addPlayerPageSchema } from "@/components/organization/teams/team-details/add-player/schema";
 import FormPage, { FIELD_HINT, FIELD_LABEL } from "@/components/common/form-page";
@@ -55,7 +55,6 @@ function AddPlayerForm({ team, sport }: { team: DepartmentTeam; sport: string })
   const router = useRouter();
   const { savedSchool } = useSetup();
   const [form, setForm] = useState<Form>(INITIAL);
-  const [inviteParent, setInviteParent] = useState(true);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const detailsHref = routes.ui.teamDetails(team.id);
@@ -69,7 +68,9 @@ function AddPlayerForm({ team, sport }: { team: DepartmentTeam; sport: string })
   // Adds the player (name and jersey number), then its position, then the parent and their invitation. apiCall
   // toasts each refusal (e.g. the jersey number is taken). Once the player is in, a later step that fails still
   // lands on the team, where the position or parent can be added again.
-  const save = async () => {
+  // Figma 3.8: "Save" keeps the parent's email for a later invite, "Save & Invite Parent" invites them now, and
+  // "Save & Add Another Player" invites them and clears the form for the next player.
+  const save = async (inviteParent: boolean, another = false) => {
     if (!(await validateAndSetErrors(addPlayerPageSchema, form, setErrors))) return;
     setSaving(true);
     const added = await apiCall<{ data: unknown }>({
@@ -109,7 +110,10 @@ function AddPlayerForm({ team, sport }: { team: DepartmentTeam; sport: string })
       }
     }
     setSaving(false);
-    router.push(detailsHref);
+    if (!another) return router.push(detailsHref);
+    setForm(INITIAL);
+    setErrors({});
+    window.scrollTo({ top: 0 });
   };
 
   return (
@@ -121,14 +125,28 @@ function AddPlayerForm({ team, sport }: { team: DepartmentTeam; sport: string })
         title: "Privacy",
         body: "Player contact details are visible only to admins and this team’s coaches. Invites go to the parent, not the player.",
       }}
+      actions={
+        <Button
+          variant="glass"
+          label="Save & Add Another Player"
+          onClick={() => void save(true, true)}
+          disabled={saving}
+          className="px-6 shrink-0 self-start sm:self-auto"
+        />
+      }
       footer={
         <WizardFooter
           onBack={() => router.push(detailsHref)}
           backLabel="Cancel"
-          primaryLabel={saving ? "Adding…" : "Add player"}
-          onPrimary={() => void save()}
+          // Figma's Cancel: 24px either side of the label (101px).
+          backClassName="px-6"
+          secondaryLabel="Save"
+          secondaryVariant="glass"
+          onSecondary={() => void save(false)}
+          secondaryDisabled={saving}
+          primaryLabel={saving ? "Saving…" : "Save & Invite Parent"}
+          onPrimary={() => void save(true)}
           primaryDisabled={saving}
-          primaryClassName="w-[177px]"
         />
       }
     >
@@ -269,7 +287,6 @@ function AddPlayerForm({ team, sport }: { team: DepartmentTeam; sport: string })
             labelClassName="leading-6"
           />
         </div>
-        <Toggle label="Send an invite to the parent now" labelPosition="right" checked={inviteParent} onChange={setInviteParent} />
       </SectionCard>
     </FormPage>
   );

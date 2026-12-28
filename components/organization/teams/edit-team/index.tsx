@@ -2,11 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import FileUpload from "@/components/common/file-upload";
 import Input from "@/components/common/input";
 import SectionCard from "@/components/common/section-card";
 import Select from "@/components/common/select";
-import Toggle from "@/components/common/toggle";
 import WizardFooter from "@/components/common/wizard-footer";
 import { editTeamPageSchema } from "@/components/organization/teams/edit-team/schema";
 import FormPage, { FIELD_HINT, FIELD_LABEL } from "@/components/common/form-page";
@@ -64,25 +62,26 @@ function EditTeamForm({ team, sport, departments }: EditTeamFormProps) {
 
   return (
     <FormPage
-      back={{ href: routes.ui.teams, label: "Back to Teams" }}
+      back={{ href: detailsHref, label: `Back to ${team.name}` }}
       title="Edit team"
       description={[team.name, savedSchool?.teamName || savedSchool?.name].filter(Boolean).join(" · ")}
       info={{
         title: "What happens next?",
-        body: "Changes to name, level and logo update the Schedule, game cards and the Fan Hub team page.",
+        body: "Changes to name and level update the Schedule, game cards and the Fan Hub team page. All teams use the school logo.",
       }}
       footer={
         <WizardFooter
           onBack={() => router.push(detailsHref)}
           backLabel="Cancel"
+          // Figma's Cancel: 24px either side of the label (101px).
+          backClassName="px-6"
           // No delete endpoint for teams yet.
-          destructiveLabel="Delete team"
+          destructiveLabel="Delete Team"
           onDestructive={() => {}}
           destructiveDisabled
-          primaryLabel={saving ? "Saving…" : "Save changes"}
+          primaryLabel={saving ? "Saving…" : "Save Changes"}
           onPrimary={() => void save()}
           primaryDisabled={saving}
-          primaryClassName="w-[177px]"
         />
       }
     >
@@ -153,65 +152,6 @@ function EditTeamForm({ team, sport, departments }: EditTeamFormProps) {
             labelClassName={FIELD_LABEL}
           />
         </div>
-      </SectionCard>
-
-      {/* Not saved by the API yet: a team's logo and colours. */}
-      <SectionCard title="Branding">
-        <FileUpload
-          helperText="PNG or JPG · up to 25 MB · square works best"
-          prompt="Drag & Drop the team logo here."
-          accept=".png,.jpg,.jpeg"
-          onFile={() => {}}
-          disabled
-        />
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <Input
-            label="Primary color"
-            name="primaryColor"
-            value=""
-            onChange={() => {}}
-            placeholder={savedSchool?.colors?.primaryColor || "#0B1C2D"}
-            disabled
-            labelClassName={FIELD_LABEL}
-          />
-          <Input
-            label="Secondary color"
-            name="secondaryColor"
-            value=""
-            onChange={() => {}}
-            placeholder={savedSchool?.colors?.secondaryColor || "#F4C430"}
-            disabled
-            labelClassName={FIELD_LABEL}
-          />
-        </div>
-      </SectionCard>
-
-      {/* Not saved by the API yet. */}
-      <SectionCard title="Home venue">
-        <Input
-          label="Facility name"
-          name="facilityName"
-          value=""
-          onChange={() => {}}
-          placeholder="Johnson Gymnasium"
-          disabled
-          labelClassName={FIELD_LABEL}
-        />
-        <Input
-          label="Address"
-          name="venueAddress"
-          value=""
-          onChange={() => {}}
-          placeholder="756 Rose Blvd, Jacksonville, FL 67890"
-          disabled
-          labelClassName={FIELD_LABEL}
-        />
-      </SectionCard>
-
-      {/* Not saved by the API yet; every team shows in the app today. */}
-      <SectionCard title="Visibility">
-        <Toggle label="Show this team in the Fan Hub app" labelPosition="right" checked onChange={() => {}} disabled />
-        <Toggle label="Allow coaches to invite staff and players" labelPosition="right" checked onChange={() => {}} disabled />
       </SectionCard>
     </FormPage>
   );

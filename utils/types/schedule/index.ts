@@ -29,10 +29,53 @@ export interface ScheduleItem {
   // The school's team that plays the game, and the opponent when it is a school team in Fan Hub (schoolTeamIds).
   teamId?: string | null;
   opponentSchoolTeamId?: string | null;
+  // The opponent's organisation when the game is mapped to its team; null for a free-text opponent.
+  opponentSchool?: OpponentSchoolRef | null;
   // GAME or PRACTICE; null when the event has no type (treated like a game).
   activityType?: "GAME" | "PRACTICE" | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface OpponentSchoolRef {
+  id: string;
+  name: string | null;
+  logoUrl: string | null;
+}
+
+// One organisation in the Add game opponent dropdown.
+export interface ScheduleOpponent {
+  type: string;
+  id: string;
+  name: string;
+  city: string | null;
+  state: string | null;
+  logoUrl: string | null;
+  isClaimed: boolean;
+}
+
+export interface ScheduleOpponentsResponse {
+  data: [{ items: ScheduleOpponent[]; pagination: SchedulePagination }];
+}
+
+// A team a game is mapped to (resolve-teams).
+export interface ResolvedScheduleTeam {
+  teamId: string;
+  teamName: string;
+  level: string | null;
+  gender: string | null;
+  schoolId: string;
+  schoolName: string | null;
+  logoUrl: string | null;
+}
+
+export interface ResolvedScheduleTeams {
+  ownTeam: ResolvedScheduleTeam;
+  opponentTeam: ResolvedScheduleTeam;
+}
+
+export interface ResolveTeamsResponse {
+  data: [ResolvedScheduleTeams];
 }
 
 export interface SchedulePagination {
@@ -95,4 +138,20 @@ export interface ScheduleItemResponse {
   message: string;
   errorCode: null | string;
   data: [ScheduleItem];
+}
+
+// POST fanhub/scrape/maxpreps/:schoolId (Import schedule → Upload your file), data[0] on success: `added` new games,
+// `skipped` rows already on the schedule, `count` all of the organisation's games.
+export interface ScheduleImportResult {
+  matched: true;
+  added: number;
+  skipped: number;
+  count: number;
+  school: unknown;
+}
+
+// A bad row of an uploaded CSV, on the 400 answer's `errors` (`row` counts the header as line 1).
+export interface ScheduleCsvRowError {
+  row: number;
+  message: string;
 }

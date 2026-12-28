@@ -6,7 +6,8 @@ export interface CommandCenterOverview {
   event?: { id: string; name: string } | null;
   generatedAt: string;
   cards: {
-    teams: { total: number; addedLast12Months: number; divisions?: number | null };
+    // `sports`: how many sports have a team (null for a tournament organiser).
+    teams: { total: number; addedLast12Months: number; divisions?: number | null; sports?: number | null };
     // `live` / `startingSoon` feed the event hero.
     games: { total: number; today: number; live?: number | null; startingSoon?: number | null };
     liveViewers: { now: number; liveGames: number };

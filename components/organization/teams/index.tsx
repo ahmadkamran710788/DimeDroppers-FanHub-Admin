@@ -64,8 +64,14 @@ export default function TeamsPage() {
   const { departments, teams, loading, reload } = useOrgTeams();
   const [sportEditing, setSportEditing] = useState<SportEditing>(null);
   const count = loading ? "—" : teams.length;
+  // Athletes and staff across every team ("—" while loading, or before the API sends the counts).
+  const rosterTotal = (key: "athleteCount" | "staffCount") => {
+    const all = departments.flatMap((d) => d.teams);
+    if (loading || !all.some((t) => typeof t[key] === "number")) return "—";
+    return all.reduce((sum, t) => sum + (t[key] ?? 0), 0).toLocaleString("en-US");
+  };
 
-  // Roster and staff totals need counts the teams endpoint doesn't return yet.
+  // A tournament's totals across its events.
   const fmt = (n: number) => n.toLocaleString("en-US");
   const total = (key: keyof TournamentTotals) => (totals ? fmt(totals[key]) : "—");
   const divisionsCard = (value: string, caption: string): BadgeStat => ({
@@ -106,8 +112,7 @@ export default function TeamsPage() {
             tint: STAT_TINTS.brown,
           },
         ];
-  // Figma 3.1's stat tiles. Every team counts as active until the API returns a team status; athlete and staff
-  // totals need counts the teams endpoint doesn't return yet.
+  // Figma 3.1's stat tiles. Every team counts as active until the API returns a team status.
   const schoolStats: Stat[] = [
     {
       label: "Total Teams",
@@ -115,8 +120,8 @@ export default function TeamsPage() {
       caption: loading ? "—" : `Across ${departments.length} ${departments.length === 1 ? "activity" : "activities"}`,
     },
     { label: "Active Teams", value: String(count), caption: savedSchool?.season || "—" },
-    { label: "Total Athletes", value: "—", caption: "Rostered players" },
-    { label: "Coaches & Staff", value: "—", caption: "Across all teams" },
+    { label: "Total Athletes", value: rosterTotal("athleteCount"), caption: "Rostered players" },
+    { label: "Coaches & Staff", value: rosterTotal("staffCount"), caption: "Across all teams" },
   ];
 
   return (
@@ -128,9 +133,10 @@ export default function TeamsPage() {
             ? "Browse your events' divisions and the teams playing in them."
             : "Manage your teams, rosters, staff, and team information."
         }
-        descriptionClassName="leading-[26px]"
+        // Figma: the 92px title block sits centred in a 94px row.
+        descriptionClassName="leading-6"
         // The two buttons need the room: beside the title from 1024px, under it on narrower screens.
-        className="sm:flex-col sm:items-start lg:flex-row lg:items-center"
+        className="sm:flex-col sm:items-start lg:flex-row lg:items-center lg:min-h-23.5"
         actions={
           // A tournament's teams come from its events: it picks one here and adds nothing.
           isTournament ? (
@@ -141,9 +147,9 @@ export default function TeamsPage() {
               selectedName={pickedEvent?.name}
             />
           ) : !kindUnknown ? (
-            // Figma's 177px gradient "Add Team". Figma also has an "Add Activity" beside it, left out on request:
-            // a school's activities aren't added from here (an existing one can still be renamed from its tab).
-            <Button variant="cta" label="Add Team" className="w-[177px] shrink-0" onClick={() => router.push(routes.ui.addTeam)} />
+            // Figma's gradient "Add Team", as wide as its label. Figma also has an "Add Activity" beside it, left out on
+            // request: a school's activities aren't added from here (an existing one can still be renamed from its tab).
+            <Button variant="cta" label="Add Team" className="shrink-0" onClick={() => router.push(routes.ui.addTeam)} />
           ) : undefined
         }
       />

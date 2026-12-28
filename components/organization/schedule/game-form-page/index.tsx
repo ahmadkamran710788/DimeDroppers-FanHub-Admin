@@ -15,6 +15,7 @@ import {
   EMPTY_FORM,
   formFromGame,
   modeCopy,
+  remapsOpponent,
   updateBody,
   type GameForm,
   type GameFormMode,
@@ -24,10 +25,12 @@ import GamePreview from "@/components/organization/schedule/game-form-page/game-
 import LocationCard from "@/components/organization/schedule/game-form-page/location-card";
 import OpponentLogoCard from "@/components/organization/schedule/game-form-page/opponent-logo-card";
 import { gameFormSchema } from "@/components/organization/schedule/game-form-page/schema";
+import useTeamMatch from "@/components/organization/schedule/game-form-page/use-team-match";
+import { schoolCardSide } from "@/components/organization/schedule/school-card-name";
 import { useSetup } from "@/context/setup";
 import apiCall from "@/utils/api-call";
 import { routes } from "@/utils/routes";
-import type { ScheduleItem, ScheduleItemResponse } from "@/utils/types/schedule";
+import type { ScheduleItem, ScheduleItemResponse, ScheduleOpponent } from "@/utils/types/schedule";
 import { validateAndSetErrors } from "@/utils/validation";
 
 interface GameFormPageProps {
@@ -51,6 +54,7 @@ const MULTIPART = { "Content-Type": "multipart/form-data" };
 export default function GameFormPage({ mode, gameId }: GameFormPageProps) {
   const router = useRouter();
   const { savedSchool } = useSetup();
+  const orgSide = schoolCardSide(savedSchool);
   const needsGame = mode !== "add";
 
   const [original, setOriginal] = useState<ScheduleItem | null>(null);
@@ -98,6 +102,21 @@ export default function GameFormPage({ mode, gameId }: GameFormPageProps) {
     }
   };
 
+  // Typing makes the opponent free text again; picking an organisation links it (its name fills the field).
+  const setOpponent = (opponent: string, opponentSchool: GameForm["opponentSchool"]) => {
+    setForm((prev) => ({ ...prev, opponent, opponentSchool }));
+    if (errors.opponent) setErrors((prev) => ({ ...prev, opponent: "" }));
+  };
+  const pickOpponent = (school: ScheduleOpponent) =>
+    setOpponent(school.name, { id: school.id, name: school.name, logoUrl: school.logoUrl });
+
+  const match = useTeamMatch({
+    opponentSchoolId: form.opponentSchool?.id ?? null,
+    sports: form.sports,
+    level: form.level,
+    gender: form.gender,
+  });
+
   const pickLogo = (file: File, url: string | null) => {
     setLogoFile(file);
     setLogoPreview(url);
@@ -112,9 +131,16 @@ export default function GameFormPage({ mode, gameId }: GameFormPageProps) {
     }
   };
 
+  // Whether saving writes a new opponent link: the backend then sets the logo to the opponent team's (an uploaded
+  // file still wins). Turning a linked game into a typed opponent clears the linked logo.
+  const writesLink = mode === "edit" ? remapsOpponent(form, original) : Boolean(form.opponentSchool);
+  const unlinks = mode === "edit" && Boolean(original?.opponentSchool) && !form.opponentSchool;
   // Only an edit keeps the saved logo. A duplicate starts without one: the API returns a short-lived signed
   // link, and two games sharing one file would lose it when either is deleted.
-  const savedLogo = mode === "edit" && !logoRemoved ? original?.opponentLogoUrl : null;
+  const savedLogo = mode === "edit" && !logoRemoved && !writesLink && !unlinks ? original?.opponentLogoUrl : null;
+  const linkedLogo = writesLink
+    ? (match.state === "ok" ? match.teams.opponentTeam.logoUrl : null) ?? form.opponentSchool?.logoUrl
+    : null;
 
   const saveNew = async () => {
     const body = createBody(form, mode === "duplicate" ? original : null);
@@ -131,7 +157,7 @@ export default function GameFormPage({ mode, gameId }: GameFormPageProps) {
 
   // Fields as JSON (so an emptied field can be cleared with null), then a new logo as multipart.
   const saveEdit = async (id: string) => {
-    const body = updateBody(form);
+    const body = updateBody(form, original);
     if (logoRemoved && !logoFile) body.opponentLogoUrl = null;
     const res = await apiCall<ScheduleItemResponse>({
       endpoint: routes.api.updateSchedule(id),
@@ -184,7 +210,15 @@ export default function GameFormPage({ mode, gameId }: GameFormPageProps) {
               breakpoint is written in rem (90rem = 1440px) so Tailwind sorts it after `xl`. */}
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_348px] min-[90rem]:grid-cols-[minmax(736px,1fr)_348px] gap-10 items-start">
             <div className="min-w-0 flex flex-col gap-10">
-              <GameDetailsCard form={form} errors={errors} onChange={setField} />
+              <GameDetailsCard
+                form={form}
+                errors={errors}
+                onChange={setField}
+                onOpponentType={(text) => setOpponent(text, null)}
+                onOpponentPick={pickOpponent}
+                ownSchoolId={savedSchool?.id}
+                match={match}
+              />
               <DateTimeCard
                 form={form}
                 errors={errors}
@@ -199,10 +233,10 @@ export default function GameFormPage({ mode, gameId }: GameFormPageProps) {
             <div className="min-w-0 flex flex-col gap-10">
               <GamePreview
                 form={form}
-                orgName={savedSchool?.name || "My Team"}
+                orgName={orgSide.name}
+                orgTitle={orgSide.title}
                 orgLogoUrl={savedSchool?.logoUrl}
-                // As on the Schedule, an opponent without its own logo shows the organisation's.
-                opponentLogoUrl={logoPreview ?? savedLogo ?? savedSchool?.logoUrl}
+                opponentLogoUrl={logoPreview ?? savedLogo ?? linkedLogo}
               />
               <InfoCard title="What Happens Next?">{copy.next}</InfoCard>
             </div>
@@ -211,7 +245,7 @@ export default function GameFormPage({ mode, gameId }: GameFormPageProps) {
           <WizardFooter
             onBack={backToSchedule}
             backLabel="Cancel"
-            destructiveLabel={mode === "edit" ? "Delete game" : undefined}
+            destructiveLabel={mode === "edit" ? "Delete Game" : undefined}
             onDestructive={mode === "edit" ? () => setConfirmDelete(true) : undefined}
             primaryLabel={saving ? "Saving…" : copy.primary}
             onPrimary={handleSave}

@@ -2,7 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { MODERATION_NOTE, type ModeratedPhotoStatus, type StaffKind, type StaffRole } from "@/components/organization/moderation/data";
+import {
+  MODERATION_NOTE,
+  reasonChip,
+  type Chip,
+  type ModeratedPhotoStatus,
+  type StaffKind,
+  type StaffRole,
+} from "@/components/organization/moderation/data";
 import { backendFetch } from "@/utils/api-call";
 import { routes } from "@/utils/routes";
 import type { FanWallDraftPage, FanWallItem, FanWallPage, PhotoboothReviewStatus } from "@/utils/types/fan-wall";
@@ -27,6 +34,10 @@ export interface ModeratedPhoto {
   fanName: string;
   source: "Fan upload" | "Photobooth";
   date: string;
+  // Why it was hidden or reported (wall items only; uploads in review don't carry it yet).
+  reason: Chip | null;
+  // Reports on the photo; 0 when none or not known.
+  reportCount: number;
 }
 
 // One fan Fan Hub moderation took off a role: out of the pool, or a game request turned down.
@@ -72,6 +83,8 @@ const wallPhoto = (item: FanWallItem): ModeratedPhoto | null => {
     fanName: (upload ? item.upload?.fan?.name : item.photoboothJob?.fan.name) || "A fan",
     source: upload ? "Fan upload" : "Photobooth",
     date: item.createdAt,
+    reason: reasonChip(item.moderation),
+    reportCount: item.moderation?.reportCount ?? 0,
   };
 };
 
@@ -98,6 +111,8 @@ async function loadPhotos(eventId?: string): Promise<ModeratedPhoto[] | null> {
       fanName: d.fan?.name || "A fan",
       source: "Fan upload",
       date: d.createdAt,
+      reason: null,
+      reportCount: 0,
     });
   }
   return photos.sort((a, b) => b.date.localeCompare(a.date));

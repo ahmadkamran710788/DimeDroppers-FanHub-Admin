@@ -73,5 +73,8 @@ export function useTeamFollowers(schoolTeamId: string) {
     };
   }, [schoolTeamId]);
 
-  return { followers, loading };
+  // A follower removed in the panel leaves the list without reloading every page.
+  const removeLocal = (followerId: string) => setFollowers((rows) => rows.filter((f) => f.id !== followerId));
+
+  return { followers, loading, removeLocal };
 }

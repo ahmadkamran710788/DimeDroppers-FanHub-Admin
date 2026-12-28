@@ -11,6 +11,8 @@ export interface SavedSchool {
 
   // Step 1 — Organization & Team Info
   name: string | null;
+  // The school's short name (e.g. "TLAM"), shown on game cards when set.
+  nickName?: string | null;
   teamName: string | null;
   mascot: string | null;
   sportsType: string | null;

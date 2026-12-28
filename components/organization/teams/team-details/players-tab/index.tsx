@@ -79,14 +79,14 @@ export default function PlayersTab({ teamId, players, loading, reload }: Players
     // Figma 3.4: Player, # (56), Position (152), Parents (88), Status (96), Actions (64).
     return [
       // Figma's line under the name is the player's grade, which the roster API doesn't return yet.
-      { header: "Player", cls: PERSON_COL, cell: (p) => <PersonCell name={p.name} subtitle={null} /> },
-      { header: "#", cls: "w-14 shrink-0", cell: (p) => <Text>{p.number || "—"}</Text> },
-      { header: "Position", cls: "w-38 shrink-0", cell: (p) => <Text tall>{p.position || "—"}</Text> },
-      { header: "Parents", cls: "w-22 shrink-0", cell: (p) => <Text>{p.parentCount}</Text> },
-      { header: "Status", cls: "w-24 shrink-0", cell: (p) => <TeamStatusPill label={p.status} green={["Active", "Invited"]} /> },
+      { header: "Player", cls: PERSON_COL, cell: (p) => <PersonCell name={p.name} subtitle={null} size="lg" /> },
+      { header: "#", cls: "w-[87px] shrink-0", cell: (p) => <Text>{p.number || "—"}</Text> },
+      { header: "Position", cls: "w-[237px] shrink-0", cell: (p) => <Text>{p.position || "—"}</Text> },
+      { header: "Parents", cls: "w-[137px] shrink-0 justify-end pr-8", cell: (p) => <Text>{p.parentCount}</Text> },
+      { header: "Status", cls: "w-[150px] shrink-0", cell: (p) => <TeamStatusPill label={p.status} /> },
       {
         header: "Actions",
-        cls: ACTIONS_COL,
+        cls: `${ACTIONS_COL} w-[100px]`,
         cell: (p) => <RowActionsMenu items={actionsFor(p)} ariaLabel={`Actions for ${p.name}`} />,
       },
     ];

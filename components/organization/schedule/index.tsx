@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import toast from "react-hot-toast";
 import Button from "@/components/common/button";
 import FiltersPopover from "@/components/common/filters-popover";
 import Loader from "@/components/common/loader";
@@ -18,11 +19,13 @@ import { gameStart } from "@/components/organization/schedule/game-date";
 import GamesTable from "@/components/organization/schedule/games-table";
 import MiniCalendar from "@/components/organization/schedule/mini-calendar";
 import NextGameCard from "@/components/organization/schedule/next-game-card";
+import { downloadScheduleCsv, loadAllGames, printSchedule } from "@/components/organization/schedule/schedule-export";
 import ScheduleTools from "@/components/organization/schedule/schedule-tools";
 import SideCard from "@/components/organization/schedule/side-card";
 import { useOrgTeams } from "@/components/organization/teams/use-org-teams";
 import { orgKindOf, useAuth } from "@/context/auth";
 import { useSelectedEvent } from "@/context/selected-event";
+import { useSetup } from "@/context/setup";
 import apiCall from "@/utils/api-call";
 import { cn } from "@/utils/cn";
 import { SCHEDULE_SEASON_FILTERS } from "@/utils/constants/schedule";
@@ -49,7 +52,7 @@ const HOME_AWAY_OPTIONS = [
   { label: "Neutral", value: "neutral" },
 ];
 
-// The API's "today" for Upcoming / Past (the same split the Media page uses).
+// The API's "today", for the next game.
 const apiToday = () => new Date().toISOString().slice(0, 10);
 // This month as "YYYY-MM", the calendar's month when there's no next game.
 const thisMonth = () => {
@@ -57,9 +60,11 @@ const thisMonth = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 };
 
+// Upcoming / Past by each game's match status (not by date), so a game later today is Upcoming and one that has
+// finished today is Past.
 function tabParams(tab: GamesTab): Record<string, string> {
-  if (tab === "Upcoming") return { from: apiToday() };
-  if (tab === "Past") return { to: apiToday() };
+  if (tab === "Upcoming") return { view: "upcoming" };
+  if (tab === "Past") return { view: "past" };
   return {};
 }
 
@@ -159,6 +164,9 @@ export default function SchedulePage() {
   const [nextGame, setNextGame] = useState<ScheduleItem | null>(null);
   const [draftCount, setDraftCount] = useState<{ key: string; count: number } | null>(null);
   const { teams } = useOrgTeams(!isTournament);
+  const { savedSchool } = useSetup();
+  // Export / Print read every game first.
+  const [exporting, setExporting] = useState(false);
 
   // ── Tournament ──
   // The event picked at the top: its games fill the panel. Shared with every page's event picker.
@@ -324,6 +332,24 @@ export default function SchedulePage() {
 
   const searching = !!debouncedSearch || filterCount(filters) > 0;
 
+  // Export Schedule (CSV, or PDF through the print dialog) and Print Schedule: the whole season, in date order.
+  const withAllGames = async (handle: (games: ScheduleItem[]) => void) => {
+    if (exporting) return;
+    setExporting(true);
+    const all = await loadAllGames();
+    setExporting(false);
+    if (!all) {
+      toast.error("Couldn't read your schedule. Please try again.");
+      return;
+    }
+    if (all.length === 0) {
+      toast.error("There are no games to export yet.");
+      return;
+    }
+    handle(all);
+  };
+  const printAll = () => withAllGames((all) => printSchedule(all, savedSchool?.name?.trim() || "Schedule"));
+
   return (
     <div className="flex flex-col gap-6 lg:gap-10">
       <DeleteGameModal game={deleteTarget} onClose={() => setDeleteTarget(null)} onDeleted={refresh} />
@@ -346,14 +372,15 @@ export default function SchedulePage() {
               onChange={(id, name) => setPickedEvent(id ? { id, name } : null)}
             />
           )}
+          {/* Figma: both buttons hug their labels with 24px padding (175px and 128px). */}
           <Button
             variant="glass"
-            label="Import schedule"
+            label="Import Schedule"
             onClick={() => router.push(routes.ui.importSchedule)}
-            className="w-[177px] px-6"
+            className="px-6"
           />
           {!isTournament && (
-            <Button variant="cta" label="Add Game" onClick={() => router.push(routes.ui.addGame)} className="w-[177px]" />
+            <Button variant="cta" label="Add Game" onClick={() => router.push(routes.ui.addGame)} className="px-6" />
           )}
         </div>
       </div>
@@ -401,6 +428,8 @@ export default function SchedulePage() {
               <div className="flex items-start gap-4 lg:gap-6">
                 <SearchInput value={search} onChange={(e) => setSearch(e.target.value)} className="flex-1" />
                 <FiltersPopover
+                  // Figma 2.3: the open Filters button takes a white stroke.
+                  openStroke="white"
                   activeCount={filterCount(filters)}
                   onOpen={() => {
                     setDraft(filters);
@@ -450,7 +479,16 @@ export default function SchedulePage() {
           {/* Opens on the next game's month. Keyed by the month it shows, so it remounts only when the next game
               turns out to be in another month, and this month isn't read twice. */}
           <MiniCalendar key={nextGame?.start.slice(0, 7) ?? thisMonth()} initialDate={nextGame?.start} refreshKey={refreshKey} />
-          {!isTournament && <ScheduleTools onAddGame={() => router.push(routes.ui.addGame)} />}
+          {!isTournament && (
+            <ScheduleTools
+              onAddGame={() => router.push(routes.ui.addGame)}
+              onBulkAdd={() => router.push(routes.ui.importSchedule)}
+              onExportCsv={() => withAllGames(downloadScheduleCsv)}
+              onExportPdf={printAll}
+              onPrint={printAll}
+              busy={exporting}
+            />
+          )}
         </aside>
       </div>
     </div>

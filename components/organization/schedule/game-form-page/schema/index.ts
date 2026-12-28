@@ -12,6 +12,11 @@ export const gameFormSchema = yup.object({
     .trim()
     .required("Opponent is required")
     .max(TITLE_MAX, `Keep it under ${TITLE_MAX} characters`),
+  // The backend matches the teams of a picked organisation by sport, so it's needed then.
+  sports: yup.string().test("needed-for-match", "Pick the sport to match the teams", function (sports) {
+    const { opponentSchool } = this.parent as { opponentSchool?: unknown };
+    return !opponentSchool || Boolean(sports?.trim());
+  }),
   date: yup.string().required("Date is required"),
   isAllDay: yup.boolean(),
   startTime: yup.string().when("isAllDay", {

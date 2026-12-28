@@ -52,6 +52,41 @@ export interface PhotoboothGallery {
 // by a moderator; its image URL is null). Only Fan Hub moderation brings a HIDDEN or REMOVED photo back.
 export type FanWallModerationStatus = "VISIBLE" | "PENDING" | "HIDDEN" | "REMOVED";
 
+// Why fans reported a post (FANHUB_ORG_FAN_WALL_MODERATION_REASONS_ADMIN.md). MINOR_SAFETY and SEXUAL hide it on the first
+// report; any reason hides it once 3 different fans report it.
+export type FanWallModerationReason =
+  | "MINOR_SAFETY"
+  | "SEXUAL"
+  | "VIOLENCE"
+  | "SELF_HARM"
+  | "HARASSMENT"
+  | "HATE"
+  | "PRIVACY"
+  | "ILLEGAL"
+  | "SPAM"
+  | "IMPERSONATION"
+  | "COPYRIGHT"
+  | "OTHER";
+
+export type FanWallModerationSeverity = "CRITICAL" | "HIGH" | "NORMAL" | "LOW";
+
+// The review state at Dime Droppers.
+export type FanWallModerationCaseStatus = "OPEN" | "IN_REVIEW" | "ACTIONED" | "DISMISSED" | "ESCALATED";
+
+// Why a wall post was hidden or reported. Never says who reported it or what they wrote.
+export interface FanWallModeration {
+  status: FanWallModerationStatus;
+  // Each reported reason and how many reports gave it, most serious first. Empty: hidden, reason not known.
+  reasons: { reason: FanWallModerationReason; label: string; count: number }[];
+  topReason: FanWallModerationReason | null;
+  topReasonLabel: string | null;
+  severity: FanWallModerationSeverity;
+  reportCount: number;
+  caseStatus: FanWallModerationCaseStatus | null;
+  // When it was hidden automatically or removed by a moderator; null when it was not hidden.
+  hiddenAt: string | null;
+}
+
 export interface FanWallFan {
   id: string;
   name: string;
@@ -89,6 +124,8 @@ export interface FanWallItem {
   source?: "PHOTOBOOTH" | "UPLOAD";
   // Sent once the moderation backend is live; absent before. A REMOVED item's image URLs are null.
   moderationStatus?: FanWallModerationStatus;
+  // Why it was hidden or reported; null for a visible post that was never reported, absent on older backends.
+  moderation?: FanWallModeration | null;
   photoboothJob:
     | (Omit<PhotoboothJob, "progress" | "fan" | "reviewStatus"> & {
         fan: FanWallFan;
