@@ -1,6 +1,14 @@
 import TeamDetailsPage from "@/components/organization/teams/team-details";
+import { SCHOOL_TEAM_TABS, tabFromSlug } from "@/components/organization/teams/team-tabs";
 
-export default async function Page({ params }: { params: Promise<{ teamId: string }> }) {
-  const { teamId } = await params;
-  return <TeamDetailsPage teamId={teamId} />;
+// ?tab=schedule|players|staff|parents|followers opens that tab; Schedule without it.
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ teamId: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const [{ teamId }, { tab }] = await Promise.all([params, searchParams]);
+  return <TeamDetailsPage teamId={teamId} initialTab={tabFromSlug(SCHOOL_TEAM_TABS, tab)} />;
 }

@@ -50,7 +50,7 @@ export default function ModerationPage() {
 
   const query = search.trim().toLowerCase();
   const photos = useMemo(
-    () => m.photos.filter((p) => (!photoStatus || p.status === photoStatus) && matchesText(query, p.fanName)),
+    () => m.photos.filter((p) => (!photoStatus || p.status === photoStatus) && matchesText(query, p.fanName, p.reason?.label)),
     [m.photos, photoStatus, query]
   );
   const staffOf = (rows: ModeratedStaff[]) =>

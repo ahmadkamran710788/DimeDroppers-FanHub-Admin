@@ -20,11 +20,17 @@ const dash = (v: string | null | undefined) => (v && v.trim() ? v : "—");
 type Status = "Active" | "Invited" | "Expired" | "Declined" | "Withdrawn" | "Not Invited";
 
 // Where a player's invitation stands, from the team's PLAYER role rows (an invite creates one with
-// the player's fanHubPlayerId); the players list itself doesn't carry it.
-function statusOf(player: ExposurePlayer, members: TeamRoleMember[]): { status: Status; email: string | null } {
+// the player's fanHubPlayerId); the players list itself doesn't carry it. Once they've joined, their Fan Hub
+// profile picture comes with it.
+function statusOf(
+  player: ExposurePlayer,
+  members: TeamRoleMember[]
+): { status: Status; email: string | null; avatarUrl?: string | null } {
   const rows = members.filter((m) => m.role === "PLAYER" && m.fanHubPlayerId === player.id);
   const active = rows.find((m) => m.status === "ACTIVE");
-  if (active) return { status: "Active", email: active.fan?.email ?? active.email };
+  if (active) {
+    return { status: "Active", email: active.fan?.email ?? active.email, avatarUrl: active.fan?.avatarUrl || active.fan?.profileUrl };
+  }
   const latest = rows.sort((a, b) => (b.invitedAt ?? b.createdAt).localeCompare(a.invitedAt ?? a.createdAt))[0];
   if (!latest) return { status: "Not Invited", email: null };
   if (latest.status === "INVITED") {
@@ -54,7 +60,10 @@ export default function PlayersTab({ fanHubTeamId, players, members, loading, on
     {
       header: "Player",
       cls: "flex-1 min-w-[200px] py-5",
-      cell: (p) => <PersonCell name={playerName(p)} subtitle={statusOf(p, members).email ?? p.email ?? ""} />,
+      cell: (p) => {
+        const { email, avatarUrl } = statusOf(p, members);
+        return <PersonCell name={playerName(p)} subtitle={email ?? p.email ?? ""} avatarUrl={avatarUrl} />;
+      },
     },
     { header: "No.", cls: "w-16 shrink-0 py-5", cell: (p) => dash(p.number) },
     { header: "Position", cls: "w-24 shrink-0 py-5", cell: (p) => dash(p.position) },

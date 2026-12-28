@@ -9,6 +9,9 @@ export interface GameMatchupSide {
   logoUrl?: string | null;
   // "(H)" / "(A)" beside the logo; left out for a neutral game.
   tag?: "H" | "A" | null;
+  // In the card: the logo fills its 48px circle under the ring (Figma's opponent badge) instead of sitting as a
+  // crest inside it. For a team's own logo, not a stand-in crest.
+  fill?: boolean;
 }
 
 interface GameMatchupProps {
@@ -49,12 +52,24 @@ function RingLogo({ name, logoUrl }: Pick<GameMatchupSide, "name" | "logoUrl">) 
   );
 }
 
+// Figma's opponent badge in the card: the logo fills the 48px circle, the 1.5px 50% white ring drawn over it.
+function FilledLogo({ name, logoUrl }: Pick<GameMatchupSide, "name" | "logoUrl">) {
+  return (
+    <div className="relative size-12 shrink-0 rounded-full overflow-hidden">
+      <TeamAvatar name={name} logo={logoUrl} size={48} className="size-12" />
+      <span aria-hidden className="absolute inset-0 rounded-full border-[1.5px] border-white/50" />
+    </div>
+  );
+}
+
 function Side({ side, align, list }: { side: GameMatchupSide; align: "left" | "right"; list: boolean }) {
   return (
     <div className={cn("relative w-[108px] shrink-0 flex flex-col items-center gap-3", align === "left" && "-mr-0.5")}>
       {list && align === "right" ? (
         // Figma "Opponent logo": the logo fills its 48px circle, no ring.
         <TeamAvatar name={side.name} logo={side.logoUrl} size={48} className="size-12" />
+      ) : side.fill ? (
+        <FilledLogo name={side.name} logoUrl={side.logoUrl} />
       ) : (
         <RingLogo name={side.name} logoUrl={side.logoUrl} />
       )}

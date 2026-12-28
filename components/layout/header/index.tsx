@@ -21,6 +21,16 @@ const ACCOUNT_LINKS = [
   { icon: "/icons/icon-menu-settings.svg", label: "Settings", href: "#" },
 ];
 
+// "TL" for Twin Lakes Academy: the first letters of the name's first two words (Figma "Initials").
+const orgInitials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter((w) => /^[a-z0-9]/i.test(w))
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
+
 // A 40px row: 16px icon, 12px gap, Inter Medium 14. The open page's row (and a hovered one) gets the 6% fill.
 const ACCOUNT_ITEM = cn(MENU_ITEM, "flex items-center gap-3 hover:bg-[#ffffff0f]");
 
@@ -108,15 +118,22 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
           <Image src="/icons/icon-bell-redesign.svg" alt="" width={24} height={24} className="absolute left-2 top-[8.5px]" />
         </button>
 
-        {/* Org info + avatar toggle */}
+        {/* Figma "Organization": the 200px name block, then the 40px avatar 16px after it. */}
         <div className="flex shrink-0 items-center gap-4">
           {org && (
             <div className="hidden sm:flex w-[200px] flex-col items-end text-right">
               <span className="w-full truncate text-base font-semibold leading-6 text-white">{org.name}</span>
-              <span className="w-full truncate text-xs leading-[19px] text-[#a8a8b2]">{org.email}</span>
+              {/* Figma: an underlined white "View Profile" (Captions, 12/19) under the name. */}
+              <Link
+                href={routes.ui.profile}
+                className="max-w-full truncate text-xs leading-[19px] text-white underline decoration-from-font underline-offset-auto hover:text-white/80"
+              >
+                View Profile
+              </Link>
             </div>
           )}
-          {/* Redesign "Avatar + hint": the 40px logo (32x34 inside), then a 16px chevron 4px after it. */}
+          {/* Redesign "Avatar + hint": the 40px logo (32x34 inside), or the organisation's initials; opens the
+              account menu. */}
           <button
             ref={avatarRef}
             type="button"
@@ -124,16 +141,9 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
             aria-expanded={open}
             aria-label="Account menu"
             onClick={() => (open ? close() : setOpen(true))}
-            className="flex shrink-0 items-center gap-1 rounded-full focus:outline-none"
+            className="flex shrink-0 items-center rounded-full focus:outline-none"
           >
-            <ProfileAvatar logoUrl={savedSchool?.logoUrl} />
-            <Image
-              src="/icons/icon-chevron-down-white-sm.svg"
-              alt=""
-              width={16}
-              height={16}
-              className={cn("shrink-0 transition-transform", open && "rotate-180")}
-            />
+            <ProfileAvatar logoUrl={savedSchool?.logoUrl} initials={org?.name ? orgInitials(org.name) : undefined} />
           </button>
         </div>
       </header>

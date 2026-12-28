@@ -7,7 +7,7 @@ import { cn } from "@/utils/cn";
 import { schoolInitials } from "@/utils/helper";
 import { routes } from "@/utils/routes";
 import type { LiveGame, LiveGameSide } from "@/utils/types/command-center";
-import type { SavedSchool } from "@/utils/types/school";
+import { isSchoolSide } from "@/components/organization/command-center/school-side";
 
 const ORDINALS = ["1st", "2nd", "3rd"];
 const ordinal = (n: number) => ORDINALS[n - 1] ?? `${n}th`;
@@ -44,22 +44,12 @@ function GameStatusTag({ ended }: { ended: boolean }) {
   );
 }
 
-// The organisation's own side: its logo is the school's (signed links of one file differ only in their query), or its
-// name is the school's.
-const fileOf = (url: string) => url.split("?")[0];
-const norm = (name: string) => name.trim().toLowerCase();
-function isSchoolSide(side: LiveGameSide | null, school: SavedSchool | null) {
-  if (!side || !school) return false;
-  if (side.logoUrl && school.logoUrl && fileOf(side.logoUrl) === fileOf(school.logoUrl)) return true;
-  return !!side.name && !!school.name && norm(side.name).startsWith(norm(school.name));
-}
-
 // Figma "Logo", 64px: the school's own team on white with its crest 42x44 inside, 2px below the middle; another team's
 // crest filling a circle on 12% white, else its initials.
 function TeamLogo({ side, school }: { side: LiveGameSide | null; school: boolean }) {
   const { savedSchool } = useSetup();
-  // A team without a logo plays as the organisation (the design's own team).
-  const orgLogo = school ? side?.logoUrl || savedSchool?.logoUrl : !side?.logoUrl && savedSchool?.logoUrl;
+  // Only the school's own side falls back to the organisation's logo; an opponent without one shows its initials.
+  const orgLogo = school && (side?.logoUrl || savedSchool?.logoUrl);
   if (orgLogo) {
     return <ProfileAvatar logoUrl={orgLogo} className="size-16" imageClassName="w-[42px] h-[44.16px] mt-1" />;
   }
@@ -70,8 +60,7 @@ function TeamLogo({ side, school }: { side: LiveGameSide | null; school: boolean
   );
 }
 
-// One side: crest, then the name with "record · (H)" under it beside the score; the away side mirrored.
-// The win-loss record isn't in the API yet, so "—".
+// One side: crest, then the name beside the score; the away side mirrored.
 function TeamColumn({ side, points, away }: { side: LiveGameSide | null; points: number; away?: boolean }) {
   const { savedSchool } = useSetup();
   const school = isSchoolSide(side, savedSchool);
@@ -82,12 +71,9 @@ function TeamColumn({ side, points, away }: { side: LiveGameSide | null; points:
     <div className={cn("flex-1 min-w-0 flex flex-col gap-3", away ? "items-end" : "items-start")}>
       <TeamLogo side={side} school={school} />
       <div className={cn("max-w-full flex items-center gap-3", away && "flex-row-reverse")}>
-        <div className={cn("min-w-0 flex flex-col gap-1", away ? "items-end" : "items-start")}>
-          <span title={fullName} className="max-w-full text-base font-semibold leading-6 text-white truncate">
-            {name}
-          </span>
-          <span className="text-xs leading-[19px] text-white/60 whitespace-nowrap">{away ? "— · (A)" : "— · (H)"}</span>
-        </div>
+        <span title={fullName} className="min-w-0 text-base font-semibold leading-6 text-white truncate">
+          {name}
+        </span>
         <span className="shrink-0 font-display font-extrabold text-[28px] leading-9 text-white uppercase">{points}</span>
       </div>
     </div>

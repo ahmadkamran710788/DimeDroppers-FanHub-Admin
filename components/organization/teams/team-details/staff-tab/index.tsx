@@ -89,13 +89,14 @@ export default function StaffTab({ teamId, staff, loading, reload }: StaffTabPro
     return [
       // Figma 3.5: Staff member, Role (152), Access (88), Status (96), Actions (64). Access levels aren't in the
       // roster API yet.
-      { header: "Staff member", cls: PERSON_COL, cell: (s) => <PersonCell name={s.name} subtitle={s.email} /> },
-      { header: "Role", cls: "w-38 shrink-0", cell: (s) => <Text tall>{s.role}</Text> },
-      { header: "Access", cls: "w-22 shrink-0", cell: () => <Text>—</Text> },
-      { header: "Status", cls: "w-24 shrink-0", cell: (s) => <TeamStatusPill label={s.status} /> },
+      { header: "Staff member", cls: PERSON_COL, cell: (s) => <PersonCell name={s.name} subtitle={s.email} size="lg" avatarUrl={s.avatarUrl} /> },
+      { header: "Phone", cls: "w-[176px] shrink-0", cell: (s) => <Text>{s.phone || "—"}</Text> },
+      { header: "Role", cls: "w-[184px] shrink-0", cell: (s) => <Text>{s.role}</Text> },
+      { header: "Access", cls: "w-[128px] shrink-0", cell: () => <Text>—</Text> },
+      { header: "Status", cls: "w-[120px] shrink-0", cell: (s) => <TeamStatusPill label={s.status} /> },
       {
         header: "Actions",
-        cls: ACTIONS_COL,
+        cls: `${ACTIONS_COL} w-[164px]`,
         cell: (s) => <RowActionsMenu items={actionsFor(s)} ariaLabel={`Actions for ${s.name}`} />,
       },
     ];

@@ -2,6 +2,8 @@ export const routes = {
   ui: {
     indexRoute: "/",
     profile: "/profile",
+    // One Organization Profile section's edit page (Figma 9.2), e.g. /profile/edit/organization.
+    profileEdit: (section: string) => `/profile/edit/${section}`,
     // Public claim/registration flow (no session needed — allowed through in proxy.ts): enter an
     // email, pick your organization, submit; the result opens the success or failure screen.
     fanhubClaim: "/fanhub-claim",
@@ -35,7 +37,8 @@ export const routes = {
     inventory: "/inventory",
     teams: "/teams",
     addTeam: "/teams/add",
-    teamDetails: (teamId: string) => `/teams/${teamId}`,
+    // `tab` (e.g. "staff") opens that tab of the team's page.
+    teamDetails: (teamId: string, tab?: string) => (tab ? `/teams/${teamId}?tab=${tab}` : `/teams/${teamId}`),
     editTeam: (teamId: string) => `/teams/${teamId}/edit`,
     addTeamPlayer: (teamId: string) => `/teams/${teamId}/players/new`,
     addTeamStaff: (teamId: string) => `/teams/${teamId}/staff/new`,
@@ -212,6 +215,8 @@ export const routes = {
     // FanHub — Setup Wizard rehydrate: the school plus its schedule events.
     getSchool: (schoolId: string, schedule = 5) => `fanhub/schools/${schoolId}?schedule=${schedule}`,
     // FanHub — Step 2 "Import Schedule": preview an ICS feed, then import it into the school.
+    icsGameChanger: "fanhub/ics/gamechanger",
+    icsLeagueApps: "fanhub/ics/leagueapps",
     icsSportsEngine: "fanhub/ics/sportsengine",
     icsTeamSnap: "fanhub/ics/teamsnap",
     importIcs: (schoolId: string) => `fanhub/schools/${schoolId}/import-ics`,
@@ -233,6 +238,12 @@ export const routes = {
     getSchedule: (id: string) => `fanhub/org/schedules/${id}`,
     updateSchedule: (id: string) => `fanhub/org/schedules/${id}`,
     deleteSchedule: (id: string) => `fanhub/org/schedules/${id}`,
+    // POST { search, page, limit }: organisations on Fan Hub for the Add game opponent dropdown;
+    // `data[0].items` with `pagination`.
+    scheduleOpponents: "fanhub/org/schedules/opponents",
+    // GET ?opponentSchoolId&sports[&level&gender]: the own team and the opponent's team a game would be
+    // mapped to (`data[0].ownTeam` / `opponentTeam`), or the 400 the save would get. Writes nothing.
+    scheduleResolveTeams: "fanhub/org/schedules/resolve-teams",
     // Scorekeeper pool. A pool member is either org-invited (status INVITED) or
     // fan-requested (REQUESTED); the org then accepts/rejects the REQUESTED ones.
     listScorekeeperPool: "fanhub/org/scorekeeper-pool",
@@ -380,6 +391,9 @@ export const routes = {
       `fanhub/org/roster/teams/${schoolTeamId}/players/${playerId}/parents/${parentId}/invite`,
     // Fans following a team, each tagged PLAYER / PARENT / STAFF / FAN: GET ?schoolTeamId=&page=&limit=.
     rosterFollowers: "fanhub/org/roster/followers",
+    // DELETE: ends a fan's follow of the team (`followerId` is the follower's fan.id).
+    rosterFollower: (followerId: string, schoolTeamId: string) =>
+      `fanhub/org/roster/followers/${followerId}?schoolTeamId=${encodeURIComponent(schoolTeamId)}`,
     // Activations — the sponsor slots the org sells (FANHUB_ACTIVATIONS_FRONTEND.md).
     // GET: the slot list for the org's type (School vs Tournament list).
     activationCatalog: "fanhub/org/activations/catalog",

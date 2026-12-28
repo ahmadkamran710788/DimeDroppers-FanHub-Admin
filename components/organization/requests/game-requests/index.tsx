@@ -269,10 +269,6 @@ export default function GameRequests({ config }: GameRequestsProps) {
         onRevoke={(r) => review(r, "revoke")}
         onMessage={message}
         onViewProfile={() => toast("Fan profiles are coming soon.")}
-        // An approved videographer's clips are in Media (no per-game view there yet); otherwise the game itself.
-        onOpen={(r) =>
-          router.push(config.role === "Videographer" && r.status === "ACCEPTED" ? routes.ui.media : routes.ui.editGame(r.game.id))
-        }
       />
 
       <ReviewRequestModal config={config} target={target} action={action} onClose={() => setTarget(null)} onDone={refresh} />

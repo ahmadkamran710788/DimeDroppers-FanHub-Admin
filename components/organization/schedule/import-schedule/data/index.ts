@@ -31,16 +31,16 @@ interface IcsSource {
   name: string;
   // Sent as `platform` to the import endpoint.
   platform: string;
-  // Reads the feed before it's imported. Only TeamSnap and SportsEngine have one on the backend; the other
-  // platforms' links can be typed but not imported yet.
+  // Reads the feed before it's imported. The backend has one for GameChanger, TeamSnap, SportsEngine and
+  // LeagueApps; Exposure has none for an organisation yet, so its link can be typed but not imported.
   previewEndpoint?: string;
 }
 
 export const ICS_SOURCES: Record<IcsSourceId, IcsSource> = {
-  gamechanger: { name: "GameChanger", platform: "GameChanger" },
+  gamechanger: { name: "GameChanger", platform: "GameChanger", previewEndpoint: routes.api.icsGameChanger },
   teamsnap: { name: "TeamSnap", platform: "TeamSnap", previewEndpoint: routes.api.icsTeamSnap },
   sportsengine: { name: "SportsEngine", platform: "SportsEngine", previewEndpoint: routes.api.icsSportsEngine },
-  leagueapps: { name: "LeagueApps", platform: "LeagueApps" },
+  leagueapps: { name: "LeagueApps", platform: "LeagueApps", previewEndpoint: routes.api.icsLeagueApps },
   exposure: { name: "Exposure Events", platform: "Exposure" },
 };
 

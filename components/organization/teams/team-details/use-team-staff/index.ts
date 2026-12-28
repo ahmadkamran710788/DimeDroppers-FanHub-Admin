@@ -20,6 +20,8 @@ interface StaffEntry {
   onStaff: boolean;
   invitationStatus: InvitationStatus;
   invitation: { isExpired: boolean } | null;
+  // Their Fan Hub account once they've joined; avatarUrl is its profile picture.
+  fan?: { avatarUrl: string | null } | null;
 }
 
 // A staff row plus what the row actions need from the API entry.
@@ -28,6 +30,8 @@ export interface TeamStaffMember extends StaffMember {
   invitationStatus: InvitationStatus;
   // A pending invitation past its 7 days; it can be sent again.
   invitationExpired: boolean;
+  // Their Fan Hub profile picture.
+  avatarUrl: string | null;
 }
 
 const ROLE_TITLE: Record<StaffRole, string> = {
@@ -48,6 +52,7 @@ const toMember = (s: StaffEntry): TeamStaffMember => {
     roleValue: s.role,
     invitationStatus: s.invitationStatus,
     invitationExpired,
+    avatarUrl: s.fan?.avatarUrl || null,
   };
 };
 

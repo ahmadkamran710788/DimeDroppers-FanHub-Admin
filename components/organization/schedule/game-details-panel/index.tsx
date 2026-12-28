@@ -15,7 +15,7 @@ const TAB_COPY: Record<Tab, { title: string; description: string; action: string
   Insights: {
     title: "Game insights",
     description: "Key stats, trends and takeaways for this game.",
-    action: "View insights",
+    action: "View Insights",
   },
   "Shop items": {
     title: "Game shop items",
@@ -93,7 +93,8 @@ export default function GameDetailsPanel({ gameId, completed }: GameDetailsPanel
           variant="glass"
           size="compact"
           label={copy.action}
-          className="shrink-0 px-4 whitespace-nowrap"
+          // Figma "Button / Secondary small": 40px tall, 24px each side.
+          className="shrink-0 px-6 whitespace-nowrap"
           onClick={() => {
             const route = TAB_ROUTE[tab];
             if (route) router.push(route(gameId));

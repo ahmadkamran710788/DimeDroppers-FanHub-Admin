@@ -45,6 +45,10 @@ interface InputProps {
   autoComplete?: string;
   // Which on-screen keyboard to show, e.g. "numeric" for a digits-only field.
   inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
+  onFocus?: React.FocusEventHandler<HTMLInputElement>;
+  // Makes the field a combobox that opens a list of choices (e.g. the opponent search): the list's id, whether it
+  // is open, and the id of the highlighted option.
+  combobox?: { listId: string; expanded: boolean; activeId?: string };
 }
 
 export default function Input({
@@ -73,6 +77,8 @@ export default function Input({
   counterInLabel = false,
   autoComplete,
   inputMode,
+  onFocus,
+  combobox,
 }: InputProps) {
   const [showPassword, setShowPassword] = useState(false);
   const isPassword = type === "password";
@@ -125,6 +131,7 @@ export default function Input({
           value={value}
           onChange={onChange}
           onBlur={onBlur}
+          onFocus={onFocus}
           onKeyDown={onKeyDown}
           placeholder={placeholder}
           disabled={disabled}
@@ -132,6 +139,11 @@ export default function Input({
           autoComplete={autoComplete}
           inputMode={inputMode}
           aria-describedby={labelHint ? hintId : undefined}
+          role={combobox ? "combobox" : undefined}
+          aria-autocomplete={combobox ? "list" : undefined}
+          aria-expanded={combobox ? combobox.expanded : undefined}
+          aria-controls={combobox?.expanded ? combobox.listId : undefined}
+          aria-activedescendant={combobox?.expanded ? combobox.activeId : undefined}
           className={cn(
             "w-full h-12 rounded-[8px] text-base font-medium px-4 py-3 border outline-none",
             "focus:border-steel-blue transition-colors disabled:opacity-50",

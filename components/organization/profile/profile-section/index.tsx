@@ -16,14 +16,14 @@ export default function ProfileSection({ title, onEdit, children }: ProfileSecti
         <h3 className="min-w-0 truncate font-display font-extrabold text-[28px] leading-9 uppercase text-white">
           {title}
         </h3>
-        {/* Figma "Secondary small": the 40px glass button, its label 16px in from each side. */}
+        {/* Figma 9.1 "Edit": the 40px glass button, its label 24px in from each side. */}
         <Button
           variant="glass"
           size="compact"
           label="Edit"
           aria-label={`Edit ${title.toLowerCase()}`}
           onClick={onEdit}
-          className="shrink-0 px-4"
+          className="shrink-0 px-6"
         />
       </div>
       {children}

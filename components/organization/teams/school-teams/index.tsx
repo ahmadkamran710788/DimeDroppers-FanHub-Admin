@@ -46,10 +46,8 @@ const STATUS = "Active";
 
 const menuIcon = (name: string) => <Image src={`/icons/menu/${name}.svg`} alt="" width={16} height={16} className="size-4" />;
 
-// Cells read Inter Medium 12 (the Level / Head coach / Athletes columns of Figma's table).
-const Medium = ({ children, leading = "leading-4" }: { children: ReactNode; leading?: string }) => (
-  <span className={`font-medium ${leading} truncate`}>{children}</span>
-);
+// Cells read Small Body, Inter Regular 14/20 (the Sport / Level / Head coach / Athletes columns of Figma's table).
+const Cell = ({ children }: { children: ReactNode }) => <span className="text-sm leading-5 truncate">{children}</span>;
 
 function matches(row: TeamRow, query: string, filters: Filters) {
   const { team, sport } = row;
@@ -57,7 +55,9 @@ function matches(row: TeamRow, query: string, filters: Filters) {
   if (filters.level && team.level !== filters.level) return false;
   if (filters.status && filters.status !== STATUS) return false;
   if (!query) return true;
-  return [team.name, sport.name, team.level ?? "", team.gender ?? ""].some((v) => v.toLowerCase().includes(query));
+  return [team.name, sport.name, team.level ?? "", team.gender ?? "", team.headCoach?.name ?? ""].some((v) =>
+    v.toLowerCase().includes(query)
+  );
 }
 
 interface SchoolTeamsProps {
@@ -115,10 +115,11 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
       cell: ({ team }) => (
         <div className="flex-1 min-w-0 flex items-center gap-2">
           <TeamCrest logoUrl={team.logoUrl} />
-          {/* 41px of text in Figma's 73px row (bottom rule included): it runs 1px into the padding. */}
-          <div className="flex-1 min-w-0 -mb-px flex flex-col gap-1 text-xs text-white">
-            <span className="font-semibold leading-[18px] truncate">{team.name}</span>
-            {subtitle && <span className="leading-[19px] opacity-40 truncate">{subtitle}</span>}
+          {/* Figma: the name Inter Medium 16/24, the line under it Captions 12/19 at 70%. Figma's 79px row draws its
+              rule inside the 16px padding, so the text runs 1px into it here. */}
+          <div className="flex-1 min-w-0 -mb-px flex flex-col gap-1 text-white">
+            <span className="text-base font-medium leading-6 truncate">{team.name}</span>
+            {subtitle && <span className="text-xs leading-[19px] opacity-70 truncate">{subtitle}</span>}
           </div>
         </div>
       ),
@@ -129,14 +130,22 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
       cell: ({ sport }) => (
         <span className="flex min-w-0 items-center gap-1">
           <Image src={sportRowIcon(sport.name)} alt="" width={24} height={24} className="size-6 shrink-0" />
-          <Medium>{sport.name}</Medium>
+          <Cell>{sport.name}</Cell>
         </span>
       ),
     },
-    { header: "Level", cls: "w-32 shrink-0", cell: ({ team }) => <Medium>{team.level ?? "—"}</Medium> },
-    // No head coach or roster counts in the teams API yet.
-    { header: "Head coach", cls: "w-38 shrink-0", cell: () => <Medium leading="leading-5">—</Medium> },
-    { header: "Athletes", cls: "w-24 shrink-0", cell: () => <Medium>—</Medium> },
+    { header: "Level", cls: "w-32 shrink-0", cell: ({ team }) => <Cell>{team.level ?? "—"}</Cell> },
+    {
+      header: "Head coach",
+      cls: "w-38 shrink-0",
+      cell: ({ team }) => <Cell>{team.headCoach?.name || "—"}</Cell>,
+    },
+    // Figma: right-aligned, 24px short of the Status column.
+    {
+      header: "Athletes",
+      cls: "w-24 shrink-0 justify-end pl-2 pr-6",
+      cell: ({ team }) => <Cell>{team.athleteCount ?? "—"}</Cell>,
+    },
     {
       header: "Status",
       cls: "w-26 shrink-0",

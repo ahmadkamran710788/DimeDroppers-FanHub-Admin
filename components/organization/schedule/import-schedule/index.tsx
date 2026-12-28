@@ -28,6 +28,7 @@ import { useExposureSync } from "@/components/organization/schedule/import-sched
 import { backendFetch } from "@/utils/api-call";
 import { SCHOOL_ID_KEY } from "@/utils/auth/session";
 import { routes } from "@/utils/routes";
+import type { ScheduleCsvRowError, ScheduleImportResult } from "@/utils/types/schedule";
 
 // A calendar feed read by Connect, waiting for the footer's Import.
 interface PendingFeed {
@@ -61,6 +62,8 @@ function initialRows(variant: ImportVariant): IcsRow[] {
 }
 
 const games = (n: number) => `${n} ${n === 1 ? "game" : "games"}`;
+// Button labels are title case, as in Figma ("Import 32 Games").
+const Games = (n: number) => `${n} ${n === 1 ? "Game" : "Games"}`;
 
 const NO_SCHOOL = "Your organization couldn't be found. Please reload the page.";
 
@@ -79,12 +82,13 @@ export default function ImportScheduleContent({ variant }: { variant: ImportVari
   const [reading, setReading] = useState(false);
   const [uploaded, setUploaded] = useState<ScrapedSchool | null>(null);
   const [showPreview, setShowPreview] = useState(false);
+  // The last CSV's bad rows (nothing of it was saved).
+  const [rowErrors, setRowErrors] = useState<string[]>([]);
   // Each upload's number, so a file removed while it's still being read doesn't come back.
   const uploadRun = useRef(0);
 
   // Calendar links (.ics).
   const [icsRows, setIcsRows] = useState<IcsRow[]>(() => initialRows(variant));
-  const [autoSync, setAutoSync] = useState(true);
   const [icsConnecting, setIcsConnecting] = useState(false);
   const [pending, setPending] = useState<PendingFeed[]>([]);
   const [importing, setImporting] = useState(false);
@@ -109,6 +113,7 @@ export default function ImportScheduleContent({ variant }: { variant: ImportVari
 
     const run = ++uploadRun.current;
     setReading(true);
+    setRowErrors([]);
     try {
       const body = new FormData();
       body.append("file", file);
@@ -118,10 +123,14 @@ export default function ImportScheduleContent({ variant }: { variant: ImportVari
       if (run !== uploadRun.current) return;
       if (!res.ok) {
         toast.error(json?.message || "Couldn't read that schedule. Please try again.");
+        // A CSV with bad rows: list every one under the dropzone, not just the first.
+        const errors = (Array.isArray(json?.errors) ? json.errors : []) as ScheduleCsvRowError[];
+        setRowErrors(errors.map((e) => e.message).filter(Boolean));
         resetUpload();
         return;
       }
-      const school = (json?.data?.[0]?.school ?? null) as ScrapedSchool | null;
+      const result = (json?.data?.[0] ?? null) as (Omit<ScheduleImportResult, "school"> & { school?: ScrapedSchool }) | null;
+      const school = result?.school ?? null;
       if (!school) {
         toast.error("No schedule could be extracted from that file.");
         resetUpload();
@@ -129,7 +138,12 @@ export default function ImportScheduleContent({ variant }: { variant: ImportVari
       }
       setUploaded(school);
       setLastRead("file");
-      toast.success(json?.message || "Schedule imported.");
+      // "12 games added, 1 already on the schedule."
+      toast.success(
+        typeof result?.added === "number"
+          ? `${games(result.added)} added${result.skipped > 0 ? `, ${result.skipped} already on the schedule` : ""}.`
+          : json?.message || "Schedule imported."
+      );
     } catch {
       if (run !== uploadRun.current) return;
       toast.error("Something went wrong. Please try again.");
@@ -144,6 +158,7 @@ export default function ImportScheduleContent({ variant }: { variant: ImportVari
     uploadRun.current += 1;
     setReading(false);
     setUploaded(null);
+    setRowErrors([]);
   };
 
   // Editing a link drops what Connect read from it.
@@ -274,12 +289,12 @@ export default function ImportScheduleContent({ variant }: { variant: ImportVari
   const uploadedCount = uploaded?.scheduleEvents?.length ?? 0;
   const primary =
     pendingCount > 0
-      ? { label: importing ? "Importing…" : `Import ${games(pendingCount)}`, onClick: importPending, disabled: importing }
+      ? { label: importing ? "Importing…" : `Import ${Games(pendingCount)}`, onClick: importPending, disabled: importing }
       : uploadedCount > 0
-        ? { label: `View ${games(uploadedCount)}`, onClick: backToSchedule, disabled: false }
+        ? { label: `View ${Games(uploadedCount)}`, onClick: backToSchedule, disabled: false }
         : exposureSync.syncedThisVisit
-          ? { label: "View games", onClick: backToSchedule, disabled: false }
-          : { label: "Import games", onClick: () => undefined, disabled: true };
+          ? { label: "View Games", onClick: backToSchedule, disabled: false }
+          : { label: "Import Games", onClick: () => undefined, disabled: true };
 
   const uploadCard = (
     <UploadCard
@@ -290,6 +305,7 @@ export default function ImportScheduleContent({ variant }: { variant: ImportVari
       onClear={clearUpload}
       canPreview={!!uploaded}
       onPreview={() => setShowPreview(true)}
+      rowErrors={rowErrors}
     />
   );
   const icsCard = (badge: string, title: string, description: string) => (
@@ -301,8 +317,6 @@ export default function ImportScheduleContent({ variant }: { variant: ImportVari
       rows={icsRows}
       onUrlChange={(key, url) => editRow(key, { url })}
       onPlatformChange={(key, sourceId) => editRow(key, { sourceId })}
-      autoSync={autoSync}
-      onAutoSyncChange={setAutoSync}
       connecting={icsConnecting}
       onConnect={() => void handleIcsConnect()}
     />

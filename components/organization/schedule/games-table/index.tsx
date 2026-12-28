@@ -9,6 +9,7 @@ import GameStatusTag from "@/components/common/game-status-tag";
 import Loader from "@/components/common/loader";
 import Pagination from "@/components/common/pagination";
 import RowActionsMenu from "@/components/common/row-actions-menu";
+import TeamAvatar from "@/components/common/team-avatar";
 import GameDetailsPanel from "@/components/organization/schedule/game-details-panel";
 import { venueDateParts, venueTime, venueZone } from "@/components/organization/schedule/game-date";
 import {
@@ -20,7 +21,6 @@ import {
   isGameCompleted,
   todayKey,
 } from "@/components/organization/schedule/game-status";
-import { useSetup } from "@/context/setup";
 import { cn } from "@/utils/cn";
 import type { ScheduleItem } from "@/utils/types/schedule";
 
@@ -45,9 +45,8 @@ interface GameRowProps {
 
 function GameRow({ game, today, showZone, onEdit, onDuplicate, onDelete }: GameRowProps) {
   const [expanded, setExpanded] = useState(false);
-  // An opponent without its own logo shows the organisation's.
-  const { savedSchool } = useSetup();
-  const opponentLogo = game.opponentLogoUrl || savedSchool?.logoUrl;
+  // An opponent without its own logo shows its initials.
+  const opponentLogo = game.opponentLogoUrl;
   const { day, month, weekday } = venueDateParts(game);
   const status = gameStatusTag(game, today);
   const kind = gameKind(game);
@@ -77,11 +76,11 @@ function GameRow({ game, today, showZone, onEdit, onDuplicate, onDelete }: GameR
               className="size-10 shrink-0 object-contain"
             />
           ) : (
-            <span className="size-10 shrink-0 rounded-full bg-white/10" />
+            <TeamAvatar name={game.opponent || game.title || "TBD"} size={40} className="size-10" />
           )}
-          {/* Figma: "vs. Ballers" at home, "at Ballers" away. */}
-          <p className="flex-1 min-w-0 text-xs font-medium leading-4 text-white break-words">
-            {game.opponent ? `${game.homeAway === "away" ? "at" : "vs."} ${game.opponent}` : game.title}
+          {/* Figma (Small Body 14/20): "vs Ballers" at home, "at Ballers" away. */}
+          <p className="flex-1 min-w-0 text-sm leading-5 text-white break-words">
+            {game.opponent ? `${game.homeAway === "away" ? "at" : "vs"} ${game.opponent}` : game.title}
           </p>
         </div>
         {/* TEAM */}
@@ -89,7 +88,7 @@ function GameRow({ game, today, showZone, onEdit, onDuplicate, onDelete }: GameR
           {team ? (
             <p className="text-xs leading-[19px] text-white break-words">
               {team.name}
-              {team.level && <span className="block text-[#a8a8b2]">{team.level}</span>}
+              {team.level && <span className="block text-[#ffffff99]">{team.level}</span>}
             </p>
           ) : (
             <span className="text-xs leading-[19px] text-white/40">—</span>
@@ -103,11 +102,11 @@ function GameRow({ game, today, showZone, onEdit, onDuplicate, onDelete }: GameR
             </span>
             <span className="text-xs font-medium leading-4 uppercase text-white whitespace-nowrap">{GAME_KIND_LABEL[kind]}</span>
           </div>
-          {game.location && <p className="text-xs leading-[19px] text-white opacity-40 break-words">{game.location}</p>}
+          {game.location && <p className="text-xs leading-[19px] text-white opacity-60 break-words">{game.location}</p>}
         </div>
-        {/* TIME (venue time) */}
+        {/* TIME (venue time; Small Body 14/20) */}
         <div className="px-2 py-4 flex flex-col justify-center">
-          <span className="text-xs font-medium leading-4 uppercase text-white whitespace-nowrap">{venueTime(game)}</span>
+          <span className="text-sm leading-5 text-white whitespace-nowrap">{venueTime(game)}</span>
           {zone && <span className="text-xs leading-[19px] text-white opacity-40">{zone}</span>}
         </div>
         {/* STATUS */}

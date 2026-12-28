@@ -78,13 +78,13 @@ export default function ParentsTab({ teamId, rows, players, loading, reload }: P
     ];
     return [
       // Not in the design: laid out like the Staff tab (Figma 3.5), Player and Phone in its Role / Access places.
-      { header: "Parent", cls: PERSON_COL, cell: (p) => <PersonCell name={p.name} subtitle={p.email} /> },
-      { header: "Player", cls: "w-38 shrink-0", cell: (p) => <Text tall>{p.player}</Text> },
-      { header: "Phone", cls: "w-22 shrink-0", cell: (p) => <Text>{p.phone || "—"}</Text> },
-      { header: "Status", cls: "w-24 shrink-0", cell: (p) => <TeamStatusPill label={p.status} /> },
+      { header: "Parent", cls: PERSON_COL, cell: (p) => <PersonCell name={p.name} subtitle={p.email} size="lg" avatarUrl={p.avatarUrl} /> },
+      { header: "Player", cls: "w-[216px] shrink-0", cell: (p) => <Text>{p.player}</Text> },
+      { header: "Phone", cls: "w-[192px] shrink-0", cell: (p) => <Text>{p.phone || "—"}</Text> },
+      { header: "Status", cls: "w-[168px] shrink-0", cell: (p) => <TeamStatusPill label={p.status} /> },
       {
         header: "Actions",
-        cls: ACTIONS_COL,
+        cls: `${ACTIONS_COL} w-[160px]`,
         cell: (p) => <RowActionsMenu items={actionsFor(p)} ariaLabel={`Actions for ${p.name}`} />,
       },
     ];

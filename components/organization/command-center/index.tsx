@@ -80,7 +80,7 @@ export default function CommandCenterPage() {
         ))}
       </div>
 
-      {!waiting && <GameCards eventId={eventId} />}
+      {!waiting && <GameCards eventId={eventId} isSchool={kind === "school"} />}
     </div>
   );
 }

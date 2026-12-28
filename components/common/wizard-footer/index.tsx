@@ -20,6 +20,7 @@ interface WizardFooterProps {
   secondaryLabel?: string;
   secondaryIcon?: ReactNode;
   onSecondary?: () => void;
+  secondaryDisabled?: boolean;
   // The extra action's look: "primary" (default, steel blue) or "glass" (Figma's grey "Save Draft", Add Recognition 14.3c).
   secondaryVariant?: "primary" | "glass";
   primaryIcon?: ReactNode;
@@ -46,6 +47,7 @@ export default function WizardFooter({
   secondaryLabel,
   secondaryIcon,
   onSecondary,
+  secondaryDisabled,
   secondaryVariant = "primary",
   primaryIcon,
   primaryIconPosition,
@@ -85,6 +87,7 @@ export default function WizardFooter({
             label={secondaryLabel}
             icon={secondaryIcon}
             onClick={onSecondary}
+            disabled={secondaryDisabled}
             className={secondaryVariant === "glass" ? "px-6" : undefined}
           />
         )}

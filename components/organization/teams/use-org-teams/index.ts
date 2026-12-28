@@ -12,6 +12,11 @@ export interface DepartmentTeam {
   // Boys / Girls / Coed; null when the team's name says nothing.
   gender?: string | null;
   logoUrl: string | null;
+  // The team's head coach (a staff entry, shown before they accept the invite); null for none.
+  headCoach?: { id: string; name: string } | null;
+  // Active players on the roster, and active staff entries.
+  athleteCount?: number;
+  staffCount?: number;
 }
 
 // A sport ("department") and its teams.

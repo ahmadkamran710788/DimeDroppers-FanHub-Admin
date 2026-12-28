@@ -10,6 +10,7 @@ import Tabs from "@/components/common/tabs";
 import PlayersTab from "@/components/organization/teams/tournament-team-details/players-tab";
 import TeamRolesTab from "@/components/organization/teams/tournament-team-details/team-roles-tab";
 import { useTeamRoles } from "@/components/organization/teams/tournament-team-details/use-team-roles";
+import { keepTabInUrl, TOURNAMENT_TEAM_TABS, type TournamentTeamTab } from "@/components/organization/teams/team-tabs";
 import apiCall from "@/utils/api-call";
 import { cn } from "@/utils/cn";
 import { routes } from "@/utils/routes";
@@ -21,9 +22,6 @@ import type {
   TournamentScheduleResponse,
   TreeTeam,
 } from "@/utils/types/exposure-event";
-
-const TABS = ["Players", "Parents", "Staff", "Followers", "Stats", "Schedule"] as const;
-type Tab = (typeof TABS)[number];
 
 // The API caps a page at 100; one team rarely plays more in an event.
 const GAMES_LIMIT = 100;
@@ -59,8 +57,19 @@ interface Loaded {
 // /exposure/teams/{id}/players; the schedule is the team's games in the event, by team id (GET
 // /exposure/schedules?eventId&teamId). Staff and Parents are the team-roles invitations and members. The followers list and
 // stats have no tournament API yet.
-export default function TournamentTeamDetails({ eventId, teamId }: { eventId: string; teamId: string }) {
-  const [tab, setTab] = useState<Tab>("Players");
+interface TournamentTeamDetailsProps {
+  eventId: string;
+  teamId: string;
+  // From ?tab=, so a reload stays on the same tab.
+  initialTab?: TournamentTeamTab;
+}
+
+export default function TournamentTeamDetails({ eventId, teamId, initialTab = "Players" }: TournamentTeamDetailsProps) {
+  const [tab, setTab] = useState<TournamentTeamTab>(initialTab);
+  const openTab = (next: TournamentTeamTab) => {
+    setTab(next);
+    keepTabInUrl(next);
+  };
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const roles = useTeamRoles(teamId);
 
@@ -164,7 +173,7 @@ export default function TournamentTeamDetails({ eventId, teamId }: { eventId: st
 
       {/* Tabs */}
       <div className="rounded-[8px] p-6 flex flex-col gap-6 isolate bg-surface-07">
-        <Tabs tabs={TABS} active={tab} onChange={setTab} counts={{ Players: loaded.players.length, Followers: team.followerCount, Schedule: games.length }} />
+        <Tabs tabs={TOURNAMENT_TEAM_TABS} active={tab} onChange={openTab} counts={{ Players: loaded.players.length, Followers: team.followerCount, Schedule: games.length }} />
         {tab === "Players" ? (
           <PlayersTab
             fanHubTeamId={teamId}

@@ -96,7 +96,19 @@ export default function PhotosTable({ photos, loading, error, filtered, onRemove
                 <span className="px-2 py-3 flex">
                   <StatusPill label={status.label} color={status.color} textClassName={status.text} />
                 </span>
-                <span className="px-2 py-3 text-sm leading-5 text-[#ffffffcc]">{status.note}</span>
+                <div className="min-w-0 px-2 py-3 flex flex-col items-start gap-1.5">
+                  {photo.reason && (
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <StatusPill label={photo.reason.label} color={photo.reason.color} textClassName={photo.reason.text} />
+                      {photo.reportCount > 0 && (
+                        <span className="text-xs leading-4 text-[#ffffff99] whitespace-nowrap">
+                          {photo.reportCount} {photo.reportCount === 1 ? "report" : "reports"}
+                        </span>
+                      )}
+                    </span>
+                  )}
+                  <span className="text-sm leading-5 text-[#ffffffcc]">{status.note}</span>
+                </div>
                 <span className="px-2 py-3 text-sm leading-5 text-white whitespace-nowrap">{fmtDate(photo.date)}</span>
                 <div className="pl-2 pr-4 py-3 flex justify-end">
                   {photo.onWall ? (

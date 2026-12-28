@@ -6,8 +6,6 @@ import Button from "@/components/common/button";
 import Input from "@/components/common/input";
 import SectionCard from "@/components/common/section-card";
 import Select from "@/components/common/select";
-import Toggle from "@/components/common/toggle";
-import Tooltip from "@/components/common/tooltip";
 import {
   CLUB_PLATFORM_OPTIONS,
   ICS_SOURCES,
@@ -33,8 +31,6 @@ interface IcsCardProps {
   rows: IcsRow[];
   onUrlChange: (key: string, url: string) => void;
   onPlatformChange?: (key: string, sourceId: IcsSourceId) => void;
-  autoSync: boolean;
-  onAutoSyncChange: (on: boolean) => void;
   connecting: boolean;
   onConnect: () => void;
 }
@@ -77,8 +73,6 @@ export default function IcsCard({
   rows,
   onUrlChange,
   onPlatformChange,
-  autoSync,
-  onAutoSyncChange,
   connecting,
   onConnect,
 }: IcsCardProps) {
@@ -105,30 +99,13 @@ export default function IcsCard({
           </div>
         )
       )}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <Button
-          variant="glass"
-          label={connecting ? "Connecting…" : "Connect"}
-          onClick={onConnect}
-          disabled={connecting}
-          className="w-[177px]"
-        />
-        <div className="flex items-center gap-2">
-          <Tooltip label="Keep your games updated from the calendar" side="top">
-            <span tabIndex={0} aria-label="What is Auto Sync?" className="inline-flex rounded-full outline-none">
-              <Image src="/icons/icon-help-circle.svg" alt="" width={24} height={24} className="size-6" />
-            </span>
-          </Tooltip>
-          <Toggle
-            label="Auto Sync"
-            checked={autoSync}
-            onChange={onAutoSyncChange}
-            labelPosition="right"
-            className="gap-2"
-            labelClassName="font-semibold leading-6"
-          />
-        </div>
-      </div>
+      <Button
+        variant="glass"
+        label={connecting ? "Connecting…" : "Connect"}
+        onClick={onConnect}
+        disabled={connecting}
+        className="w-[177px]"
+      />
     </SectionCard>
   );
 }

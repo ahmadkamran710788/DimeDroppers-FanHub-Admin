@@ -16,7 +16,7 @@ export interface RequestContext {
   teamId?: string | null;
   // Past games the fan was this role's official at.
   games?: number;
-  // The fan's photo, when they are on the team's roster.
+  // The fan's photo, when they are on the team's roster or staff, or follow it (the requests list sends none).
   avatarUrl?: string | null;
 }
 
@@ -34,6 +34,19 @@ interface RosterPlayer {
   fan: RosterFan | null;
   parents: { fan: RosterFan | null }[];
 }
+
+// One entry of GET /fanhub/org/roster/staff?schoolTeamId=.
+interface RosterStaff {
+  fan?: RosterFan | null;
+}
+
+// One page of GET /fanhub/org/roster/followers?schoolTeamId=.
+interface FollowersPage {
+  items?: { fan?: RosterFan | null }[];
+}
+
+// The API's page size cap for followers.
+const FOLLOWERS_LIMIT = 200;
 
 // How a fan is linked to a team's roster.
 interface RosterLink {
@@ -69,12 +82,25 @@ export async function fetchGameTeamId(gameId: string): Promise<string | null> {
   return game?.teamId ?? null;
 }
 
+// A list endpoint's rows (a plain `data` array); none when the call fails.
+async function getRows<T>(endpoint: string, teamId: string): Promise<T[]> {
+  try {
+    const res = await backendFetch(`${endpoint}?schoolTeamId=${encodeURIComponent(teamId)}`, { cache: "no-store" });
+    return res.ok ? (((await res.json()) as { data?: T[] }).data ?? []) : [];
+  } catch {
+    return [];
+  }
+}
+
 async function loadRoster(teamId: string): Promise<Map<string, RosterLink>> {
   const links = new Map<string, RosterLink>();
   try {
-    const res = await backendFetch(`${routes.api.rosterPlayers}?schoolTeamId=${encodeURIComponent(teamId)}`, { cache: "no-store" });
-    if (!res.ok) return links;
-    const players = ((await res.json()) as { data?: RosterPlayer[] }).data ?? [];
+    const [players, staff, followers] = await Promise.all([
+      getRows<RosterPlayer>(routes.api.rosterPlayers, teamId),
+      getRows<RosterStaff>(routes.api.rosterStaff, teamId),
+      // The first page (up to 200) is enough for photos.
+      getData<FollowersPage>(routes.api.rosterFollowers, { schoolTeamId: teamId, page: 1, limit: FOLLOWERS_LIMIT }),
+    ]);
     for (const p of players.filter((row) => row.onRoster)) {
       if (p.fan && !links.has(p.fan.id)) {
         links.set(p.fan.id, { label: p.number ? `Player · #${p.number}` : "Player", avatarUrl: p.fan.avatarUrl });
@@ -85,6 +111,10 @@ async function loadRoster(teamId: string): Promise<Map<string, RosterLink>> {
           links.set(parent.fan.id, { label: `Parent · ${shortName(p.firstName, p.lastName)}`, avatarUrl: parent.fan.avatarUrl });
         }
       }
+    }
+    // Staff and followers only add a photo for a fan who isn't a player or parent on the team.
+    for (const fan of [...staff.map((s) => s.fan), ...(followers?.items ?? []).map((f) => f.fan)]) {
+      if (fan && !links.has(fan.id)) links.set(fan.id, { label: "Fan", avatarUrl: fan.avatarUrl });
     }
   } catch {
     // Silent: the fan line falls back to "Fan".
