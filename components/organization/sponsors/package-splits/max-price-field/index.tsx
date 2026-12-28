@@ -1,6 +1,5 @@
 "use client";
 
-import { DollarSign } from "lucide-react";
 import Input from "@/components/common/input";
 import { formatCents } from "@/components/sponsor/sponsor-api";
 import { previewParts, unsoldGames } from "@/components/sponsor/package-splits/data";
@@ -17,9 +16,9 @@ interface MaxPriceFieldProps {
   disabled?: boolean;
 }
 
-// A package's "Max price per sponsor" on the organisation's preview: the price of one game, and the parts the typed
-// max cuts the unsold games into, worked out as the backend does (sold parts keep their games). Saved with the
-// preview's Save.
+// A package's "Max price per sponsor" in its edit form (Figma 1510:16045): the white field, then the parts the typed
+// max cuts the unsold games into, worked out as the backend does (sold parts keep their games), e.g. "One part:
+// 21 games, $525.00". Saved with the form's Save Package.
 export default function MaxPriceField({ setting, currency, value, onChange, error, disabled }: MaxPriceFieldProps) {
   const unsold = unsoldGames(setting.splits);
   const amount = parseMoney(value);
@@ -30,25 +29,24 @@ export default function MaxPriceField({ setting, currency, value, onChange, erro
   function partsText() {
     if (setting.perGameCents <= 0) return "Switch on placements in this package to price it.";
     if (unsold === 0) return "No unsold games. A max applies to games added later.";
-    if (sizes.length <= 1) return `One part: ${plural(unsold, "game")}, ${price(unsold)}`;
+    const sold = setting.takenSplitCount > 0 ? ` · ${plural(setting.takenSplitCount, "sold part")} kept as sold` : "";
+    if (sizes.length <= 1) return `One part: ${plural(unsold, "game")}, ${price(unsold)}${sold}`;
     // [8, 7] → "8 games ($480) and 7 games ($420)"; [1 × 15] → "15 × 1 game ($60)".
     const groups = [...new Set(sizes)].map((size) => ({ size, count: sizes.filter((s) => s === size).length }));
     const text = groups
       .map((g) => `${g.count > 1 ? `${g.count} × ` : ""}${plural(g.size, "game")} (${price(g.size)})`)
       .join(" and ");
-    return `${sizes.length} parts: ${text}`;
+    return `${sizes.length} parts: ${text}${sold}`;
   }
 
   return (
-    <div className="rounded-[10px] border border-[#2a2a2a] bg-[#141414] p-3 flex flex-col gap-2">
+    <div className="flex flex-col gap-2">
       <Input
-        variant="dark"
         label="Max price per sponsor"
-        labelClassName="text-xs font-semibold text-white/80"
+        labelClassName="text-white leading-6"
         name={`max-price-${setting.tier}`}
         inputMode="decimal"
         placeholder="No max"
-        icon={<DollarSign className="w-4 h-4" />}
         value={value}
         onChange={(e) => {
           const typed = typedMoney(e.target.value);
@@ -56,14 +54,10 @@ export default function MaxPriceField({ setting, currency, value, onChange, erro
         }}
         error={error}
         disabled={disabled}
-        inputClassName="h-10 text-sm pr-3 pl-10"
+        // Figma's placeholder is navy at 50%.
+        inputClassName="placeholder:text-[#0b1c2d80]"
       />
-      <p className="text-xs text-[#a8a8a8]">
-        {`${formatCents(setting.perGameCents, currency)} per game · ${plural(unsold, "unsold game")}`}
-        {setting.takenSplitCount > 0 &&
-          ` · ${plural(setting.takenSplitCount, "sold part")} ${setting.takenSplitCount === 1 ? "keeps its" : "keep their"} games`}
-      </p>
-      <p className="text-xs text-[#d4d4d8]">{partsText()}</p>
+      <p className="text-sm leading-5 text-white/70">{partsText()}</p>
     </div>
   );
 }

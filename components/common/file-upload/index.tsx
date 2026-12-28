@@ -29,6 +29,15 @@ interface FileUploadProps {
   relaxed?: boolean;
   /** Shown faded and can't take a file, e.g. a field the backend doesn't save yet. */
   disabled?: boolean;
+  /**
+   * Shows the picked image as Figma's 129.6×72 landscape logo (Add sponsor's "Uploaded logo", 16.5b), for wide
+   * logos, instead of the 72px circle.
+   */
+  landscape?: boolean;
+  /** Keeps the helper line above the picked file too, not only above the empty dropzone (Add sponsor, 16.5b). */
+  helperWithFile?: boolean;
+  /** Extra utilities for Choose File (120px by default), e.g. Add sponsor's auto width with 24px sides. */
+  chooseButtonClassName?: string;
 }
 
 // 26_214_400 → "25 MB", 320_000 → "313 KB".
@@ -53,6 +62,9 @@ export default function FileUpload({
   prompt,
   relaxed = false,
   disabled = false,
+  landscape = false,
+  helperWithFile = false,
+  chooseButtonClassName,
 }: FileUploadProps) {
   const light = tone === "light";
   const text = light ? "text-midnight-navy" : "text-white";
@@ -95,62 +107,76 @@ export default function FileUpload({
   const resolvedAccept = accept ?? (variant === "image" ? ".png,.jpg,.jpeg,.svg" : ".csv");
   const showExisting = !file && variant === "image" && !!existingUrl;
   const imageSrc = previewUrl ?? (showExisting ? existingUrl : null);
+  const helperLine = helper && (
+    <p
+      className={cn(
+        "text-sm",
+        relaxed ? "leading-5" : "leading-[1.21]",
+        light ? "text-midnight-navy/60" : "text-[#a8a8b2]"
+      )}
+    >
+      {helper}
+    </p>
+  );
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
       {label && <span className={cn("text-base font-medium leading-6", text)}>{label}</span>}
 
       {file || showExisting ? (
-        <div className="flex items-center gap-6">
-          {imageSrc && (
-            <Image
-              src={imageSrc}
-              alt={file?.name ?? "Current logo"}
-              width={72}
-              height={72}
-              // A local blob: preview, or a logo on a remote host with no configured image domain.
-              unoptimized
-              className="size-[72px] shrink-0 rounded-full object-cover bg-[#231f20]"
-            />
-          )}
-          <div className="flex-1 min-w-0 flex items-start justify-between gap-4">
-            <div className="min-w-0 flex flex-col gap-1">
-              <span className={cn("text-base font-medium truncate", relaxed ? "leading-6" : "leading-[1.21]", text)}>
-                {file?.name ?? "Current logo"}
-              </span>
-              {file && (
-                <span className={cn("text-xs leading-[19px]", light ? "text-midnight-navy/50" : "text-white/50")}>
-                  {formatSize(file.size)}
+        <>
+          {helperWithFile && helperLine}
+          <div className="flex items-center gap-6">
+            {imageSrc && (
+              <Image
+                src={imageSrc}
+                alt={file?.name ?? "Current logo"}
+                width={landscape ? 130 : 72}
+                height={72}
+                // A local blob: preview, or a logo on a remote host with no configured image domain.
+                unoptimized
+                className={
+                  landscape
+                    ? "w-[129.6px] h-[72px] shrink-0 object-contain"
+                    : "size-[72px] shrink-0 rounded-full object-cover bg-[#231f20]"
+                }
+              />
+            )}
+            <div className="flex-1 min-w-0 flex items-start justify-between gap-4">
+              <div className="min-w-0 flex flex-col gap-1">
+                <span className={cn("text-base font-medium truncate", relaxed ? "leading-6" : "leading-[1.21]", text)}>
+                  {file?.name ?? "Current logo"}
                 </span>
+                {file && (
+                  <span className={cn("text-xs leading-[19px]", light ? "text-midnight-navy/50" : "text-white/50")}>
+                    {formatSize(file.size)}
+                  </span>
+                )}
+              </div>
+              {onClear || file ? (
+                <Button
+                  variant="text"
+                  size="icon"
+                  aria-label={file ? `Remove ${file.name}` : "Remove current logo"}
+                  icon={
+                    relaxed ? (
+                      <Image src="/icons/icon-trash-red-24.svg" alt="" width={24} height={24} className="size-6" />
+                    ) : (
+                      <Image src="/icons/icon-trash-red.svg" alt="" width={20} height={20} className="size-5" />
+                    )
+                  }
+                  onClick={handleClear}
+                  className={cn("rounded-none hover:opacity-80", relaxed ? "size-6" : "size-5")}
+                />
+              ) : (
+                <Button variant="glass" size="sm" label="Change" onClick={() => inputRef.current?.click()} />
               )}
             </div>
-            {onClear || file ? (
-              <Button
-                variant="text"
-                size="icon"
-                aria-label={file ? `Remove ${file.name}` : "Remove current logo"}
-                icon={
-                  relaxed ? (
-                    <Image src="/icons/icon-trash-red-24.svg" alt="" width={24} height={24} className="size-6" />
-                  ) : (
-                    <Image src="/icons/icon-trash-red.svg" alt="" width={20} height={20} className="size-5" />
-                  )
-                }
-                onClick={handleClear}
-                className={cn("rounded-none hover:opacity-80", relaxed ? "size-6" : "size-5")}
-              />
-            ) : (
-              <Button variant="glass" size="sm" label="Change" onClick={() => inputRef.current?.click()} />
-            )}
           </div>
-        </div>
+        </>
       ) : (
         <>
-          {helper && (
-            <p className={cn("text-sm", relaxed ? "leading-5" : "leading-[1.21]", light ? "text-midnight-navy/60" : "text-[#a8a8b2]")}>
-              {helper}
-            </p>
-          )}
+          {helperLine}
           <div
             aria-disabled={disabled || undefined}
             onDragOver={(e) => {
@@ -177,14 +203,16 @@ export default function FileUpload({
               height={24}
               className={cn("size-6", light && "brightness-0 opacity-80")}
             />
-            <p className={cn("text-base font-medium leading-6 text-center", text)}>{prompt ?? "Drag & Drop your file here."}</p>
+            <p className={cn("text-base font-medium leading-6 text-center", text)}>
+              {prompt ?? "Drag & Drop your file here."}
+            </p>
             <p className={cn("text-sm leading-5 text-center opacity-40", text)}>or</p>
             <Button
               variant={light ? "secondary" : "glass"}
               size="sm"
               label="Choose File"
               // No handler of its own: the click reaches the box, which opens the picker once.
-              className="w-[120px]"
+              className={cn("w-[120px]", chooseButtonClassName)}
               disabled={disabled}
             />
           </div>

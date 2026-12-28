@@ -74,8 +74,9 @@ export default function FloatingPanel({
     if (!anchor || !panel) return;
 
     const t = anchor.getBoundingClientRect();
-    // Set the select list's width before measuring, so the clamps below use the real size.
-    const minWidth = align === "start" ? t.width : undefined;
+    // Set the select list's width before measuring, so the clamps below use the real size: at least the anchor's,
+    // and never under a minimum the panel's own classes give (e.g. a 200px menu under Add-ons' 77px status pill).
+    const minWidth = align === "start" ? Math.max(t.width, parseFloat(getComputedStyle(panel).minWidth) || 0) : undefined;
     if (minWidth !== undefined) panel.style.minWidth = `${minWidth}px`;
     const panelW = panel.offsetWidth;
     const panelH = panel.offsetHeight;

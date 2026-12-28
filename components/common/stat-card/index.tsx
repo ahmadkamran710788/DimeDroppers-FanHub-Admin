@@ -28,6 +28,9 @@ interface StatCardProps extends Stat {
   singleLineWide?: boolean;
   // Colours the caption (e.g. text-success for a gain) without the trend arrow.
   captionClassName?: string;
+  // Draws a zero value at full strength, as Sponsors' empty tiles do (Figma 16.1b). Off by default, so other pages
+  // keep their faded zero.
+  plainZero?: boolean;
 }
 
 // Figma "Stat tile": label, big value, caption on a faint bordered card. A zero value is faded
@@ -43,6 +46,7 @@ export default function StatCard({
   tall = false,
   singleLineWide = false,
   captionClassName,
+  plainZero = false,
 }: StatCardProps) {
   // The tall tile has the relaxed label and caption lines.
   const roomy = relaxed || tall;
@@ -65,7 +69,7 @@ export default function StatCard({
         className={cn(
           "font-display font-extrabold text-[48px] text-white whitespace-nowrap truncate",
           tall ? "leading-[56px]" : "leading-[52px]",
-          value === "0" && (relaxed ? "opacity-25" : "opacity-40")
+          value === "0" && !plainZero && (relaxed ? "opacity-25" : "opacity-40")
         )}
       >
         {value}

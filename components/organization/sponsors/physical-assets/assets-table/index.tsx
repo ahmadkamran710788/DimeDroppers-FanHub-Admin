@@ -1,108 +1,85 @@
 "use client";
 
 import Button from "@/components/common/button";
-import GenericTable, { type Column } from "@/components/common/generic-table";
+import StatusPill from "@/components/common/status-pill";
+import { BODY, HeadCell, RULE, SUB, TITLE } from "@/components/common/table-cells";
 import ArtworkTile from "@/components/organization/sponsors/physical-assets/artwork-tile";
 import {
-  BRANDS,
-  INVENTORY,
-  initials,
+  ARTWORK_STATUS,
   shortDate,
-  type SoldAsset,
+  typeAndSize,
+  type ArtworkStatus,
+  type PhysicalAsset,
 } from "@/components/organization/sponsors/physical-assets/data";
+import SponsorLogo from "@/components/organization/sponsors/sponsor-logo";
+import { cn } from "@/utils/cn";
 
-interface Row {
-  key: string;
-  type: string;
-  size: string;
-  // The first row of its asset shows the asset's name; the rest keep it for screen readers only.
-  first: boolean;
-  // null: nobody has bought this asset yet.
-  asset: SoldAsset | null;
+// Figma's columns (1492:15075): 256 / 232 / 304 / 152 / 128 = the card's 1072. The asset column takes any extra width.
+const COLUMNS = "grid grid-cols-[minmax(256px,1fr)_232px_304px_152px_128px]";
+
+// A physical asset's artwork status as its Figma chip.
+export function ArtworkChip({ status }: { status: ArtworkStatus }) {
+  const chip = ARTWORK_STATUS[status];
+  return <StatusPill label={chip.label} color={chip.fill} textClassName={chip.text} />;
 }
 
 interface AssetsTableProps {
-  assets: SoldAsset[];
+  assets: PhysicalAsset[];
   onView: (id: string) => void;
 }
 
-// Every physical asset with the sponsors who bought it, one row each, and what each sponsor uploaded.
+// Physical assets (Figma 16.3, 1492:15074): each physical asset, the sponsor who bought it, what they uploaded and
+// where its artwork stands, with View to open it.
 export default function AssetsTable({ assets, onView }: AssetsTableProps) {
-  const rows = INVENTORY.flatMap((iv): Row[] => {
-    const sold = assets.filter((a) => a.type === iv.name);
-    if (sold.length === 0) return [{ key: iv.name, type: iv.name, size: iv.size, first: true, asset: null }];
-    return sold.map((a, i) => ({ key: a.id, type: iv.name, size: iv.size, first: i === 0, asset: a }));
-  });
-
-  const columns: Column<Row>[] = [
-    {
-      header: "Physical Asset",
-      cls: "w-[260px] shrink-0",
-      cell: (r) => (
-        <span className={r.first ? "flex flex-col gap-0.5 min-w-0" : "sr-only"}>
-          <span className="text-[15px] font-semibold leading-5 break-words">{r.type}</span>
-          <span className="text-xs font-normal text-white/60">{r.size}</span>
-        </span>
-      ),
-    },
-    {
-      header: "Sponsor",
-      cls: "w-[260px] shrink-0",
-      cell: (r) => {
-        if (!r.asset) return <span className="text-white/40">No sponsor yet</span>;
-        const brand = BRANDS[r.asset.sponsor];
-        return (
-          <span className="flex items-center gap-2.5 min-w-0">
-            <span
-              aria-hidden
-              className="flex-none size-[34px] rounded-lg flex items-center justify-center font-display font-bold text-xs border border-white/10"
-              style={{ backgroundColor: brand.bg, color: brand.fg }}
-            >
-              {initials(r.asset.sponsor)}
-            </span>
-            <span className="text-sm break-words">{r.asset.sponsor}</span>
-          </span>
-        );
-      },
-    },
-    {
-      header: "Sponsor’s Upload",
-      cls: "flex-1 min-w-[340px]",
-      cell: (r) => {
-        const a = r.asset;
-        if (!a) return <span className="text-white/40">—</span>;
-        if (!a.file) return <span className="text-sm text-amber-300">Not uploaded yet</span>;
-        return (
-          <span className="flex items-center gap-3 w-full min-w-0">
-            <ArtworkTile asset={a} height={36} />
-            <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-              <span className="text-sm truncate">{a.file}</span>
-              <span className="text-xs font-normal text-white/60">{`Uploaded ${shortDate(a.uploaded)}`}</span>
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              label="View"
-              aria-label={`View ${a.sponsor}’s upload for ${r.type}`}
-              onClick={() => onView(a.id)}
-              className="h-9 px-4"
-            />
-          </span>
-        );
-      },
-    },
-  ];
-
   return (
     <section className="rounded-[8px] p-6 isolate bg-surface-06 min-w-0">
-      <GenericTable
-        columns={columns}
-        rows={rows}
-        getKey={(r) => r.key}
-        empty="No physical assets yet."
-        headerCellClassName="bg-white/[0.08]"
-        cellClassName="bg-white/[0.04] py-3.5"
-      />
+      <div className="overflow-x-auto">
+        <div className={cn(COLUMNS, "min-w-[1072px]")}>
+          <HeadCell className="pl-4">Physical Asset</HeadCell>
+          <HeadCell>Sponsor</HeadCell>
+          <HeadCell>Sponsor’s Upload</HeadCell>
+          <HeadCell>Status</HeadCell>
+          <HeadCell className="justify-center pr-4">Actions</HeadCell>
+
+          {assets.map((a) => (
+            <div key={a.id} className={cn("col-span-full grid grid-cols-subgrid items-center py-4 bg-[#ffffff0a]", RULE)}>
+              <div className="min-w-0 pl-4 pr-2 flex flex-col gap-1 break-words">
+                <p className={TITLE}>{a.name}</p>
+                <p className={SUB}>{typeAndSize(a)}</p>
+              </div>
+
+              <div className="min-w-0 px-2 flex items-center gap-2">
+                {a.sponsor ? (
+                  <>
+                    <SponsorLogo name={a.sponsor.name} src={a.sponsor.logo} wholeTile />
+                    <p className={cn(TITLE, "flex-1 min-w-0 break-words")}>{a.sponsor.name}</p>
+                  </>
+                ) : (
+                  <p className="text-sm leading-5 text-white/50">No sponsor yet</p>
+                )}
+              </div>
+
+              <div className="min-w-0 px-2 flex items-center gap-3">
+                {a.sponsor && a.upload && <ArtworkTile sponsor={a.sponsor} size="thumb" />}
+                {a.sponsor && (
+                  <div className="flex-1 min-w-0 flex flex-col gap-1 break-words">
+                    <p className={BODY}>{a.upload ? a.upload.file : "Not uploaded yet"}</p>
+                    <p className={SUB}>{a.upload ? `Uploaded ${shortDate(a.upload.uploaded)}` : `Due ${shortDate(a.due)}`}</p>
+                  </div>
+                )}
+              </div>
+
+              <div className="px-2 flex">{a.status && <ArtworkChip status={a.status} />}</div>
+
+              <div className="pl-2 pr-4 flex justify-end">
+                {a.sponsor && (
+                  <Button variant="glass" label="View" aria-label={`View ${a.name}`} className="h-10 px-6" onClick={() => onView(a.id)} />
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }
