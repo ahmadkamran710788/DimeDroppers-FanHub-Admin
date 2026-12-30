@@ -69,7 +69,7 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
           // Redesign "Topbar": 80px with its 1px bottom border, 40px in, 24px between the parts.
           // z-20 keeps header tooltips above the page content (main is z-10).
           // Phones: 12px between them, so the title has room.
-          "relative z-20 h-20 flex items-center gap-3 sm:gap-6 px-4 lg:px-10 shrink-0",
+          "relative z-20 h-20 flex items-center gap-3 max-[359px]:gap-2 sm:gap-6 px-4 lg:px-10 shrink-0",
           "bg-[#00000099] border-b border-[#ffffff26]",
           className
         )}
@@ -85,7 +85,7 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
           </button>
         )}
         {/* On phones the title wraps onto a second line instead of being cut off. */}
-        <h1 className="flex-1 min-w-0 line-clamp-2 sm:line-clamp-1 font-display font-extrabold text-lg leading-5 sm:text-xl lg:text-[28px] lg:leading-9 uppercase text-white">
+        <h1 className="flex-1 min-w-0 line-clamp-2 sm:line-clamp-1 font-display font-extrabold text-lg max-[359px]:text-base leading-5 sm:text-xl lg:text-[28px] lg:leading-9 uppercase text-white">
           {title}
         </h1>
 

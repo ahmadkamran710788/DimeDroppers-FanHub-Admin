@@ -84,7 +84,7 @@ export default function DashboardLayout({
           <OrgChatProvider>
             <SelectedEventProvider>
             {/* Figma's frame fill on every admin page, under the sidebar and the top bar too. */}
-            <div className="flex h-screen bg-[linear-gradient(90deg,#06080e_0%,#000000_100%)] overflow-hidden">
+            <div className="flex h-dvh bg-[linear-gradient(90deg,#06080e_0%,#000000_100%)] overflow-hidden">
               <Sidebar
                 open={sidebarOpen}
                 onClose={() => setSidebarOpen(false)}

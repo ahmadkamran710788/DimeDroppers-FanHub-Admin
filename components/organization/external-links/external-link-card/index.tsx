@@ -209,12 +209,12 @@ export default function ExternalLinkCard({ config }: ExternalLinkCardProps) {
               // Nothing to test in an empty field, or on a site the test can't reach (a GoFan / NFHS Network field
               // still says why when pressed).
               disabled={!current || checking || (!config.strictHost && !canTest)}
-              className="shrink-0 self-start sm:mt-8 px-6 whitespace-nowrap disabled:opacity-40"
+              className="shrink-0 sm:self-start sm:mt-8 px-6 whitespace-nowrap disabled:opacity-40"
             />
           )}
         </div>
         {showHint && (
-          <p className="h-6 flex items-center text-xs leading-[19px] text-white/70">
+          <p className="sm:h-6 flex items-center text-xs leading-[19px] text-white/70">
             Paste your link, then test it. You can save after a successful test.
           </p>
         )}

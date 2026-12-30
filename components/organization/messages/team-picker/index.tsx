@@ -18,7 +18,7 @@ import type { DivisionTeamsTreeResponse, TreeEvent } from "@/utils/types/exposur
 // Clickable team rows (logo, two lines of text): native <button>s, not action buttons. Figma 7.2: a 4% card with
 // a 8% outline, 16px padding and gaps.
 const ROW =
-  "cursor-pointer w-full shrink-0 flex items-center gap-4 p-4 rounded-[8px] border border-[#ffffff14] bg-[#ffffff0a] hover:bg-[#ffffff14] text-left transition-colors";
+  "cursor-pointer w-full shrink-0 flex items-center gap-4 max-sm:gap-3 p-4 max-sm:p-3 rounded-[8px] border border-[#ffffff14] bg-[#ffffff0a] hover:bg-[#ffffff14] text-left transition-colors";
 
 interface TeamPickerProps {
   onPick: (team: ChatTeam) => void;
@@ -29,8 +29,8 @@ function Row({ onClick, avatar, title, subtitle }: { onClick: () => void; avatar
     <button type="button" onClick={onClick} className={ROW}>
       {avatar}
       <span className="flex-1 flex flex-col min-w-0">
-        <span className="truncate text-base font-semibold leading-6 text-white">{title}</span>
-        <span className="truncate text-xs leading-[19px] text-[#ffffff99]">{subtitle}</span>
+        <span className="truncate max-sm:whitespace-normal max-sm:wrap-anywhere text-base font-semibold leading-6 text-white">{title}</span>
+        <span className="truncate max-sm:whitespace-normal max-sm:wrap-anywhere text-xs leading-[19px] text-[#ffffff99]">{subtitle}</span>
       </span>
       <Image src="/icons/icon-chevron-right-24.svg" alt="" width={24} height={24} className="shrink-0" />
     </button>
@@ -105,6 +105,7 @@ function TournamentTeams({ onPick }: TeamPickerProps) {
           onChange={(id, name) => setEvent(id ? { id, name } : null)}
           allowAll={false}
           selectedName={event?.name}
+          fullOnPhone
         />
         <SearchInput variant="dark" placeholder="Search teams" value={query} onChange={(e) => setQuery(e.target.value)} className="h-11" />
       </div>

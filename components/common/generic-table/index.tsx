@@ -11,6 +11,8 @@ export interface Column<T> {
   header: string;
   /** Width / alignment utilities, applied to the header cell AND every body cell so they line up. */
   cls?: string;
+  /** The row menu column holds buttons, not just a "⋮": it keeps its width where a stacked table's columns narrow. */
+  keepWidth?: boolean;
   cell: (row: T) => ReactNode;
 }
 
@@ -49,8 +51,8 @@ const STACK = {
     row: "@max-[800px]:flex-wrap @max-[800px]:gap-y-3 @max-[800px]:px-2 @max-[800px]:py-4 @max-[800px]:bg-white/[0.04] @max-[800px]:after:content-[''] @max-[800px]:after:basis-full @max-[800px]:after:order-2 @max-[800px]:after:-mt-3",
     cell: "@max-[800px]:bg-transparent @max-[800px]:px-2 @max-[800px]:py-0",
     first: "@max-[800px]:order-1 @max-[800px]:flex-1 @max-[800px]:min-w-0",
-    headerMenu: "@max-[980px]:w-[84px]",
-    actions: "@max-[980px]:w-[84px] @max-[800px]:order-1 @max-[800px]:w-auto",
+    menuWidth: "@max-[980px]:w-[84px]",
+    actions: "@max-[800px]:order-1 @max-[800px]:w-auto",
     field: "@max-[980px]:shrink @max-[980px]:min-w-0 @max-[800px]:order-3 @max-[800px]:w-1/2 @min-[480px]:@max-[800px]:w-1/3 @min-[600px]:@max-[800px]:w-auto @min-[600px]:@max-[800px]:flex-1 @max-[800px]:flex-col @max-[800px]:items-start @max-[800px]:justify-start @max-[800px]:gap-1",
     label: "@min-[800px]:hidden",
   },
@@ -60,7 +62,7 @@ const STACK = {
     row: "@max-[560px]:flex-wrap @max-[560px]:gap-y-3 @max-[560px]:px-2 @max-[560px]:py-4 @max-[560px]:bg-white/[0.04] @max-[560px]:after:content-[''] @max-[560px]:after:basis-full @max-[560px]:after:order-2 @max-[560px]:after:-mt-3",
     cell: "@max-[560px]:bg-transparent @max-[560px]:px-2 @max-[560px]:py-0",
     first: "@max-[560px]:order-1 @max-[560px]:flex-1 @max-[560px]:min-w-0",
-    headerMenu: "",
+    menuWidth: "",
     actions: "@max-[560px]:order-1 @max-[560px]:w-auto",
     field: "@max-[560px]:order-3 @max-[560px]:w-1/2 @max-[560px]:flex-col @max-[560px]:items-start @max-[560px]:justify-start @max-[560px]:gap-1",
     label: "@min-[560px]:hidden",
@@ -93,7 +95,7 @@ export default function GenericTable<T>({
         {columns.map((col, index) => (
           <div
             key={col.header}
-            className={cn("h-10 px-2 bg-white/[0.08] flex items-center gap-1", headerCellClassName, col.cls, isMenu(col.header) ? stack?.headerMenu : index > 0 && stack?.headerCell)}
+            className={cn("h-10 px-2 bg-white/[0.08] flex items-center gap-1", headerCellClassName, col.cls, isMenu(col.header) ? !col.keepWidth && stack?.menuWidth : index > 0 && stack?.headerCell)}
           >
             <span className="text-white text-xs font-semibold uppercase leading-4">
               {col.header}
@@ -126,7 +128,7 @@ export default function GenericTable<T>({
                       cellClassName,
                       col.cls,
                       stack?.cell,
-                      index === 0 ? stack?.first : isMenu(col.header) ? stack?.actions : stack?.field
+                      index === 0 ? stack?.first : isMenu(col.header) ? cn(!col.keepWidth && stack?.menuWidth, stack?.actions) : stack?.field
                     )}
                   >
                     {stack && index > 0 && !isMenu(col.header) && (

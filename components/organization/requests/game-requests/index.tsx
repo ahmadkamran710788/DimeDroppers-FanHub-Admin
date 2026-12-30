@@ -201,6 +201,7 @@ export default function GameRequests({ config }: GameRequestsProps) {
   return (
     <section className="rounded-[8px] bg-[#ffffff0f] p-4 lg:p-6 flex flex-col gap-6 isolate">
       <Tabs
+        scroll
         tabs={STATUSES}
         active={tab}
         labels={STATUS_LABEL}
@@ -213,14 +214,14 @@ export default function GameRequests({ config }: GameRequestsProps) {
         }}
       />
 
-      <div className="flex items-start gap-4 lg:gap-6">
+      <div className="flex max-sm:flex-wrap items-start gap-4 lg:gap-6">
         <SearchInput
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
             setPage(1);
           }}
-          className="flex-1"
+          className="flex-1 max-sm:basis-full"
         />
         <FiltersPopover
           activeCount={filterCount(filters)}
