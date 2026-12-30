@@ -107,9 +107,9 @@ const STATUS_CHIP: Record<EngagementDisplayStatus, { label: string; fill: string
 };
 
 // Figma's columns: the campaign takes what is left of 1072px.
-const COLUMNS = "grid grid-cols-[minmax(0,1fr)_272px_120px_136px_152px_120px_92px] items-center";
+const COLUMNS = "grid grid-cols-[minmax(0,1fr)_272px_120px_136px_152px_120px_92px] items-center @max-[1072px]:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_112px_112px_120px_112px_80px]";
 const RULE = "shadow-[inset_0px_-1px_0px_0px_#ffffff33]";
-const HEAD_TEXT = "text-xs font-medium leading-4 uppercase text-[#ffffffb3] whitespace-nowrap";
+const HEAD_TEXT = "text-xs font-medium leading-4 uppercase text-[#ffffffb3] whitespace-nowrap @max-[1072px]:whitespace-normal";
 const SMALL = "text-xs leading-[19px] text-[#ffffff99]";
 
 const count = (n: number) => n.toLocaleString("en-US");
@@ -275,9 +275,9 @@ export default function GameCampaignTab({ tab }: { tab: GameTab }) {
         </div>
 
         <div className="flex flex-col">
-          <div className="overflow-x-auto">
-            <div className="min-w-[1072px]">
-              <div className={cn(COLUMNS, "h-10 bg-[#ffffff14]", RULE)}>
+          <div className="overflow-x-auto" data-stack="wide">
+            <div data-table>
+              <div data-head className={cn(COLUMNS, "h-10 bg-[#ffffff14]", RULE)}>
                 <span className={cn(HEAD_TEXT, "pl-4 pr-2")}>{copy.column}</span>
                 <span className={cn(HEAD_TEXT, "px-2")}>Associated Match</span>
                 <span className={cn(HEAD_TEXT, "px-2")}>Game Phase</span>
@@ -302,13 +302,13 @@ export default function GameCampaignTab({ tab }: { tab: GameTab }) {
                   // Open: the countdown to the lock. Then Locked, or Ended once the results went out.
                   const ended = r.displayStatus === "RESOLVED" ? "Ended" : r.displayStatus === "CANCELLED" ? "Cancelled" : "Locked";
                   return (
-                    <div key={r.id} className={cn(COLUMNS, "bg-[#ffffff0a]", RULE)}>
-                      <div className="min-w-0 pl-4 pr-2 py-4 flex flex-col gap-1">
+                    <div key={r.id} data-row className={cn(COLUMNS, "bg-[#ffffff0a]", RULE)}>
+                      <div data-main className="min-w-0 pl-4 pr-2 py-4 flex flex-col gap-1">
                         <p className="text-base font-semibold leading-6 text-white">{r.title}</p>
                         <p className={cn(SMALL, "truncate")}>{r.sponsorName ? `Presented by ${r.sponsorName}` : "No sponsor"}</p>
                       </div>
 
-                      <div className="min-w-0 px-2 py-4 flex flex-col gap-1">
+                      <div data-label="Associated match" data-wide className="min-w-0 px-2 py-4 flex flex-col gap-1">
                         {r.match ? (
                           <>
                             <div className="flex items-center gap-2 min-w-0">
@@ -325,7 +325,7 @@ export default function GameCampaignTab({ tab }: { tab: GameTab }) {
                         )}
                       </div>
 
-                      <div className="px-2 py-4 flex items-start">
+                      <div data-label="Game phase" className="px-2 py-4 flex items-start">
                         {r.phase ? (
                           <GameStatusTag
                             state={PHASE_TAG[r.phase].state}
@@ -337,7 +337,7 @@ export default function GameCampaignTab({ tab }: { tab: GameTab }) {
                         )}
                       </div>
 
-                      <div className="px-2 py-4 flex flex-col gap-1 whitespace-nowrap">
+                      <div data-label="Generated" className="px-2 py-4 flex flex-col gap-1 whitespace-nowrap @max-[1072px]:whitespace-normal">
                         <p className="text-sm leading-5 text-white">{dayTime(r.createdAt)}</p>
                         {r.generatedBy && (
                           // The API never names the admin yet (generatedBy.name is always null).
@@ -345,18 +345,18 @@ export default function GameCampaignTab({ tab }: { tab: GameTab }) {
                         )}
                       </div>
 
-                      <div className="min-w-0 px-2 py-4 flex flex-col gap-1">
-                        <p className={cn("text-sm leading-5 whitespace-nowrap", left ? "text-white" : "text-[#ffffff99]")}>
+                      <div data-label="Time left" className="min-w-0 px-2 py-4 flex flex-col gap-1">
+                        <p className={cn("text-sm leading-5 whitespace-nowrap @max-[1072px]:whitespace-normal", left ? "text-white" : "text-[#ffffff99]")}>
                           {left ?? ended}
                         </p>
                         <p className={SMALL}>{left ? `Locks ${dayTime(r.endsAt)}` : dayTime(r.endsAt)}</p>
                       </div>
 
-                      <div className="px-2 py-4 flex items-start">
+                      <div data-label="Status" className="px-2 py-4 flex items-start">
                         <StatusPill label={chip.label} color={chip.fill} textClassName={chip.text} />
                       </div>
 
-                      <div className="pl-2 pr-4 py-4 flex justify-end">
+                      <div data-label={copy.entries} className="pl-2 pr-4 py-4 flex justify-end">
                         <p className="text-base font-semibold leading-6 text-white">{count(copy.rowEntries(r))}</p>
                       </div>
                     </div>

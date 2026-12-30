@@ -28,7 +28,7 @@ const TABS = ["All Options", "Active", "Inactive"] as const;
 type Tab = (typeof TABS)[number];
 
 // Figma's columns (1492:16241): 448 / 112 / 144 / 136 / 136 / 96 = the card's 1072. The first takes any extra width.
-const COLUMNS = "grid grid-cols-[minmax(448px,1fr)_112px_144px_136px_136px_96px]";
+const COLUMNS = "grid grid-cols-[minmax(448px,1fr)_112px_144px_136px_136px_96px] @max-[1072px]:grid-cols-[minmax(0,448fr)_minmax(min-content,112fr)_minmax(min-content,144fr)_minmax(min-content,136fr)_minmax(min-content,136fr)_minmax(min-content,96fr)]";
 
 // Adding, editing, deleting and reordering add-ons need an add-ons API, which doesn't exist yet.
 const comingSoon = () => toast("Coming soon.");
@@ -105,7 +105,7 @@ export default function AddOnsPage() {
           }}
         />
 
-        <div className="flex items-center gap-6">
+        <div className="flex max-sm:flex-wrap items-center gap-6 max-sm:gap-4">
           <SearchInput
             value={query}
             onChange={(e) => {
@@ -124,8 +124,8 @@ export default function AddOnsPage() {
         </div>
 
         <div className="flex flex-col">
-          <div className="overflow-x-auto">
-            <div className={cn(COLUMNS, "min-w-[1072px]")}>
+          <div className="overflow-x-auto" data-stack="wide">
+            <div className={COLUMNS} data-table>
               <HeadCell className="pl-4">Add-On Items</HeadCell>
               <HeadCell className="justify-end pr-8">Price</HeadCell>
               <HeadCell>Status</HeadCell>
@@ -139,8 +139,8 @@ export default function AddOnsPage() {
                 </p>
               ) : (
                 rows.map((a) => (
-                  <div key={a.id} className={cn("col-span-full grid grid-cols-subgrid items-center py-4 bg-[#ffffff0a]", RULE)}>
-                    <div className="min-w-0 pl-4 pr-2 flex items-center gap-3">
+                  <div key={a.id} data-row className={cn("col-span-full grid grid-cols-subgrid items-center py-4 bg-[#ffffff0a]", RULE)}>
+                    <div data-main className="min-w-0 pl-4 pr-2 flex items-center gap-3">
                       <Button
                         variant="text"
                         size="icon"
@@ -155,9 +155,9 @@ export default function AddOnsPage() {
                       </div>
                     </div>
 
-                    <p className={cn(BODY, "pl-2 pr-8 text-right")}>{formatMoney(a.price)}</p>
+                    <p data-label="Price" className={cn(BODY, "pl-2 pr-8 text-right")}>{formatMoney(a.price)}</p>
 
-                    <div className="px-2 flex">
+                    <div data-label="Status" className="px-2 flex">
                       <RowActionsMenu
                         ariaLabel={`Status of ${a.name}: ${a.status}`}
                         align="start"
@@ -185,15 +185,15 @@ export default function AddOnsPage() {
                       />
                     </div>
 
-                    <div className="px-2 flex">
+                    <div data-label="Display order" className="px-2 flex">
                       <span className="size-10 rounded-[8px] bg-[#ffffff1f] flex items-center justify-center text-base font-medium leading-6 text-white">
                         {a.displayOrder}
                       </span>
                     </div>
 
-                    <p className={cn(BODY, "px-2")}>{plural(a.packages, "package")}</p>
+                    <p data-label="Used in" className={cn(BODY, "px-2")}>{plural(a.packages, "package")}</p>
 
-                    <div className="pl-2 pr-4 flex justify-end">
+                    <div data-menu className="pl-2 pr-4 flex justify-end">
                       <RowActionsMenu
                         ariaLabel={`Actions for ${a.name}`}
                         // Figma 16.6b: the open menu's button turns to a 12% fill with a white border.

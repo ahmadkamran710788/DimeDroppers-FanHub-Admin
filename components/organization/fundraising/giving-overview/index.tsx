@@ -20,7 +20,7 @@ export default function GivingOverview({ teams, loading }: GivingOverviewProps) 
     <section className="rounded-[8px] bg-[#ffffff0f] p-6 flex flex-col gap-6 isolate">
       <div className="flex flex-col sm:flex-row sm:items-center gap-2">
         <h3 className="flex-1 min-w-0 font-display font-extrabold text-[28px] leading-9 uppercase text-white">Giving Overview</h3>
-        <p className="text-sm leading-5 text-[#ffffffb3] whitespace-nowrap">
+        <p className="text-sm leading-5 text-[#ffffffb3] sm:whitespace-nowrap">
           {loading ? "—" : `${formatMoney(total)} raised across ${plural(raised.length, "team")}`}
         </p>
       </div>
@@ -29,11 +29,12 @@ export default function GivingOverview({ teams, loading }: GivingOverviewProps) 
       ) : (
         <div className="flex flex-col gap-4">
           {raised.map((t) => (
-            <div key={t.team.id} className="flex items-center gap-4">
+            // On phones the bar goes on a line of its own.
+            <div key={t.team.id} className="flex items-center gap-4 max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-2">
               <TeamCrest logoUrl={t.team.logoUrl} />
-              <p className="w-[120px] sm:w-[296px] shrink-0 text-base font-semibold leading-6 text-white truncate">{t.team.name}</p>
-              <ProgressBar percent={(t.totalRaised / total) * 100} className="flex-1 min-w-0 shadow-none" />
-              <div className="w-[120px] shrink-0 flex flex-col items-end gap-1 whitespace-nowrap">
+              <p className="max-sm:flex-1 max-sm:min-w-0 sm:w-[296px] sm:shrink-0 text-base font-semibold leading-6 text-white sm:truncate">{t.team.name}</p>
+              <ProgressBar percent={(t.totalRaised / total) * 100} className="flex-1 min-w-0 shadow-none max-sm:order-1 max-sm:basis-full" />
+              <div className="sm:w-[120px] shrink-0 flex flex-col items-end gap-1 whitespace-nowrap">
                 <span className="text-base font-semibold leading-6 text-white">{formatMoney(t.totalRaised)}</span>
                 <span className="text-xs leading-[19px] text-[#ffffff99]">{percentOf(t.totalRaised, total)}</span>
               </div>

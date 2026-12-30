@@ -91,7 +91,7 @@ export default function AffiliateOffers() {
           }}
           placeholder="Search title or product"
           aria-label="Search offers"
-          className="flex-1 min-w-[200px] max-w-[360px]"
+          className="flex-1 min-w-[min(200px,100%)] max-w-[360px]"
         />
       </div>
 

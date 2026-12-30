@@ -4,6 +4,7 @@ import { useState } from "react";
 import Button from "@/components/common/button";
 import Input from "@/components/common/input";
 import Modal from "@/components/common/modal";
+import ModalActions from "@/components/common/modal-actions";
 import RichTextEditor from "@/components/common/rich-text-editor";
 import { DESCRIPTION_MAX, TITLE_MAX, noteSchema } from "@/components/organization/docs-general-info/schema";
 import apiCall from "@/utils/api-call";
@@ -87,7 +88,7 @@ export default function NoteFormModal({ eventId, eventName, note, onClose, onSav
           error={errors.description}
         />
       </div>
-      <div className="w-full flex gap-3">
+      <ModalActions>
         <Button label="Cancel" variant="secondary" onClick={onClose} fullWidth />
         <Button
           label={saving ? "Saving…" : note ? "Save Changes" : "Add Note"}
@@ -96,7 +97,7 @@ export default function NoteFormModal({ eventId, eventName, note, onClose, onSav
           disabled={saving}
           fullWidth
         />
-      </div>
+      </ModalActions>
     </Modal>
   );
 }

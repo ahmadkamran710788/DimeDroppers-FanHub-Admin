@@ -13,6 +13,8 @@ export interface Column<T> {
   cls?: string;
   /** The row menu column holds buttons, not just a "⋮": it keeps its width where a stacked table's columns narrow. */
   keepWidth?: boolean;
+  /** The column on top of a stacked table's cards, where it isn't the first. */
+  main?: boolean;
   cell: (row: T) => ReactNode;
 }
 
@@ -55,6 +57,7 @@ const STACK = {
     actions: "@max-[800px]:order-1 @max-[800px]:w-auto",
     field: "@max-[980px]:shrink @max-[980px]:min-w-0 @max-[800px]:order-3 @max-[800px]:w-1/2 @min-[480px]:@max-[800px]:w-1/3 @min-[600px]:@max-[800px]:w-auto @min-[600px]:@max-[800px]:flex-1 @max-[800px]:flex-col @max-[800px]:items-start @max-[800px]:justify-start @max-[800px]:gap-1",
     label: "@min-[800px]:hidden",
+    text: "@max-[800px]:whitespace-normal @max-[800px]:break-words @max-[800px]:max-w-full",
   },
   narrow: {
     header: "@max-[560px]:hidden",
@@ -66,6 +69,7 @@ const STACK = {
     actions: "@max-[560px]:order-1 @max-[560px]:w-auto",
     field: "@max-[560px]:order-3 @max-[560px]:w-1/2 @max-[560px]:flex-col @max-[560px]:items-start @max-[560px]:justify-start @max-[560px]:gap-1",
     label: "@min-[560px]:hidden",
+    text: "@max-[560px]:whitespace-normal @max-[560px]:break-words @max-[560px]:max-w-full",
   },
 };
 
@@ -88,6 +92,7 @@ export default function GenericTable<T>({
   stacked,
 }: GenericTableProps<T>) {
   const stack = stacked && STACK[stacked];
+  const mainIndex = Math.max(0, columns.findIndex((c) => c.main));
   return (
     <div className={cn("overflow-x-auto", stack && "@container", className)}>
       {/* Header */}
@@ -95,7 +100,7 @@ export default function GenericTable<T>({
         {columns.map((col, index) => (
           <div
             key={col.header}
-            className={cn("h-10 px-2 bg-white/[0.08] flex items-center gap-1", headerCellClassName, col.cls, isMenu(col.header) ? !col.keepWidth && stack?.menuWidth : index > 0 && stack?.headerCell)}
+            className={cn("h-10 px-2 bg-white/[0.08] flex items-center gap-1", headerCellClassName, col.cls, isMenu(col.header) ? !col.keepWidth && stack?.menuWidth : index !== mainIndex && stack?.headerCell)}
           >
             <span className="text-white text-xs font-semibold uppercase leading-4">
               {col.header}
@@ -128,14 +133,14 @@ export default function GenericTable<T>({
                       cellClassName,
                       col.cls,
                       stack?.cell,
-                      index === 0 ? stack?.first : isMenu(col.header) ? cn(!col.keepWidth && stack?.menuWidth, stack?.actions) : stack?.field
+                      index === mainIndex ? stack?.first : isMenu(col.header) ? cn(!col.keepWidth && stack?.menuWidth, stack?.actions) : stack?.field
                     )}
                   >
-                    {stack && index > 0 && !isMenu(col.header) && (
+                    {stack && index !== mainIndex && !isMenu(col.header) && (
                       <span className={cn("text-xs leading-4 text-white/60", stack.label)}>{col.header}</span>
                     )}
                     {typeof content === "string" || typeof content === "number" ? (
-                      <span className="truncate">{content}</span>
+                      <span className={cn("truncate", stack?.text)}>{content}</span>
                     ) : (
                       content
                     )}

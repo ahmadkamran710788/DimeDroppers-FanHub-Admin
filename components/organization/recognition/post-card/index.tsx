@@ -168,7 +168,7 @@ export default function PostCard({ recognition: r, tone, orgName, actions }: Pos
 
         <div className="relative flex flex-col gap-1 min-w-0">
           <AwardBadge label={view.badge} />
-          <p className="text-base font-semibold leading-6 truncate">{view.name}</p>
+          <p className="text-base font-semibold leading-6 sm:truncate max-sm:line-clamp-2">{view.name}</p>
           <p className="text-xs leading-[19px] text-[#ffffffcc] truncate">{view.details}</p>
         </div>
       </div>
@@ -181,8 +181,8 @@ export default function PostCard({ recognition: r, tone, orgName, actions }: Pos
           <span className="size-10 shrink-0 rounded-[20px] bg-[#ffffff1f] flex items-center justify-center text-xs font-medium leading-4">
             {initialsOf(view.giver)}
           </span>
-          <span className="flex-1 min-w-0 truncate text-sm leading-5">{view.giver}</span>
-          <span className="shrink-0 text-xs leading-[19px] text-[#ffffffb3] whitespace-nowrap">{view.giverDetails}</span>
+          <span className="flex-1 min-w-0 sm:truncate max-sm:line-clamp-2 text-sm leading-5">{view.giver}</span>
+          <span className="shrink-0 max-sm:max-w-[45%] text-xs leading-[19px] text-[#ffffffb3] sm:whitespace-nowrap max-sm:text-right max-sm:line-clamp-2">{view.giverDetails}</span>
         </div>
       </div>
     </article>

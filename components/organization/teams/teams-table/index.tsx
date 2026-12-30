@@ -149,7 +149,7 @@ export default function TeamsTable({
 
   return (
     <>
-      <div className="flex items-center gap-4">
+      <div className="flex max-sm:flex-wrap items-center gap-4">
         <SearchInput
           value={query}
           onChange={(e) => {
@@ -182,6 +182,7 @@ export default function TeamsTable({
       {!(collapsible && collapsed) && (
         <div className="flex flex-col">
           <GenericTable
+            stacked="wide"
             columns={columns}
             rows={rows}
             getKey={(t) => t.id}

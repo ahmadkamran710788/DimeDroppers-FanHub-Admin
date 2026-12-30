@@ -58,14 +58,14 @@ export default function SavedMethodRow({ method: m, busy, onMakeDefault, onVerif
       />
       <span
         className={cn(
-          "shrink-0 min-w-[52px] h-9 px-2 rounded-[8px] flex items-center justify-center font-extrabold",
+          "shrink-0 min-w-[52px] max-sm:min-w-11 h-9 px-2 max-sm:px-1.5 rounded-[8px] flex items-center justify-center font-extrabold",
           badge.className
         )}
       >
         {badge.text}
       </span>
       <div className="flex-1 min-w-0 flex flex-col gap-1">
-        <span className="text-[17px] font-semibold truncate" title={m.label}>
+        <span className="text-[17px] font-semibold sm:truncate" title={m.label}>
           {m.label}
         </span>
         {detail && <span className="text-sm text-[#a1a1aa] break-words">{detail}</span>}

@@ -252,7 +252,6 @@ export default function SponsorLocations({ locations, hasMain, onChange, reload 
           onChange={pickState}
           labels={tabs.labels}
           counts={tabs.counts}
-          className="flex-wrap gap-y-3"
         />
       )}
 

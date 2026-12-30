@@ -26,7 +26,7 @@ interface TabsProps<T extends string> {
   // Followers, Figma 7.3): labels 6px under the bar's top.
   size?: "md" | "item" | "card" | "sm" | "panel";
   // Where the tabs don't fit, they scroll sideways: the open one is brought into view, and an edge with more tabs
-  // past it fades out.
+  // past it fades out. On by default.
   scroll?: boolean;
   className?: string;
 }
@@ -61,7 +61,7 @@ export default function Tabs<T extends string>({
   icons,
   disabled,
   size = "md",
-  scroll = false,
+  scroll = true,
   className,
 }: TabsProps<T>) {
   const bar = useRef<HTMLDivElement>(null);

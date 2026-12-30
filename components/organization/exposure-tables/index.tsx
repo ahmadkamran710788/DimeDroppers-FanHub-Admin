@@ -43,7 +43,7 @@ export function DivisionsTable({ divisions }: { divisions: ExposureDivision[] })
     { header: "Status", cls: "w-24", cell: (d) => (d.active ? "Active" : "Inactive") },
   ];
   const rows = [...(divisions ?? [])].sort((x, y) => (x.order ?? 0) - (y.order ?? 0) || x.name.localeCompare(y.name));
-  return <GenericTable columns={columns} rows={rows} getKey={(d) => d.id} empty="No divisions found for this event." />;
+  return <GenericTable stacked="narrow" columns={columns} rows={rows} getKey={(d) => d.id} empty="No divisions found for this event." />;
 }
 
 
@@ -55,7 +55,7 @@ export function BracketsTable({ divisions }: { divisions: ExposureDivision[] }) 
   );
   const columns: Column<{ division: ExposureDivision; bracket: ExposureBracket | null }>[] = [
     { header: "Division", cls: "w-44", cell: (r) => dash(r.division.name) },
-    { header: "Bracket", cls: "flex-1", cell: (r) => dash(r.bracket?.name) },
+    { header: "Bracket", cls: "flex-1", main: true, cell: (r) => dash(r.bracket?.name) },
     { header: "Rounds", cls: "flex-1", cell: (r) => dash(r.bracket?.results?.map((x) => x.Name).join(", ")) },
     {
       header: "Link",
@@ -65,6 +65,7 @@ export function BracketsTable({ divisions }: { divisions: ExposureDivision[] }) 
   ];
   return (
     <GenericTable
+      stacked="wide"
       columns={columns}
       rows={rows}
       getKey={(r, i) => r.bracket?.id ?? `${r.division.id}-${i}`}
@@ -102,7 +103,7 @@ export function TeamsTable({
       ),
     },
   ];
-  return <GenericTable columns={columns} rows={teams} getKey={(t) => t.id} empty="No teams found for this event." />;
+  return <GenericTable stacked="wide" columns={columns} rows={teams} getKey={(t) => t.id} empty="No teams found for this event." />;
 }
 
 export function PlayersTable({ players }: { players: ExposurePlayer[] }) {
@@ -115,7 +116,7 @@ export function PlayersTable({ players }: { players: ExposurePlayer[] }) {
     { header: "Wt", cls: "w-16", cell: (p) => dash(p.weight) },
     { header: "School", cls: "flex-1", cell: (p) => dash(p.playerSchool) },
   ];
-  return <GenericTable columns={columns} rows={players} getKey={(p) => p.id} empty="No players found for this team." />;
+  return <GenericTable stacked="wide" columns={columns} rows={players} getKey={(p) => p.id} empty="No players found for this team." />;
 }
 
 export function StandingsTable({ standings }: { standings: ExposureStanding[] }) {
@@ -129,7 +130,7 @@ export function StandingsTable({ standings }: { standings: ExposureStanding[] })
   const statKeys = [...usual.filter((k) => seen.includes(k)), ...seen.filter((k) => !usual.includes(k))];
   const columns: Column<ExposureStanding>[] = [
     { header: "Place", cls: "w-16 justify-center", cell: (s) => dash(s.place) },
-    { header: "Team", cls: "flex-1", cell: (s) => dash(s.teamName) },
+    { header: "Team", cls: "flex-1", main: true, cell: (s) => dash(s.teamName) },
     { header: "Group", cls: "w-32", cell: (s) => dash(s.groupName) },
     { header: "Pool", cls: "w-28", cell: (s) => dash(s.poolName) },
     ...statKeys.map(
@@ -140,7 +141,7 @@ export function StandingsTable({ standings }: { standings: ExposureStanding[] })
       })
     ),
   ];
-  return <GenericTable columns={columns} rows={standings} getKey={(s) => s.id} empty="No standings found for this event." />;
+  return <GenericTable stacked="wide" columns={columns} rows={standings} getKey={(s) => s.id} empty="No standings found for this event." />;
 }
 
 export function VenuesTable({ venues }: { venues: ExposureVenue[] }) {
@@ -168,6 +169,6 @@ export function VenuesTable({ venues }: { venues: ExposureVenue[] }) {
         ),
     },
   ];
-  return <GenericTable columns={columns} rows={venues} getKey={(v) => v.id} empty="No venues found for this event." />;
+  return <GenericTable stacked="wide" columns={columns} rows={venues} getKey={(v) => v.id} empty="No venues found for this event." />;
 }
 

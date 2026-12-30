@@ -6,6 +6,7 @@ import { validateAndSetErrors } from "@/utils/validation";
 import Button from "@/components/common/button";
 import ColorPicker from "@/components/common/color-picker";
 import Modal from "@/components/common/modal";
+import ModalActions from "@/components/common/modal-actions";
 import { SECTION_LABEL } from "@/components/sponsor/styles";
 import { MAX_BRAND_COLORS } from "@/components/sponsor/brand-assets/data";
 import { brandColorSchema } from "@/components/sponsor/brand-assets/schema";
@@ -70,10 +71,10 @@ export default function BrandColors({ colors, onAdd }: BrandColorsProps) {
             error={errors.color}
             labelClassName="text-midnight-navy"
           />
-          <div className="flex gap-3">
+          <ModalActions>
             <Button label="Cancel" variant="secondary" onClick={() => setAdding(false)} fullWidth />
             <Button label="Add color" variant="cta" onClick={add} fullWidth />
-          </div>
+          </ModalActions>
         </div>
       </Modal>
     </div>

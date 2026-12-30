@@ -272,7 +272,13 @@ export default function Select({
       {error && <p className="text-sm text-error">{error}</p>}
 
       {open && (
-        <FloatingPanel anchorRef={triggerRef} onClose={close} align="start">
+        // On phones a list as wide as the screen wraps its long options.
+        <FloatingPanel
+          anchorRef={triggerRef}
+          onClose={close}
+          align="start"
+          className="max-sm:w-max max-sm:max-w-[calc(100vw-16px)]"
+        >
           <ul id={listId} role="listbox" aria-label={label} className={cn("max-h-[320px] overflow-y-auto", listClassName)}>
             {options.map((opt, i) => {
               const isSelected = i === selectedIndex;
@@ -289,7 +295,7 @@ export default function Select({
                   onClick={() => pick(i)}
                   className={cn(
                     MENU_ITEM,
-                    "flex items-center justify-between gap-3",
+                    "max-sm:whitespace-normal flex items-center justify-between gap-3",
                     opt.disabled ? "cursor-not-allowed text-white/50" : "cursor-pointer",
                     i === active && !opt.disabled && "bg-white/[0.06]",
                     isSelected && "font-semibold"

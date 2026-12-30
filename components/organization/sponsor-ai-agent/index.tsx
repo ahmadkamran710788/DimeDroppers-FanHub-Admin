@@ -136,7 +136,7 @@ export default function SponsorAiAgentPage({ initialTab = "agent" }: SponsorAiAg
           }
           icon={<span className="size-2 rounded-full bg-success" />}
           onClick={() => router.push(routes.ui.sponsorMessages)}
-          className="shrink-0 h-10 px-4 text-sm border border-success/40 bg-[#1d3a1e] text-[#a3e3a5] hover:bg-[#244a26]"
+          className="shrink-0 h-10 max-sm:h-auto max-sm:min-h-10 max-sm:py-2 px-4 text-sm border border-success/40 bg-[#1d3a1e] text-[#a3e3a5] hover:bg-[#244a26]"
         >
           <ArrowRight className="size-4" aria-hidden="true" />
         </Button>
@@ -148,7 +148,7 @@ export default function SponsorAiAgentPage({ initialTab = "agent" }: SponsorAiAg
         onChange={openTab}
         labels={AGENT_TAB_LABELS}
         icons={TAB_ICONS}
-        className="-mb-4 flex-wrap"
+        className="-mb-4"
       />
 
       <div role="tabpanel" aria-label={AGENT_TAB_LABELS.agent} hidden={tab !== "agent"}>

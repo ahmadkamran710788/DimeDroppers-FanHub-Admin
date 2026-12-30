@@ -31,18 +31,18 @@ export default function SponsorHeader({ title, onMenuClick }: SponsorHeaderProps
 
   return (
     // Sized like the admin header: 80px tall, 40px side padding, 28px title, 24px icons, 48px avatar.
-    <header className="h-20 flex gap-4 items-center justify-between px-4 lg:px-10 border-b border-[#1c1c1c] shrink-0">
-      <div className="flex items-center gap-3">
+    <header className="h-20 flex gap-4 max-sm:gap-2 items-center justify-between px-4 lg:px-10 border-b border-[#1c1c1c] shrink-0">
+      <div className="min-w-0 flex items-center gap-3 max-sm:gap-1">
         <Button
           size="icon"
           icon={<Menu className="w-6 h-6" />}
           aria-label="Open menu"
           onClick={onMenuClick}
-          className="lg:hidden size-8 bg-transparent backdrop-blur-none"
+          className="lg:hidden size-8 shrink-0 bg-transparent backdrop-blur-none"
         />
-        <h1 className="font-display font-black text-xl lg:text-[28px] uppercase tracking-wide">{title}</h1>
+        <h1 className="font-display font-black text-xl max-sm:text-base max-sm:leading-5 max-sm:line-clamp-2 lg:text-[28px] uppercase tracking-wide">{title}</h1>
       </div>
-      <div className="flex items-center gap-6">
+      <div className="shrink-0 flex items-center gap-6 max-sm:gap-3">
         <Link
           href={routes.ui.sponsor.cart}
           aria-label={`Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
@@ -82,7 +82,7 @@ export default function SponsorHeader({ title, onMenuClick }: SponsorHeaderProps
           <RowActionsMenu
             ariaLabel="Account menu"
             className={cn(
-              "size-12 p-0 shrink-0 rounded-full overflow-hidden outline-0 border-2 border-[#444] bg-transparent font-display font-bold text-lg",
+              "size-12 max-sm:size-10 p-0 shrink-0 rounded-full overflow-hidden outline-0 border-2 border-[#444] bg-transparent font-display font-bold text-lg",
               account?.logoUrl && "bg-white"
             )}
             trigger={

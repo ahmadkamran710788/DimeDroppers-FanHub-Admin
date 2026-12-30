@@ -24,7 +24,7 @@ interface EventSelectProps {
   selectFirst?: boolean;
   // The picked event's name, shown on the trigger even when its row isn't in the loaded pages.
   selectedName?: string;
-  // On phones the picker fills its row and a long event name wraps.
+  // On phones the picker fills its row and a long event name wraps. On by default.
   fullOnPhone?: boolean;
 }
 
@@ -36,7 +36,7 @@ export default function EventSelect({
   allowAll = true,
   selectFirst = false,
   selectedName,
-  fullOnPhone,
+  fullOnPhone = true,
 }: EventSelectProps) {
   const autoPick = !allowAll || selectFirst;
   const { setNoEvents } = useSelectedEvent();

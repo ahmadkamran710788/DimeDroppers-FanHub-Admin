@@ -117,24 +117,25 @@ export default function EntityStep({
             <li
               key={entity.id}
               className={cn(
-                "flex items-center justify-between gap-3 rounded-[10px] border border-white/10 bg-white/[0.04] px-4 py-3",
+                "flex max-sm:flex-wrap items-center justify-between gap-3 rounded-[10px] border border-white/10 bg-white/[0.04] px-4 max-sm:px-3 py-3",
                 entity.isClaimed && "opacity-60"
               )}
             >
-              <div className="flex min-w-0 items-center gap-3">
+              {/* On phones the name has the row to itself, the button under it. */}
+              <div className="flex min-w-0 max-sm:basis-full items-center gap-3">
                 <OrgMonogram logoUrl={entity.logoUrl} name={entity.name} size="sm" />
                 <div className="min-w-0">
-                  <p className="truncate text-base font-semibold text-white">{entity.name}</p>
-                  {entity.location && <p className="truncate text-sm text-white/55">{entity.location}</p>}
+                  <p className="text-base font-semibold text-white max-sm:wrap-break-word sm:truncate">{entity.name}</p>
+                  {entity.location && <p className="text-sm text-white/55 sm:truncate">{entity.location}</p>}
                 </div>
               </div>
               {/* An already-claimed organization can't be claimed again — shown as taken, button disabled. */}
               {entity.isClaimed ? (
-                <span className="shrink-0 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-medium text-white/55">
+                <span className="shrink-0 max-sm:ml-auto rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-medium text-white/55">
                   Claimed
                 </span>
               ) : (
-                <Button size="sm" variant="primary" label="Claim" onClick={() => onClaim(entity)} className="shrink-0 px-4" />
+                <Button size="sm" variant="primary" label="Claim" onClick={() => onClaim(entity)} className="shrink-0 max-sm:ml-auto px-4" />
               )}
             </li>
           ))}

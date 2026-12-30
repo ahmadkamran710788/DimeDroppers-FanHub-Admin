@@ -30,7 +30,7 @@ export default function DoneScreen({ fullName, organizationName }: DoneScreenPro
         </div>
         <a
           href={routes.ui.importSchedule}
-          className="min-h-[50px] rounded-[10px] bg-[image:var(--gradient-cta)] text-white text-[17px] font-medium flex items-center justify-center px-6"
+          className="min-h-[50px] rounded-[10px] bg-[image:var(--gradient-cta)] text-white text-[17px] font-medium flex items-center justify-center px-6 max-sm:px-3 max-sm:text-base"
         >
           Import your schedule →
         </a>

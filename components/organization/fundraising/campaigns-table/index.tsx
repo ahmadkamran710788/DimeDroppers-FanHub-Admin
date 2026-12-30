@@ -48,7 +48,7 @@ export default function CampaignsTable({
   const columns: Column<Campaign>[] = [
     {
       header: "Campaign",
-      cls: "flex-1 min-w-[260px] py-4",
+      cls: "flex-1 min-w-[180px] py-4",
       cell: (c) => (
         <div className="flex flex-col gap-1 min-w-0 text-xs text-white">
           <span className="font-semibold leading-4.5">{c.title}</span>
@@ -124,7 +124,7 @@ export default function CampaignsTable({
 
   return (
     <>
-      <GenericTable columns={columns} rows={campaigns} getKey={(c) => c.id} loading={loading} empty={empty} />
+      <GenericTable stacked="wide" columns={columns} rows={campaigns} getKey={(c) => c.id} loading={loading} empty={empty} />
       {confirmModal}
     </>
   );

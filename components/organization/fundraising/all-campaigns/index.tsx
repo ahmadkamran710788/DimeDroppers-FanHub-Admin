@@ -28,7 +28,7 @@ const STATUSES: CampaignStatusLabel[] = ["Active", "Draft", "Ended", "Cancelled"
 
 // Figma 1379:10202 at its 1072px table: Campaign 288 (the rest when wider), Team 144, Goal 80, Raised 112, Progress
 // 144, Status 96, End date 120, Actions 88.
-const COLUMNS = "grid grid-cols-[minmax(288px,1fr)_144px_80px_112px_144px_96px_120px_88px]";
+const COLUMNS = "grid grid-cols-[minmax(288px,1fr)_144px_80px_112px_144px_96px_120px_88px] @max-[1072px]:grid-cols-[minmax(0,260fr)_minmax(0,144fr)_minmax(min-content,80fr)_minmax(min-content,104fr)_minmax(min-content,136fr)_minmax(min-content,88fr)_minmax(min-content,112fr)_minmax(min-content,72fr)]";
 
 interface AllCampaignsProps {
   campaigns: Campaign[];
@@ -76,7 +76,7 @@ export default function AllCampaigns({ campaigns, loading, onChanged }: AllCampa
   return (
     <>
       {/* Figma: the search and the status selector 24px apart. */}
-      <div className="flex items-start gap-6">
+      <div className="flex max-sm:flex-wrap items-start gap-6 max-sm:gap-4">
         <SearchInput
           value={query}
           onChange={(e) => {
@@ -85,7 +85,7 @@ export default function AllCampaigns({ campaigns, loading, onChanged }: AllCampa
           }}
           placeholder="Search campaigns"
           aria-label="Search campaigns"
-          className="flex-1 min-w-0"
+          className="flex-1 min-w-0 max-sm:basis-full"
         />
         <FilterDropdown
           variant="glass"
@@ -106,8 +106,8 @@ export default function AllCampaigns({ campaigns, loading, onChanged }: AllCampa
       </div>
 
       <div className="flex flex-col">
-        <div className="overflow-x-auto">
-          <div className={cn(COLUMNS, "min-w-[1072px]")}>
+        <div className="overflow-x-auto" data-stack="wide">
+          <div className={COLUMNS} data-table>
             <HeadCell className="pl-4">Campaign</HeadCell>
             <HeadCell>Team</HeadCell>
             <HeadCell className="justify-end">Goal</HeadCell>
@@ -127,30 +127,30 @@ export default function AllCampaigns({ campaigns, loading, onChanged }: AllCampa
               </p>
             ) : (
               rows.map((c) => (
-                <div key={c.id} className={cn("col-span-full grid grid-cols-subgrid items-center py-4 bg-[#ffffff0a]", RULE)}>
-                  <div className="min-w-0 pl-4 pr-2">
+                <div key={c.id} data-row className={cn("col-span-full grid grid-cols-subgrid items-center py-4 bg-[#ffffff0a]", RULE)}>
+                  <div data-main className="min-w-0 pl-4 pr-2">
                     <CampaignNameCell campaign={c} />
                   </div>
-                  <div className="min-w-0 px-2">
+                  <div data-label="Team" className="min-w-0 px-2">
                     {/* Long team names ("TWIN LAKES Boys Basketball Team") wrap to two lines. */}
                     <p className={cn(BODY, "line-clamp-2")}>{c.team?.name ?? c.tournamentTeam?.name ?? "—"}</p>
                   </div>
-                  <div className="px-2 flex justify-end">
+                  <div data-label="Goal" className="px-2 flex justify-end">
                     <span className={cn(BODY, "whitespace-nowrap")}>{formatMoney(c.goalAmount)}</span>
                   </div>
-                  <div className="px-2">
+                  <div data-label="Raised" className="px-2">
                     <RaisedCell campaign={c} />
                   </div>
-                  <div className="pl-2 pr-6">
+                  <div data-label="Progress" className="pl-2 pr-6">
                     <ProgressCell campaign={c} barClassName="w-[72px]" />
                   </div>
-                  <div className="px-2 flex">
+                  <div data-label="Status" className="px-2 flex">
                     <CampaignStatusChip campaign={c} />
                   </div>
-                  <div className="px-2">
+                  <div data-label="End date" className="px-2">
                     <EndDateCell campaign={c} />
                   </div>
-                  <div className="pl-2 pr-4 flex justify-end">
+                  <div data-menu className="pl-2 pr-4 flex justify-end">
                     {hasCampaignActions(c) && (
                       <RowActionsMenu
                         ariaLabel={`Actions for ${c.title}`}

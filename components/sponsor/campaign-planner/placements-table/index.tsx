@@ -12,7 +12,7 @@ import LineDetail, { hasDetail, lineStats } from "@/components/sponsor/campaign-
 import type { SponsorPlanLine, SponsorPlanMarket } from "@/utils/types/sponsor-plan";
 
 // Shared by the header and the rows so the columns line up.
-const COLUMNS = "grid grid-cols-[44px_2.2fr_0.9fr_1fr_2fr_1.8fr_0.9fr] gap-[14px] items-center px-[14px]";
+const COLUMNS = "grid grid-cols-[44px_2.2fr_0.9fr_1fr_2fr_1.8fr_0.9fr] gap-[14px] items-center px-[14px] @max-[900px]:grid-cols-[44px_minmax(0,2fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1.4fr)_minmax(0,0.9fr)] @max-[900px]:gap-x-2 @max-[800px]:gap-x-0";
 
 // "All" in the market filter (a market key otherwise).
 export const ALL_MARKETS = "ALL";
@@ -91,10 +91,10 @@ export default function PlacementsTable({
           {market === ALL_MARKETS ? "Every line was removed from the plan." : "Every line in this market was removed."}
         </p>
       ) : (
-        // The table keeps its columns on narrow screens and scrolls sideways inside the card.
-        <div className="overflow-x-auto">
-          <div className="min-w-[900px] flex flex-col gap-2">
-            <div className={cn(COLUMNS, "text-xs font-bold tracking-[1px] text-[#a8a8a8]")}>
+        // Where there isn't room for the columns each line becomes a card (globals.css).
+        <div className="overflow-x-auto" data-stack="wide">
+          <div className="flex flex-col gap-2" data-table>
+            <div data-head className={cn(COLUMNS, "text-xs font-bold tracking-[1px] text-[#a8a8a8]")}>
               <span />
               <span>ORGANIZATION</span>
               <span>MARKET</span>
@@ -103,7 +103,7 @@ export default function PlacementsTable({
               <span>PHYSICAL ADD-ONS</span>
               <span className="text-right">COST</span>
             </div>
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col gap-2" data-table>
               {shown.map(({ line, index }) => {
                 const name = line.event?.name ? `${line.organization.name} · ${line.event.name}` : line.organization.name;
                 const note = notes?.get(index);
@@ -112,9 +112,11 @@ export default function PlacementsTable({
                 return (
                   <li
                     key={`${line.schoolId}|${line.eventId ?? ""}|${index}`}
+                    data-row
                     className={cn(COLUMNS, "py-3 rounded-[12px] border bg-[#0b0b0b] border-[#262626]")}
                   >
                     <Button
+                      data-menu
                       size="icon"
                       icon={<X className="size-4" strokeWidth={2} />}
                       aria-label={`Remove ${name} from the plan`}
@@ -122,7 +124,7 @@ export default function PlacementsTable({
                       onClick={() => onRemove(index)}
                       className="size-11 rounded-[10px] bg-transparent border border-[#3a3a3a] text-[#d4d4d4] hover:text-white hover:border-[#5a5a5a]"
                     />
-                    <div className="min-w-0">
+                    <div data-main className="min-w-0">
                       <div className="text-[15px] font-bold break-words">{name}</div>
                       <div className="text-[13px] text-[#a8a8a8] mt-[2px] leading-[1.4]">{line.reason}</div>
                       <div className="text-[13px] text-[#e0e0e0] mt-1 leading-[1.4]">{lineStats(line).join(" · ")}</div>
@@ -146,13 +148,13 @@ export default function PlacementsTable({
                         />
                       )}
                     </div>
-                    <div className="text-sm">{line.market.label}</div>
-                    <div>
+                    <div data-label="Market" className="text-sm">{line.market.label}</div>
+                    <div data-label="Package">
                       <span className="inline-block text-xs font-bold px-2 py-1 rounded-[6px] bg-[#2a2148] text-[#d9ccff] border border-[#4a3f7a]">
                         {line.package?.name ?? "Physical add-ons only"}
                       </span>
                     </div>
-                    <div className="flex flex-wrap gap-[6px]">
+                    <div data-label="In-app inventory" data-wide className="flex flex-wrap gap-[6px]">
                       {line.inAppInventory.length ? (
                         line.inAppInventory.map((item) => (
                           <span key={item} className="text-xs px-2 py-1 rounded-full bg-[#1f1f1f] text-[#e0e0e0]">
@@ -163,10 +165,10 @@ export default function PlacementsTable({
                         <span className="text-[13px] text-[#757575]">—</span>
                       )}
                     </div>
-                    <div className="text-[13px] text-[#d4d4d4] leading-[1.4]">
+                    <div data-label="Physical add-ons" data-wide className="text-[13px] text-[#d4d4d4] leading-[1.4]">
                       {line.physicalAssets.map((a) => a.name).join(" · ") || "—"}
                     </div>
-                    <div className="text-base font-bold text-right">{dollars(line.totalCents)}</div>
+                    <div data-label="Cost" className="text-base font-bold text-right">{dollars(line.totalCents)}</div>
                     {isOpen && <LineDetail id={detailId} line={line} radiusMiles={radiusMiles} />}
                   </li>
                 );

@@ -109,7 +109,7 @@ export default function SetupChecklist({ overview, billing, activeStores, liveOf
             return (
               <li
                 key={step.title}
-                className="flex items-start gap-3 rounded-[12px] border border-[#262626] bg-[#0b0b0b] px-4 py-3"
+                className="flex max-sm:flex-wrap items-start gap-3 max-sm:gap-y-2 rounded-[12px] border border-[#262626] bg-[#0b0b0b] px-4 py-3"
               >
                 <Icon
                   aria-hidden
@@ -123,7 +123,7 @@ export default function SetupChecklist({ overview, billing, activeStores, liveOf
                   <p className="text-sm text-[#a8a8a8]">{step.detail}</p>
                 </div>
                 {!step.done && step.link && (
-                  <Link href={step.link.href} className={cn(HINT_LINK, "text-sm shrink-0 mt-0.5")}>
+                  <Link href={step.link.href} className={cn(HINT_LINK, "text-sm shrink-0 mt-0.5 max-sm:mt-0 max-sm:basis-full max-sm:pl-8")}>
                     {step.link.label}
                   </Link>
                 )}

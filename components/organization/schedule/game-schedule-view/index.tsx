@@ -271,6 +271,7 @@ export default function GameScheduleView({ games }: { games: ExposureGame[] }) {
       </div>
 
       <GenericTable
+        stacked="wide"
         columns={columns}
         rows={games}
         getKey={(g) => g.id}

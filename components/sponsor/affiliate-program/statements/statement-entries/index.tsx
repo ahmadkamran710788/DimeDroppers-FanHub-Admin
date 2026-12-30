@@ -14,7 +14,7 @@ import { EMPTY, LABEL } from "@/components/sponsor/affiliate-program/styles";
 import type { MerchantLedgerEntry, Paged } from "@/utils/types/affiliate-program";
 
 const PAGE_SIZE = 50;
-const GRID = "grid grid-cols-[0.9fr_1fr_1.4fr_1.2fr_1.2fr_0.9fr_0.9fr] gap-3 items-center";
+const GRID = "grid grid-cols-[0.9fr_1fr_1.4fr_1.2fr_1.2fr_0.9fr_0.9fr] gap-3 items-center @max-[900px]:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,0.9fr)_minmax(0,1fr)] @max-[800px]:gap-x-0";
 const COLUMNS = ["DATE", "PURCHASED", "OFFER", "ORGANIZATION", "TYPE", "PURCHASE", "COMMISSION"];
 
 interface StatementEntriesProps {
@@ -42,9 +42,9 @@ export default function StatementEntries({ statementId }: StatementEntriesProps)
       ) : view.items.length === 0 ? (
         <p className={EMPTY}>No entries.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <div className="min-w-[900px] flex flex-col gap-1.5">
-            <div className={cn(GRID, "px-3 text-xs font-bold tracking-[1px] text-[#a8a8a8]")}>
+        <div className="overflow-x-auto" data-stack="wide">
+          <div className="flex flex-col gap-1.5" data-table>
+            <div data-head className={cn(GRID, "px-3 text-xs font-bold tracking-[1px] text-[#a8a8a8]")}>
               {COLUMNS.map((column) => (
                 <span key={column} className={cn((column === "PURCHASE" || column === "COMMISSION") && "text-right")}>
                   {column}
@@ -54,17 +54,17 @@ export default function StatementEntries({ statementId }: StatementEntriesProps)
             {view.items.map((entry) => {
               const reversal = entry.type === "COMMISSION_REVERSED";
               return (
-                <div key={entry.id} className={cn(GRID, "px-3 py-2.5 rounded-[10px] border border-[#262626] bg-[#0b0b0b] text-sm")}>
-                  <span>{formatInstantDate(entry.occurredAt)}</span>
-                  <span>{formatInstantDate(entry.receipt.purchaseAt)}</span>
-                  <span className="truncate">{entry.receipt.offer.title}</span>
-                  <span className="truncate">{entry.receipt.school.name ?? "—"}</span>
-                  <span className="min-w-0">
+                <div key={entry.id} data-row className={cn(GRID, "px-3 py-2.5 rounded-[10px] border border-[#262626] bg-[#0b0b0b] text-sm")}>
+                  <span data-label="Date">{formatInstantDate(entry.occurredAt)}</span>
+                  <span data-label="Purchased">{formatInstantDate(entry.receipt.purchaseAt)}</span>
+                  <span data-main className="truncate @max-[800px]:font-semibold">{entry.receipt.offer.title}</span>
+                  <span data-label="Organization" data-wide className="truncate">{entry.receipt.school.name ?? "—"}</span>
+                  <span data-label="Type" data-wide className="min-w-0">
                     <span className="block">{entry.typeLabel}</span>
                     {entry.reasonLabel && <span className="block text-xs text-[#a8a8a8]">{entry.reasonLabel}</span>}
                   </span>
-                  <span className="text-right">{formatCents(entry.eligibleCents)}</span>
-                  <span className={cn("text-right font-semibold", reversal && "text-[#ff9a9a]")}>
+                  <span data-label="Purchase" className="text-right">{formatCents(entry.eligibleCents)}</span>
+                  <span data-label="Commission" className={cn("text-right font-semibold", reversal && "text-[#ff9a9a]")}>
                     {formatCents(entry.grossCents)}
                     <span className="block text-xs font-normal text-[#a8a8a8]">at {percentOf(entry.commissionRateBps)}</span>
                   </span>

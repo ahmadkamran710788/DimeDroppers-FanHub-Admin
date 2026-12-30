@@ -135,9 +135,9 @@ function SponsorMark({ sponsor }: { sponsor: OrgSponsor }) {
 // sliding when they don't.
 function SponsorBanner({ sponsors }: { sponsors: OrgSponsor[] }) {
   return (
-    <div className="flex items-center justify-center gap-3 rounded-[10px] bg-white px-5 py-3">
-      <span className="shrink-0 text-base text-black">{sponsors[0].logos?.label || "Presented by"}</span>
-      <LogoMarquee items={sponsors.map((s) => ({ key: s.sponsorId, node: <SponsorMark sponsor={s} /> }))} />
+    <div className="flex items-center justify-center gap-3 rounded-[10px] bg-white px-5 py-3 max-sm:flex-col max-sm:gap-1.5">
+      <span className="shrink-0 max-sm:max-w-full text-center text-base text-black">{sponsors[0].logos?.label || "Presented by"}</span>
+      <LogoMarquee items={sponsors.map((s) => ({ key: s.sponsorId, node: <SponsorMark sponsor={s} /> }))} className="max-w-full" />
     </div>
   );
 }

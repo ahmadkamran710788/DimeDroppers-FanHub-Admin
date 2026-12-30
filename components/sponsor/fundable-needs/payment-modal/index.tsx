@@ -5,6 +5,7 @@ import type { Stripe, StripeElements } from "@stripe/stripe-js";
 import Button from "@/components/common/button";
 import Loader from "@/components/common/loader";
 import Modal from "@/components/common/modal";
+import ModalActions from "@/components/common/modal-actions";
 import { confirmContribution } from "@/components/sponsor/fundable-needs/confirm-contribution";
 import { dollars } from "@/components/sponsor/fundable-needs/data";
 import { getStripe } from "@/utils/stripe";
@@ -141,7 +142,7 @@ export default function PaymentModal({ payment, onClose, onDone }: PaymentModalP
           <p className="text-[13px] text-midnight-navy/60">
             Unused funds are refunded to you automatically after the event.
           </p>
-          <div className="flex gap-3">
+          <ModalActions>
             <Button label="Cancel" variant="secondary" onClick={handleClose} disabled={paying} fullWidth />
             <Button
               label={paying ? "Paying…" : `Pay ${dollars(payment.amountCents)}`}
@@ -150,7 +151,7 @@ export default function PaymentModal({ payment, onClose, onDone }: PaymentModalP
               disabled={!ready || paying}
               fullWidth
             />
-          </div>
+          </ModalActions>
         </div>
       )}
     </Modal>

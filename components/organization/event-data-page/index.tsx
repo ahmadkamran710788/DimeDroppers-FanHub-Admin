@@ -82,20 +82,22 @@ export default function EventDataPage({ kind }: { kind: EventDataKind }) {
           <h2 className="text-white text-3xl sm:text-4xl lg:text-6xl font-extrabold font-display uppercase leading-none">{page.title}</h2>
           <p className="text-white text-base font-normal mt-1">{page.description}</p>
         </div>
-        <EventSelect
-          value={eventId}
-          onChange={(id, name) => setEvent(id ? { id, name } : null)}
-          allowAll={false}
-          selectedName={event?.name}
-        />
+        <div className="shrink-0 max-w-full sm:max-w-[60%]">
+          <EventSelect
+            value={eventId}
+            onChange={(id, name) => setEvent(id ? { id, name } : null)}
+            allowAll={false}
+            selectedName={event?.name}
+          />
+        </div>
       </div>
 
-      <div className="p-6 bg-white/5 rounded-lg outline outline-2 outline-offset-[-2px] outline-white/10 isolate flex flex-col gap-4">
+      <div className="p-6 max-sm:p-4 bg-white/5 rounded-lg outline outline-2 outline-offset-[-2px] outline-white/10 isolate flex flex-col gap-4">
         {!eventId ? (
           <p className="py-12 text-center text-sm text-white/60">{`Pick an event to see its ${page.noun}.`}</p>
         ) : (
           <>
-            <span className="text-white text-2xl font-extrabold font-display uppercase truncate">{event?.name}</span>
+            <span className="text-white text-2xl font-extrabold font-display uppercase sm:truncate">{event?.name}</span>
             {loading ? (
               <div className="flex justify-center items-center py-12">
                 <Loader2 className="w-6 h-6 text-white/50 animate-spin" />

@@ -38,7 +38,7 @@ export default function GameAttendance({ game }: { game: TicketScheduleGame }) {
   }, [game.id]);
 
   return (
-    <div className="flex flex-col gap-4 px-6 pt-4 pb-6 bg-[#ffffff0a] shadow-[inset_0px_-1px_0px_0px_#ffffff33]">
+    <div className="flex flex-col gap-4 px-6 max-sm:px-4 pt-4 pb-6 bg-[#ffffff0a] shadow-[inset_0px_-1px_0px_0px_#ffffff33]">
       <div className="flex flex-col gap-1">
         <h4 className="text-base font-semibold leading-6 text-white">Tickets sold</h4>
         <p className="text-xs leading-[19px] text-[#ffffff99]">Tickets sold for this game, per ticket type.</p>
@@ -68,6 +68,7 @@ function AttendanceBody({ loading, attendance, game }: { loading: boolean; atten
     <TicketTable
       columns={COLUMNS}
       minWidth="min-w-[720px]"
+      stack="wide"
       rows={lines.map((l) => ({
         key: l.ticketTypeId,
         cells: [
@@ -83,10 +84,8 @@ function AttendanceBody({ loading, attendance, game }: { loading: boolean; atten
       }))}
       footer={[
         "Total",
-        // Figma leaves the Price total empty; its 24px line keeps the row 48px.
-        <span key="price" className="text-base font-semibold leading-6" aria-hidden>
-          {"​"}
-        </span>,
+        // Figma leaves the Price total empty.
+        null,
         count(sum((l) => l.sold)),
         count(sum((l) => l.issued)),
         revenueKnown ? formatMoney(sum((l) => l.revenue ?? 0)) : "—",

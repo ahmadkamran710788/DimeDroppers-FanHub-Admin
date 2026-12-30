@@ -35,7 +35,8 @@ interface FilterDropdownProps {
   // and the trigger's chevron stays put while open. Off by default, so the other menus stay as they are.
   checkSelected?: boolean;
   // On phones the trigger fills its row, the chevron at its end, and long labels wrap (the School Dashboard's games
-  // filter, the tournament event and division pickers). On wider screens it never outgrows its row.
+  // filter, the tournament event and division pickers). On wider screens it never outgrows its row. Without it the
+  // trigger keeps its size, and on phones the open menu stays inside the screen.
   fullOnPhone?: boolean;
 }
 
@@ -133,7 +134,7 @@ export default function FilterDropdown({
           className={cn(
             "absolute top-full mt-2 z-30 min-w-full flex flex-col gap-1 p-2 bg-[#1c1c22] border border-[#ffffff1f] rounded-[12px] shadow-[0px_8px_24px_0px_#00000066] overflow-hidden",
             align === "right" ? "right-0" : "left-0",
-            fullOnPhone && "max-sm:w-full",
+            fullOnPhone ? "max-sm:w-full" : "max-sm:max-w-[calc(100vw-2rem)]",
             onLoadMore && "max-h-80 overflow-y-auto"
           )}
           onScroll={
@@ -160,7 +161,7 @@ export default function FilterDropdown({
                 className={cn(
                   MENU_ITEM,
                   "cursor-pointer",
-                  fullOnPhone && "max-sm:whitespace-normal",
+                  "max-sm:whitespace-normal",
                   checkSelected && "flex items-center justify-between gap-4",
                   isActive ? cn("bg-white/[0.06]", !checkSelected && "font-semibold") : "hover:bg-white/[0.06]"
                 )}

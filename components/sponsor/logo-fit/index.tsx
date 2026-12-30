@@ -6,6 +6,7 @@ import { Lock, LockOpen, Scan } from "lucide-react";
 import { cn } from "@/utils/cn";
 import Button from "@/components/common/button";
 import Modal from "@/components/common/modal";
+import ModalActions from "@/components/common/modal-actions";
 import RangeSlider from "@/components/common/range-slider";
 import { isSquareLogo } from "@/components/sponsor/data";
 import type { BrandLogos, LogoEditing } from "@/components/sponsor/use-brand-logos";
@@ -326,7 +327,7 @@ function LogoFitEditor({ editing, remakesVersions, onSave, onCancel }: LogoFitEd
           iconBackground={ICON_BACKGROUNDS[iconBackground].className}
         />
 
-        <div className="flex gap-3">
+        <ModalActions>
           <Button label="Cancel" variant="secondary" onClick={cancel} disabled={saving} fullWidth />
           <Button
             label={saving ? "Saving…" : "Save changes"}
@@ -336,7 +337,7 @@ function LogoFitEditor({ editing, remakesVersions, onSave, onCancel }: LogoFitEd
             title={changed ? undefined : "Move or resize your logo first"}
             fullWidth
           />
-        </div>
+        </ModalActions>
       </div>
     </Modal>
   );

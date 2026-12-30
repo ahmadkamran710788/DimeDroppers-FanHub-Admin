@@ -69,10 +69,10 @@ export default function GamesTable({
 
   return (
     <div className="flex flex-col">
-      <div className="overflow-x-auto">
-        <div className={cn("grid", cols)}>
+      <div className="overflow-x-auto" data-stack="wide">
+        <div className={cn("grid", cols)} data-table>
           {/* Header */}
-          <div className={cn("col-span-full grid grid-cols-subgrid h-10 bg-[#ffffff14]", RULE)}>
+          <div data-head className={cn("col-span-full grid grid-cols-subgrid h-10 bg-[#ffffff14]", RULE)}>
             <span className={cn(HEAD, "pl-4")}>Game</span>
             <span className={HEAD}>Date &amp; time</span>
             {!isTournament && <span className={HEAD}>Home / Away</span>}
@@ -96,9 +96,9 @@ export default function GamesTable({
               const details = [g.sports, g.level, knownGender(g.gender)].filter(Boolean).join(" · ");
               return (
                 <Fragment key={g.id}>
-                  <div className={cn("col-span-full grid grid-cols-subgrid bg-[#ffffff0a]", RULE)}>
+                  <div data-row className={cn("col-span-full grid grid-cols-subgrid bg-[#ffffff0a]", RULE)}>
                     {/* GAME */}
-                    <div className="min-w-0 pl-4 pr-2 py-4 flex items-center gap-3">
+                    <div data-main className="min-w-0 pl-4 pr-2 py-4 flex items-center gap-3">
                       <ExpandToggle expanded={expanded} onToggle={() => onToggle(g.id)} label="tickets sold" />
                       {/* The opponent's logo, else the organisation's (as on the other pages). */}
                       <OrgCrest size={32} logoUrl={g.opponentLogoUrl} className="border-0" />
@@ -110,13 +110,13 @@ export default function GamesTable({
                       </div>
                     </div>
                     {/* DATE & TIME (the venue's) */}
-                    <div className="px-2 py-4 flex flex-col justify-center gap-1 whitespace-nowrap">
+                    <div data-label="Date & time" className="px-2 py-4 flex flex-col justify-center gap-1 whitespace-nowrap">
                       <span className="text-sm leading-5 text-white">{gameDay(g)}</span>
                       <span className="text-xs leading-[19px] text-[#ffffff99]">{gameTime(g)}</span>
                     </div>
                     {/* HOME / AWAY */}
                     {!isTournament && (
-                      <div className="px-2 py-4 flex items-center">
+                      <div data-label="Home / Away" className="px-2 py-4 flex items-center">
                         {g.homeAway ? (
                           <span className="flex items-center gap-1">
                             <span className={cn("size-3 shrink-0 rounded-full", HOME_AWAY_COLOR[g.homeAway])} />
@@ -130,13 +130,13 @@ export default function GamesTable({
                       </div>
                     )}
                     {/* LOCATION */}
-                    <div className="min-w-0 px-2 py-4 flex items-center">
+                    <div data-label="Location" data-wide className="min-w-0 px-2 py-4 flex items-center">
                       <p className={cn("text-sm leading-5 break-words", g.location ? "text-white" : "text-white/40")}>
                         {g.location || "—"}
                       </p>
                     </div>
                     {/* TICKETS */}
-                    <div className="pl-2 pr-4 py-4 flex items-center">
+                    <div data-label="Tickets" className="pl-2 pr-4 py-4 flex items-center">
                       <StatusPill label={chip.label} color={chip.color} textClassName={chip.text} />
                     </div>
                   </div>

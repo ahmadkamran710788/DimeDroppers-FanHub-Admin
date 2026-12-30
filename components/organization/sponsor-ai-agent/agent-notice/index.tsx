@@ -29,7 +29,7 @@ export default function AgentNotice({ tone, items, className }: AgentNoticeProps
       {items.map((item) => (
         <li key={item.message} className="flex flex-wrap items-start gap-x-3 gap-y-1">
           <Icon className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
-          <span className="flex-1 min-w-[200px]">{item.message}</span>
+          <span className="flex-1 min-w-[min(200px,100%)]">{item.message}</span>
           {item.action && (
             <Link href={item.action.href} className="font-semibold underline underline-offset-2 hover:text-white">
               {item.action.label}

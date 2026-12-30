@@ -159,9 +159,9 @@ export default function AffiliateCardPurchases() {
             : "No card purchases yet. They show here once fans pay with a linked card at a store that takes part."}
         </p>
       ) : (
-        <div className="overflow-x-auto">
-          <div className="min-w-[1040px] flex flex-col gap-1.5">
-            <div className={cn(GRID, "px-3 text-xs font-bold tracking-[1px] text-[#a8a8a8]")}>
+        <div className="overflow-x-auto" data-stack="wide">
+          <div className="flex flex-col gap-1.5" data-table>
+            <div data-head className={cn(GRID, "px-3 text-xs font-bold tracking-[1px] text-[#a8a8a8]")}>
               {COLUMNS.map((column) => (
                 <span key={column} className={cn((column === "AMOUNT" || column === "COMMISSION") && "text-right")}>
                   {column}

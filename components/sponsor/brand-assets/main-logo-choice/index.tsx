@@ -110,7 +110,7 @@ function MainLogoCard({ option, main, logos, list, brandName, onChoose }: MainLo
         main ? "bg-[#17151f] border-[#8b6dff]" : "bg-[#0b0b0b] border-[#333]"
       )}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex max-sm:flex-wrap items-start justify-between gap-3">
         <LogoPreview
           url={url}
           variant={variant}

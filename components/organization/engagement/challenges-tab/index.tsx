@@ -54,10 +54,10 @@ const isActive = (c: ChallengeCampaign, now: number) => {
 };
 
 // Figma's columns: the challenge takes what is left of 1072px.
-const COLUMNS = "grid grid-cols-[minmax(0,1fr)_152px_152px_176px_128px_84px] items-center";
+const COLUMNS = "grid grid-cols-[minmax(0,1fr)_152px_152px_176px_128px_84px] items-center @max-[1072px]:grid-cols-[minmax(0,360fr)_minmax(0,152fr)_minmax(0,152fr)_minmax(0,168fr)_minmax(0,112fr)_minmax(0,72fr)]";
 const RULE = "shadow-[inset_0px_-1px_0px_0px_#ffffff33]";
-const HEAD_TEXT = "text-xs font-medium leading-4 uppercase text-[#ffffffb3] whitespace-nowrap";
-const VALUE = "text-base font-semibold leading-6 text-white whitespace-nowrap";
+const HEAD_TEXT = "text-xs font-medium leading-4 uppercase text-[#ffffffb3] whitespace-nowrap @max-[1072px]:whitespace-normal";
+const VALUE = "text-base font-semibold leading-6 text-white whitespace-nowrap @max-[1072px]:whitespace-normal";
 const SMALL = "text-xs leading-[19px] text-[#ffffff99]";
 
 const count = (n: number) => n.toLocaleString("en-US");
@@ -125,9 +125,9 @@ export default function ChallengesTab() {
         />
 
         <div className="flex flex-col">
-          <div className="overflow-x-auto">
-            <div className="min-w-[1072px]">
-              <div className={cn(COLUMNS, "h-10 bg-[#ffffff14]", RULE)}>
+          <div className="overflow-x-auto" data-stack="wide">
+            <div data-table>
+              <div data-head className={cn(COLUMNS, "h-10 bg-[#ffffff14]", RULE)}>
                 <span className={cn(HEAD_TEXT, "pl-4 pr-2")}>Challenge</span>
                 <span className={cn(HEAD_TEXT, "px-2")}>Fans Checked In</span>
                 <span className={cn(HEAD_TEXT, "px-2")}>Completed</span>
@@ -149,8 +149,8 @@ export default function ChallengesTab() {
                   const end = endsAt(c);
                   const on = isActive(c, now);
                   return (
-                    <div key={c.id} className={cn(COLUMNS, "bg-[#ffffff0a]", RULE)}>
-                      <div className="min-w-0 pl-4 pr-2 py-4 flex flex-col gap-1">
+                    <div key={c.id} data-row className={cn(COLUMNS, "bg-[#ffffff0a]", RULE)}>
+                      <div data-main className="min-w-0 pl-4 pr-2 py-4 flex flex-col gap-1">
                         <p className="text-base font-semibold leading-6 text-white">{c.title}</p>
                         {c.description && <p className={SMALL}>{c.description}</p>}
                         {end && (
@@ -160,12 +160,12 @@ export default function ChallengesTab() {
                         )}
                       </div>
 
-                      <div className="px-2 py-4 flex flex-col gap-1">
+                      <div data-label="Fans checked in" className="px-2 py-4 flex flex-col gap-1">
                         <p className={VALUE}>{count(c.startedCount)}</p>
                         <p className={SMALL}>fans checked in</p>
                       </div>
 
-                      <div className="min-w-0 px-2 py-4 flex flex-col gap-1">
+                      <div data-label="Completed" className="min-w-0 px-2 py-4 flex flex-col gap-1">
                         {/* null while the challenge hides its numbers from fans. */}
                         <p className={VALUE}>
                           {c.completedCount == null ? "Hidden" : `${count(c.completedCount)} of ${count(c.startedCount)}`}
@@ -173,7 +173,7 @@ export default function ChallengesTab() {
                         <p className={SMALL}>{goal(c)}</p>
                       </div>
 
-                      <div className="px-2 py-4 flex flex-col gap-1">
+                      <div data-label="Dimes offered" className="px-2 py-4 flex flex-col gap-1">
                         <p className="flex items-center gap-1">
                           <Image src="/icons/icon-dime-20.svg" alt="Dimes" width={20} height={20} className="size-5" />
                           <span className={cn(VALUE, "text-[#ffffff99]")}>{count(c.baseDimeReward)}</span>
@@ -181,7 +181,7 @@ export default function ChallengesTab() {
                         <p className={SMALL}>per fan who completes</p>
                       </div>
 
-                      <div className="px-2 py-4 flex items-start">
+                      <div data-label="Status" className="px-2 py-4 flex items-start">
                         <StatusPill
                           label={on ? "Active" : "Ended"}
                           color={on ? "bg-[#65c162]" : "bg-[#ffffff1f]"}
@@ -189,7 +189,7 @@ export default function ChallengesTab() {
                         />
                       </div>
 
-                      <div className="pl-2 pr-4 py-4 flex justify-end">
+                      <div data-menu className="pl-2 pr-4 py-4 flex justify-end">
                         <RowActionsMenu
                           ariaLabel={`Actions for ${c.title}`}
                           items={[

@@ -51,6 +51,7 @@ export default function TournamentSetup({
             onChange={(v) => v && onFormatChange(v as TournamentFormat)}
             // A format, once picked, can only be changed to another one.
             clearable={false}
+            fullOnPhone
           />
         )}
       </div>

@@ -161,6 +161,7 @@ export default function InventoryEventPicker({ value, selectedName, onChange, re
       // Picking the open event again mustn't clear it.
       clearable={false}
       align="left"
+      fullOnPhone
       onLoadMore={loadMore}
     />
   );
