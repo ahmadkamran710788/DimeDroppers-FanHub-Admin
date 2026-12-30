@@ -10,18 +10,18 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: "Brand",
     items: [
-      { icon: <ImageIcon size={22} strokeWidth={2} absoluteStrokeWidth />, label: "Brand Assets", href: routes.ui.sponsor.brandAssets },
-      { icon: <User size={22} strokeWidth={2} absoluteStrokeWidth />, label: "Sponsor Profile", href: routes.ui.sponsor.profile },
+      { icon: <ImageIcon size={24} strokeWidth={2} absoluteStrokeWidth />, label: "Brand Assets", href: routes.ui.sponsor.brandAssets },
+      { icon: <User size={24} strokeWidth={2} absoluteStrokeWidth />, label: "Sponsor Profile", href: routes.ui.sponsor.profile },
     ],
   },
   {
     title: "Sponsorship",
     items: [
-      { icon: <Search size={22} strokeWidth={2} absoluteStrokeWidth />, label: "Sponsorships", href: routes.ui.sponsor.sponsorships },
-      { icon: <Heart size={22} strokeWidth={2} absoluteStrokeWidth />, label: "Fundable Needs", href: routes.ui.sponsor.fundableNeeds },
+      { icon: <Search size={24} strokeWidth={2} absoluteStrokeWidth />, label: "Sponsorships", href: routes.ui.sponsor.sponsorships },
+      { icon: <Heart size={24} strokeWidth={2} absoluteStrokeWidth />, label: "Fundable Needs", href: routes.ui.sponsor.fundableNeeds },
       { icon: "/icons/nav/calendar.svg", label: "My Sponsorships", href: routes.ui.sponsor.mySponsorships },
       {
-        icon: <MonitorCheck size={22} strokeWidth={2} absoluteStrokeWidth />,
+        icon: <MonitorCheck size={24} strokeWidth={2} absoluteStrokeWidth />,
         label: "Action Required",
         href: routes.ui.sponsor.brandPlacements,
         badge: "NEW",
@@ -32,7 +32,7 @@ const NAV_SECTIONS: NavSection[] = [
     title: "Affiliate",
     items: [
       {
-        icon: <BadgePercent size={22} strokeWidth={2} absoluteStrokeWidth />,
+        icon: <BadgePercent size={24} strokeWidth={2} absoluteStrokeWidth />,
         label: "Affiliate Program",
         href: routes.ui.sponsor.affiliateProgram,
       },
@@ -42,7 +42,7 @@ const NAV_SECTIONS: NavSection[] = [
     title: "Account",
     collapsible: false,
     items: [
-      { icon: <CreditCard size={22} strokeWidth={2} absoluteStrokeWidth />, label: "Billing Info", href: routes.ui.sponsor.billingInfo },
+      { icon: <CreditCard size={24} strokeWidth={2} absoluteStrokeWidth />, label: "Billing Info", href: routes.ui.sponsor.billingInfo },
     ],
   },
 ];

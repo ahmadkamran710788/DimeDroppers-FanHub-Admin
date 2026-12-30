@@ -1,7 +1,7 @@
-<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g id="fi:image">
-<path id="Vector" d="M4.58333 2.75H17.4167C18.4292 2.75 19.25 3.57081 19.25 4.58333V17.4167C19.25 18.4292 18.4292 19.25 17.4167 19.25H4.58333C3.57081 19.25 2.75 18.4292 2.75 17.4167V4.58333C2.75 3.57081 3.57081 2.75 4.58333 2.75Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#A8A8B3"/>
-<path id="Vector_2" d="M19.25 13.75L14.6667 9.16667L4.58333 19.25" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#A8A8B3"/>
-<path id="Vector_3" d="M9.16667 7.79167C9.16667 8.55106 8.55106 9.16667 7.79167 9.16667C7.03227 9.16667 6.41667 8.55106 6.41667 7.79167C6.41667 7.03227 7.03227 6.41667 7.79167 6.41667C8.55106 6.41667 9.16667 7.03227 9.16667 7.79167Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#A8A8B3"/>
+<path id="Vector" d="M5 3H19C20.1046 3 21 3.89543 21 5V19C21 20.1046 20.1046 21 19 21H5C3.89543 21 3 20.1046 3 19V5C3 3.89543 3.89543 3 5 3Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#A8A8B3"/>
+<path id="Vector_2" d="M21 15L16 10L5 21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#A8A8B3"/>
+<path id="Vector_3" d="M10 8.5C10 9.32843 9.32843 10 8.5 10C7.67157 10 7 9.32843 7 8.5C7 7.67157 7.67157 7 8.5 7C9.32843 7 10 7.67157 10 8.5Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#A8A8B3"/>
 </g>
 </svg>

@@ -31,8 +31,8 @@ function StatusChip({ live }: { live: number }) {
   return (
     <span
       className={cn(
-        "self-start inline-flex items-center gap-2 px-4 py-2 rounded-[99px] text-sm font-medium leading-[normal] whitespace-nowrap",
-        live > 0 ? "bg-[#ff455426] text-white" : "bg-[#a8a8b324] text-[#a8a8b3]"
+        "self-start inline-flex items-center gap-2 px-4 py-2 rounded-[99px] text-sm leading-5 whitespace-nowrap",
+        live > 0 ? "bg-[#ff455426] text-[#ff8c99]" : "bg-[#a8a8b324] text-[#a8a8b3]"
       )}
     >
       <Image src={live > 0 ? "/icons/icon-dot-live.svg" : "/icons/icon-dot-idle.svg"} alt="" width={8} height={8} />
@@ -62,7 +62,7 @@ export default function EventHero({
   if (loading) {
     body = (
       <div className="flex flex-col gap-10 animate-pulse" aria-label="Loading event status">
-        <span className="h-[33px] w-52 rounded-full bg-white/10" />
+        <span className="h-9 w-52 rounded-full bg-white/10" />
         <div className="flex flex-col gap-2">
           <span className="h-11 w-4/5 rounded-lg bg-white/10" />
           <span className="h-6 w-3/5 rounded-lg bg-white/10" />
@@ -119,13 +119,13 @@ export default function EventHero({
             variant="glass"
             label={isTournament ? "View Events" : "View Schedule"}
             onClick={() => router.push(routes.ui.schedule)}
-            className="flex-1 min-w-0 px-6"
+            className="sm:flex-1 min-w-0 px-6"
           />
           <Button
             variant="glass"
             label="Sponsor Inventory"
             onClick={() => router.push(routes.ui.inventory)}
-            className="flex-1 min-w-0 px-6"
+            className="sm:flex-1 min-w-0 px-6"
           />
         </div>
       </div>

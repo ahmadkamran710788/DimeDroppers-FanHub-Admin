@@ -60,7 +60,8 @@ function TeamLogo({ side, school }: { side: LiveGameSide | null; school: boolean
   );
 }
 
-// One side: crest, then the name beside the score; the away side mirrored.
+// One side: crest, then the name over (H) / (A), beside the score; the away side mirrored. Figma puts the team's
+// record before it ("8-2 · (H)"), which the live-games API doesn't send yet.
 function TeamColumn({ side, points, away }: { side: LiveGameSide | null; points: number; away?: boolean }) {
   const { savedSchool } = useSetup();
   const school = isSchoolSide(side, savedSchool);
@@ -70,10 +71,13 @@ function TeamColumn({ side, points, away }: { side: LiveGameSide | null; points:
   return (
     <div className={cn("flex-1 min-w-0 flex flex-col gap-3", away ? "items-end" : "items-start")}>
       <TeamLogo side={side} school={school} />
-      <div className={cn("max-w-full flex items-center gap-3", away && "flex-row-reverse")}>
-        <span title={fullName} className="min-w-0 text-base font-semibold leading-6 text-white truncate">
-          {name}
-        </span>
+      <div className={cn("max-w-full flex items-center gap-4", away && "flex-row-reverse")}>
+        <div className={cn("min-w-0 flex flex-col gap-1", away && "items-end")}>
+          <span title={fullName} className="max-w-full text-base font-semibold leading-6 text-white truncate">
+            {name}
+          </span>
+          <span className="text-sm leading-[19px] text-white/60 whitespace-nowrap">{away ? "(A)" : "(H)"}</span>
+        </div>
         <span className="shrink-0 font-display font-extrabold text-[28px] leading-9 text-white uppercase">{points}</span>
       </div>
     </div>
@@ -81,7 +85,8 @@ function TeamColumn({ side, points, away }: { side: LiveGameSide | null; points:
 }
 
 // Figma "Game card · Live": both teams with their scores, the Live tag with the clock and period between
-// them, and the venue and team under a line. Opens the game's recap. The venue and the team's level and
+// them, and the venue and team under a line, in a 2px ring fading from
+// white 50% to 15% (drawn over the fill, so it is part of the 18px padding). Opens the game's recap. The venue and the team's level and
 // sport aren't in the API yet, so "—" for both.
 export default function GameCard({ game }: { game: LiveGame }) {
   const ended = game.matchStatus === "final" || !!game.live.endedAt;
@@ -90,14 +95,14 @@ export default function GameCard({ game }: { game: LiveGame }) {
   return (
     <Link
       href={routes.ui.gameRecap(game.id)}
-      className="min-w-0 rounded-[12px] border-2 border-white bg-[#ffffff0f] isolate p-4 flex flex-col gap-4 transition-colors hover:bg-[#ffffff1a]"
+      className="min-w-0 rounded-[12px] bg-[#ffffff0f] isolate p-[18px] flex flex-col gap-4 transition-colors hover:bg-[#ffffff1a] gradient-ring [--ring-image:linear-gradient(98.91deg,#ffffff80_0%,#ffffff26_91.17%)]"
     >
       <div className="flex items-center justify-between">
         <TeamColumn side={game.home} points={game.live.homePoints} />
         <div className="shrink-0 flex flex-col items-center gap-2">
           <GameStatusTag ended={ended} />
           <span className="text-base font-semibold leading-6 text-white whitespace-nowrap">{time}</span>
-          <span className="text-xs leading-[19px] text-white/60 whitespace-nowrap">{period}</span>
+          <span className="text-sm leading-[19px] text-white/60 whitespace-nowrap">{period}</span>
         </div>
         <TeamColumn side={game.away} points={game.live.awayPoints} away />
       </div>
@@ -105,9 +110,9 @@ export default function GameCard({ game }: { game: LiveGame }) {
       <div className="pt-4 border-t border-[#ffffff1a] flex flex-col items-center gap-2">
         <div className="w-full flex items-center gap-1">
           <Image src="/icons/icon-map-pin-18.svg" alt="" width={18} height={18} className="shrink-0" />
-          <span className="flex-1 min-w-0 text-xs leading-[19px] text-white/80 truncate">—</span>
+          <span className="flex-1 min-w-0 text-sm leading-[19px] text-white/80 truncate">—</span>
         </div>
-        <span className="text-xs leading-[19px] text-white/60 whitespace-nowrap">—</span>
+        <span className="text-sm leading-[19px] text-white/60 whitespace-nowrap">—</span>
       </div>
     </Link>
   );

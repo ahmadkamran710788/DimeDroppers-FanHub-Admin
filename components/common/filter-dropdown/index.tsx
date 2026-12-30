@@ -18,7 +18,7 @@ interface FilterDropdownProps {
   icon?: ReactNode;
   // "pill" is the grey filter chip; "accent" is the teal selector (e.g. Upcoming); "glass" is the 48px light-glass
   // selector beside a search field (Buy Tickets' "All tickets" / "All statuses", Figma 10.1): no stroke, its pick
-  // shown as its label.
+  // shown as its label. With an `icon` it takes the School Dashboard's look: 16px in, 8px gaps, on 15% white.
   variant?: "pill" | "accent" | "glass";
   // The glass trigger's height: "md" 48px (default), "sm" 40px (Media's games filter).
   size?: "md" | "sm";
@@ -85,9 +85,10 @@ export default function FilterDropdown({
           variant === "glass"
             ? cn(
                 size === "sm" ? "h-10" : "h-12",
-                "px-3 gap-1 rounded-[8px] bg-[#ebebeb40] hover:bg-[#ebebeb52] text-base font-medium leading-6",
+                "rounded-[8px] text-base font-medium leading-6",
+                icon ? "px-4 gap-2 bg-[#ffffff26] hover:bg-[#ffffff33]" : "px-3 gap-1 bg-[#ebebeb40] hover:bg-[#ebebeb52]",
                 // No browser focus ring on the open trigger; the keyboard still gets the lighter fill.
-                checkSelected && "outline-none focus-visible:bg-[#ebebeb52]"
+                checkSelected && cn("outline-none", icon ? "focus-visible:bg-[#ffffff33]" : "focus-visible:bg-[#ebebeb52]")
               )
             : cn(
                 "h-10 px-4 rounded-[10px] border gap-2 text-[15px] font-medium leading-[1.21]",

@@ -20,7 +20,7 @@ const COLUMNS = "grid grid-cols-[120px_minmax(0,1fr)_184px_216px_112px_136px_72p
 // Each row and the header sit on a 1px bottom rule (Figma's inset shadow).
 const RULE = "shadow-[inset_0px_-1px_0px_0px_#ffffff33]";
 
-const HEAD_TEXT = "text-xs font-medium leading-4 uppercase text-white whitespace-nowrap";
+const HEAD_TEXT = "text-sm font-medium leading-4 uppercase text-white whitespace-nowrap";
 
 interface RowProps {
   row: GameRowData;
@@ -36,34 +36,23 @@ function GameRow({ row, actions }: RowProps) {
         {/* DATE */}
         <div className="pl-4 pr-2 py-4 flex items-center gap-2">
           <ExpandToggle expanded={expanded} onToggle={() => setExpanded((v) => !v)} label="game details" />
-          <DateBadge day={row.date.day} month={row.date.month} weekday={row.date.weekday} />
+          <DateBadge day={row.date.day} month={row.date.month} weekday={row.date.weekday} spaced />
         </div>
         {/* OPPONENT */}
         <div className="min-w-0 px-2 py-4 flex items-center gap-2">
-          {row.opponentLogo ? (
-            <Image
-              src={row.opponentLogo}
-              alt=""
-              width={40}
-              height={40}
-              // Team logos come from external hosts that aren't configured for the image optimizer.
-              unoptimized
-              className="size-10 shrink-0 object-contain"
-            />
-          ) : (
-            <TeamAvatar name={row.opponentName} size={40} className="size-10" />
-          )}
-          <p className="flex-1 min-w-0 text-xs font-medium leading-4 text-white break-words">{row.opponent}</p>
+          {/* Figma "Opponent logo": the logo fills a 40px circle; without one, the initials. */}
+          <TeamAvatar name={row.opponentName} logo={row.opponentLogo} size={40} className="size-10" />
+          <p className="flex-1 min-w-0 text-sm font-medium leading-4 text-white break-words">{row.opponent}</p>
         </div>
         {/* TEAM */}
         <div className="min-w-0 px-2 py-4 flex items-center">
           {row.team ? (
-            <p className="min-w-0 text-xs leading-[19px] text-white break-words">
+            <p className="min-w-0 text-sm leading-[19px] text-white break-words">
               {row.team.name}
               {row.team.level && <span className="block text-[#ffffff99]">{row.team.level}</span>}
             </p>
           ) : (
-            <span className="text-xs leading-[19px] text-white/40">—</span>
+            <span className="text-sm leading-[19px] text-white/40">—</span>
           )}
         </div>
         {/* LOCATION: Home / Away as the coloured dot, the venue under it */}
@@ -72,9 +61,9 @@ function GameRow({ row, actions }: RowProps) {
             <span className="size-6 shrink-0 flex items-center justify-center">
               <span className={cn("size-3 rounded-full", GAME_KIND_COLOR[row.kind])} />
             </span>
-            <span className="text-xs font-medium leading-4 uppercase text-white whitespace-nowrap">{GAME_KIND_LABEL[row.kind]}</span>
+            <span className="text-sm font-medium leading-4 uppercase text-white whitespace-nowrap">{GAME_KIND_LABEL[row.kind]}</span>
           </div>
-          {row.venue && <p className="text-xs leading-[19px] text-white opacity-60 break-words">{row.venue}</p>}
+          {row.venue && <p className="text-sm leading-[19px] text-white opacity-60 break-words">{row.venue}</p>}
         </div>
         {/* SCORE (live) / TIME (upcoming) */}
         <div className="px-2 py-4 flex items-center justify-center">
@@ -89,7 +78,7 @@ function GameRow({ row, actions }: RowProps) {
         </div>
         {/* STATUS: Figma's 24px tag */}
         <div className="min-w-0 px-2 py-4 flex items-center">
-          <GameStatusTag state={row.status.state} label={row.status.label} className="py-1" />
+          <GameStatusTag state={row.status.state} label={row.status.label} className="py-1 text-sm leading-4" />
         </div>
         {/* ACTIONS */}
         <div className="pr-4 py-4 flex items-center justify-end">

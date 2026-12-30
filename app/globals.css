@@ -260,7 +260,8 @@ body {
 }
 
 /* Figma's 2px CTA-gradient stroke round a picked option (a recognition template or award badge). Drawn on ::before
-   and masked to the ring, so the option's see-through fill isn't covered by the gradient. */
+   and masked to the ring, so the option's see-through fill isn't covered by the gradient. Another gradient stroke
+   sets its own width and image: [--ring-width:1px] [--ring-image:linear-gradient(...)]. */
 .gradient-ring {
   position: relative;
 }
@@ -269,8 +270,8 @@ body {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  padding: 2px;
-  background-image: var(--gradient-cta-button);
+  padding: var(--ring-width, 2px);
+  background-image: var(--ring-image, var(--gradient-cta-button));
   background-size: 100% 100%;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   pointer-events: none;

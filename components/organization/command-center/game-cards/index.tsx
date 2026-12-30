@@ -95,17 +95,21 @@ export default function GameCards({ eventId = "", isSchool = false }: GameCardsP
   } else if (empty) {
     content = showUpcoming ? (
       <EmptyState
-        icon="/icons/icon-calendar.svg"
+        icon="/icons/icon-calendar-24.svg"
+        iconSize={24}
+        size="sm"
         title="No upcoming games"
         description="Games you add to the schedule will show up here."
-        action={<Button variant="glass" label="View schedule" onClick={() => router.push(routes.ui.schedule)} className="px-4" />}
+        action={<Button variant="glass" label="View Schedule" onClick={() => router.push(routes.ui.schedule)} className="px-6" />}
       />
     ) : (
       <EmptyState
-        icon="/icons/icon-video-muted.svg"
+        icon="/icons/icon-video-24.svg"
+        iconSize={24}
+        size="sm"
         title="No games are live right now"
         description="When a game starts, its score, viewers and stream will show up here."
-        action={<Button variant="glass" label="View schedule" onClick={() => router.push(routes.ui.schedule)} className="px-4" />}
+        action={<Button variant="glass" label="View Schedule" onClick={() => router.push(routes.ui.schedule)} className="px-6" />}
       />
     );
   } else if (view === "rows") {
@@ -151,6 +155,7 @@ export default function GameCards({ eventId = "", isSchool = false }: GameCardsP
           <FilterDropdown
             label="Games"
             variant="glass"
+            icon={<Image src="/icons/icon-calendar-24.svg" alt="" width={24} height={24} className="size-6 shrink-0" />}
             options={options}
             value={showUpcoming ? "upcoming" : "live"}
             onChange={(v) => setFilter(v as GamesFilter)}

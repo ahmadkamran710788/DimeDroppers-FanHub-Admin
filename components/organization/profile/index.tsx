@@ -192,7 +192,7 @@ export default function ProfilePage() {
                 <Button variant="cta" label="Continue setup" onClick={() => router.push(getResumeStep())} />
               </div>
             )}
-            <PreviewCard form={form} logoUrl={logoUrl} title="Fan Hub preview" showDetails={false} titleClassName="leading-9" />
+            <PreviewCard form={form} logoUrl={logoUrl} title="Fan Hub preview" showDetails={false} titleClassName="leading-9" sportClassName="font-normal leading-5" />
           </div>
         </div>
       )}

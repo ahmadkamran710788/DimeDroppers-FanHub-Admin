@@ -27,10 +27,13 @@ interface GameMatchupProps {
   // "card" (default): the Fan Hub game card's, both crests in the glass ring and two-line 80px names.
   // "list": Figma's Media "Game card · Upcoming": the opponent's logo bare in its 48px circle, one-line 106px names.
   variant?: "card" | "list";
+  // The School Dashboard's newer card: names, (H)/(A) and the date at 14px, the crest 32.9x34.6 and 2.3px below the
+  // middle. Off by default, so Media's and the Schedule's cards stay as they are.
+  large?: boolean;
 }
 
 // Figma: a 48px glass ring (15% white, 1.5px 50% white border) with the crest inside it.
-function RingLogo({ name, logoUrl }: Pick<GameMatchupSide, "name" | "logoUrl">) {
+function RingLogo({ name, logoUrl, large }: Pick<GameMatchupSide, "name" | "logoUrl"> & { large: boolean }) {
   return (
     <div className="relative size-12 shrink-0 rounded-full overflow-hidden bg-white/15 border-[1.5px] border-white/50">
       {logoUrl ? (
@@ -41,7 +44,10 @@ function RingLogo({ name, logoUrl }: Pick<GameMatchupSide, "name" | "logoUrl">) 
           width={34}
           height={34}
           unoptimized
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 size-[34px] object-contain"
+          className={cn(
+            "absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 object-contain",
+            large ? "w-[32.909px] h-[34.595px] mt-[2.3px]" : "size-[34px]"
+          )}
         />
       ) : (
         <span className="absolute inset-0 flex items-center justify-center text-xs font-bold text-white uppercase">
@@ -62,7 +68,7 @@ function FilledLogo({ name, logoUrl }: Pick<GameMatchupSide, "name" | "logoUrl">
   );
 }
 
-function Side({ side, align, list }: { side: GameMatchupSide; align: "left" | "right"; list: boolean }) {
+function Side({ side, align, list, large }: { side: GameMatchupSide; align: "left" | "right"; list: boolean; large: boolean }) {
   return (
     <div className={cn("relative w-[108px] shrink-0 flex flex-col items-center gap-3", align === "left" && "-mr-0.5")}>
       {list && align === "right" ? (
@@ -71,7 +77,7 @@ function Side({ side, align, list }: { side: GameMatchupSide; align: "left" | "r
       ) : side.fill ? (
         <FilledLogo name={side.name} logoUrl={side.logoUrl} />
       ) : (
-        <RingLogo name={side.name} logoUrl={side.logoUrl} />
+        <RingLogo name={side.name} logoUrl={side.logoUrl} large={large} />
       )}
       <div className="flex items-center">
         {/* Figma: the organisation's name (left) Bold, the opponent's (right) Medium. In the card, 80px, not Figma's
@@ -80,7 +86,8 @@ function Side({ side, align, list }: { side: GameMatchupSide; align: "left" | "r
         <p
           title={side.title ?? side.name}
           className={cn(
-            "text-xs leading-4 text-center text-white",
+            "text-center text-white",
+            large ? "text-sm leading-4" : "text-xs leading-4",
             list ? "w-[106px] truncate" : "w-[80px] line-clamp-2 break-words",
             align === "left" ? "font-bold" : "font-medium"
           )}
@@ -92,8 +99,9 @@ function Side({ side, align, list }: { side: GameMatchupSide; align: "left" | "r
         // The tag sits beside the crest, toward the middle of the card.
         <span
           className={cn(
-            "absolute top-[23px] -translate-x-1/2 text-xs font-bold leading-4 text-white whitespace-nowrap",
-            align === "left" ? "left-[98.5px]" : "left-[9.5px]"
+            "absolute top-[23px] -translate-x-1/2 font-bold text-white whitespace-nowrap",
+            large ? "text-sm leading-4" : "text-xs leading-4",
+            align === "left" ? (large ? "left-[98px]" : "left-[98.5px]") : large ? "left-[9px]" : "left-[9.5px]"
           )}
         >
           {`(${side.tag})`}
@@ -113,20 +121,26 @@ export default function GameMatchup({
   timeLabel,
   sportIcon = "/icons/icon-baseball.svg",
   variant = "card",
+  large = false,
 }: GameMatchupProps) {
   const list = variant === "list";
   return (
     <div className="flex justify-center">
       <div className="w-[322px] shrink-0 flex items-start justify-between">
-        <Side side={left} align="left" list={list} />
+        <Side side={left} align="left" list={list} large={large} />
         <div className="w-[110px] shrink-0 -mr-0.5 flex flex-col items-center gap-2">
           <Image src={sportIcon} alt="" width={24} height={24} className="size-6" />
-          <span className="h-6 px-2 rounded-[70px] bg-[#0e11374d] flex items-center text-xs font-medium leading-4 text-white whitespace-nowrap uppercase">
+          <span
+            className={cn(
+              "h-6 px-2 rounded-[70px] bg-[#0e11374d] flex items-center font-medium text-white whitespace-nowrap uppercase",
+              large ? "text-sm leading-4" : "text-xs leading-4"
+            )}
+          >
             {dateLabel}
           </span>
           <span className="text-base font-semibold leading-6 text-center text-white whitespace-nowrap">{timeLabel}</span>
         </div>
-        <Side side={right} align="right" list={list} />
+        <Side side={right} align="right" list={list} large={large} />
       </div>
     </div>
   );

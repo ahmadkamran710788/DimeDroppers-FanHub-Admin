@@ -23,6 +23,7 @@ export default function UpcomingCard({ game }: { game: ScheduleItem }) {
       <div className="flex-1 min-w-0">
         <GameMatchup
           variant="list"
+          large
           left={{ ...schoolCardSide(savedSchool), logoUrl: savedSchool?.logoUrl, tag: home ? "H" : away ? "A" : null }}
           // The opponent's own logo fills its circle; one without a logo shows its initials.
           right={{ name: game.opponent || game.title || "TBD", logoUrl: game.opponentLogoUrl, tag: home ? "A" : away ? "H" : null }}

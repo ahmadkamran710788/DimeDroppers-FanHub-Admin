@@ -29,8 +29,8 @@ import {
 // sign-in, and afterwards the organization is edited from Profile. Profile isn't in the sidebar either (the
 // design has no link for it): it opens from the account menu under the avatar in the header.
 
-// Pages the design has no icon for get the lucide one in the same line style: 22px, a 2px stroke.
-const LUCIDE: LucideProps = { size: 22, strokeWidth: 2, absoluteStrokeWidth: true };
+// Pages the design has no icon for get the lucide one in the same line style: 24px, a 2px stroke.
+const LUCIDE: LucideProps = { size: 24, strokeWidth: 2, absoluteStrokeWidth: true };
 
 // The sidebar, grouped into titled sections. Icons under /icons/nav are the Figma ones.
 const NAV_SECTIONS: NavSection[] = [
@@ -71,9 +71,8 @@ const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    // Closed by default, as in the design; "NEW" on its title points to the Sponsor AI Agent inside.
+    // "NEW" on its title (while closed) points to the Sponsor AI Agent inside.
     title: "Business",
-    defaultCollapsed: true,
     badge: "NEW",
     items: [
       { icon: <Briefcase {...LUCIDE} />, label: "Sponsors", href: routes.ui.sponsors },
@@ -182,6 +181,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
           <Image src="/DDLogo.svg" alt="Dime Dropper" width={162} height={32} className="shrink-0" priority />
         )
       }
+      onlyCurrentOpen
       sections={sectionsFor(kind === "tournament", pendingUploads)}
       open={open}
       onClose={onClose}

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { cn } from "@/utils/cn";
 
 // Converts "#0B6F81" → "rgba(11, 111, 129, <alpha>)". Falls back to black on bad input.
 function hexToRgba(hex: string, alpha: number): string {
@@ -17,11 +18,13 @@ interface FanHubHeroProps {
   color: string;
   // The sport line under the divider; left out when there is no sport.
   sport?: { label: string; icon: string } | null;
+  // The sport line's type, e.g. the Profile page's "font-normal leading-5" (Figma 9.1).
+  sportClassName?: string;
 }
 
 // Figma's Fan Hub hero (the Profile / Setup Wizard preview and Team detail's "Team" card): the crowd photo under
 // the brand colour, the logo ring, the name and the sport.
-export default function FanHubHero({ name, logoUrl, initials, color, sport }: FanHubHeroProps) {
+export default function FanHubHero({ name, logoUrl, initials, color, sport, sportClassName }: FanHubHeroProps) {
   return (
     // The crowd photo under the colour (70% at the top, solid past the bottom), and a 2px white 20% line drawn
     // inside the edge, over the photo.
@@ -60,7 +63,7 @@ export default function FanHubHero({ name, logoUrl, initials, color, sport }: Fa
         {sport && (
           <div className="flex items-center gap-2">
             <Image src={sport.icon} alt="" width={24} height={24} className="shrink-0" />
-            <span className="text-sm font-medium leading-[normal] text-white">{sport.label}</span>
+            <span className={cn("text-sm font-medium leading-[normal] text-white", sportClassName)}>{sport.label}</span>
           </div>
         )}
       </div>
