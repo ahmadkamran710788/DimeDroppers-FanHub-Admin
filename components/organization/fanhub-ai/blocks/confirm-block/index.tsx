@@ -58,7 +58,7 @@ export default function ConfirmBlock({ block, active, expired, onAnswer, hideSum
     <div className="w-full flex flex-col gap-4">
       {!hideSummary && <p className="text-sm leading-5 text-white break-words">{block.summary}</p>}
       {live ? (
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4 max-sm:gap-3 max-sm:*:grow">
           <Button
             variant="cta"
             label={sending === "CONFIRM" ? "Confirming…" : "Confirm"}

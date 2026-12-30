@@ -22,7 +22,7 @@ export default function CardFrame({ title, icon, aside, subtitle, children, tone
   return (
     <div
       className={cn(
-        "w-full min-w-0 rounded-[8px] border p-4 flex flex-col gap-4",
+        "w-full min-w-0 rounded-[8px] border p-4 max-sm:p-3 flex flex-col gap-4",
         tone === "danger" ? "border-[#ff9c9c]/40" : "border-[#ffffff1a]",
         className
       )}

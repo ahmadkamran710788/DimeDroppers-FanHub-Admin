@@ -15,6 +15,7 @@ import WelcomeScreen from "@/components/organization/fanhub-ai/welcome-screen";
 import type { TurnNotice } from "@/components/organization/fanhub-ai/use-agent-thread";
 import UserMessage from "@/components/organization/fanhub-ai/user-message";
 import { cn } from "@/utils/cn";
+import { useIsPhone } from "@/utils/use-is-phone";
 import { validateAndSetErrors } from "@/utils/validation";
 import type { AgentOption, AgentPick, Thread } from "@/utils/types/organiser-agent";
 
@@ -71,6 +72,7 @@ export default function ChatPane({
   const [draft, setDraft] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
+  const isPhone = useIsPhone();
   const listRef = useRef<HTMLDivElement>(null);
 
   const messages = thread?.messages ?? [];
@@ -150,7 +152,7 @@ export default function ChatPane({
 
       {/* Figma "Messages": 24px in (the 8px scrollbar gutter takes 8 of the right 24), messages 24px apart and
           kept at the bottom while they don't fill it. */}
-      <div ref={listRef} className="panel-scrollbar flex-1 min-h-0 overflow-y-auto pl-6 pr-4 py-6">
+      <div ref={listRef} className="panel-scrollbar max-sm:no-scrollbar flex-1 min-h-0 overflow-y-auto p-4 sm:pl-6 sm:pr-4 sm:py-6">
         <div className="min-h-full flex flex-col justify-end gap-6">
         {loading ? (
           <Loader className="m-auto" />
@@ -214,7 +216,7 @@ export default function ChatPane({
       </div>
 
       {/* Figma "Composer": the message field and the 48px send button 16px apart, 24px across and 16px down. */}
-      <div className="shrink-0 border-t border-[#ffffff14] px-6 py-4">
+      <div className="shrink-0 border-t border-[#ffffff14] px-4 py-3 sm:px-6 sm:py-4">
         {agentOff ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="flex items-center gap-2 text-sm text-white/60">
@@ -225,7 +227,7 @@ export default function ChatPane({
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            <div className="flex items-end gap-4">
+            <div className="flex items-end gap-4 max-sm:gap-3">
               <Textarea
                 label="Message"
                 name="organiser-agent-message"
@@ -241,7 +243,8 @@ export default function ChatPane({
                     void sendDraft();
                   }
                 }}
-                placeholder={`Ask your agent, e.g. "Move Friday's boys basketball game to 7 PM"`}
+                // The example would take four lines of a phone's screen.
+                placeholder={isPhone ? "Ask your agent" : `Ask your agent, e.g. "Move Friday's boys basketball game to 7 PM"`}
                 rows={1}
                 maxLength={MESSAGE_MAX_CHARS}
                 error={errors.text}

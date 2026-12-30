@@ -88,7 +88,12 @@ export default function StatsCard({ record, zone = null }: StatsCardProps) {
           {section.tiles.length > 0 && (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
               {section.tiles.map((tile) => (
-                <div key={tile.key} className="min-w-0 rounded-[12px] border border-white/10 bg-white/[0.04] p-3.5 flex flex-col gap-1.5">
+                <div key={tile.key} className={cn(
+                    "min-w-0 rounded-[12px] border border-white/10 bg-white/[0.04] p-3.5 max-sm:p-3 flex flex-col gap-1.5",
+                    // Narrow phones: a figure too long for half the card ("$1,060,195.00") takes a row of its own.
+                    tile.value.length > 6 && "max-[420px]:col-span-2"
+                  )}
+                >
                   <span className="text-xs font-medium text-white/60 break-words">{tile.label}</span>
                   {/* A long amount ("$1,060,195.00") steps down a size instead of breaking mid-number. */}
                   <span
@@ -114,7 +119,7 @@ export default function StatsCard({ record, zone = null }: StatsCardProps) {
             <dl className="flex flex-col text-xs">
               {section.lines.map((line) => (
                 <div key={line.key} className="flex gap-3 py-1.5 border-b border-white/5 last:border-0">
-                  <dt className="w-[140px] shrink-0 text-white/55">{line.label}</dt>
+                  <dt className="w-[140px] max-sm:w-[88px] shrink-0 text-white/55">{line.label}</dt>
                   <dd className="min-w-0 text-white break-words">{line.value}</dd>
                 </div>
               ))}

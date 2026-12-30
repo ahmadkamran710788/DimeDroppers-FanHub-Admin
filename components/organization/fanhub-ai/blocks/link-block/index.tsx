@@ -15,7 +15,7 @@ export default function LinkBlock({ block }: LinkBlockProps) {
         rel="noopener noreferrer"
         className="inline-flex items-center gap-1.5 text-sm text-[#b9a6ff] underline underline-offset-2 hover:text-white"
       >
-        <ExternalLink className="size-3.5" aria-hidden="true" />
+        <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
         {block.label}
       </a>
     );

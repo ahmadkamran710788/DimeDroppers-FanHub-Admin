@@ -23,6 +23,7 @@ import {
   type TeamMembers,
 } from "@/components/organization/messages/types";
 import { cn } from "@/utils/cn";
+import { useIsPhone } from "@/utils/use-is-phone";
 
 // Figma 7.4's text actions over the list: Medium 16/24, "Message all …" white, Cancel at 70%.
 const TEXT_ACTION = "cursor-pointer min-w-0 text-base font-medium leading-6 transition-opacity hover:opacity-80";
@@ -54,6 +55,7 @@ export default function MemberPicker({
   onOpenDirect,
   onNewGroup,
 }: MemberPickerProps) {
+  const isPhone = useIsPhone();
   const [members, setMembers] = useState<TeamMembers | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -110,19 +112,18 @@ export default function MemberPicker({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      <div className="flex-1 min-h-0 flex flex-col gap-4 pt-4 px-6">
+      <div className="flex-1 min-h-0 flex flex-col gap-4 pt-4 px-4 sm:px-6">
         {/* Four tabs with counts can be wider than a phone, so the bar scrolls sideways there. */}
-        <div className="shrink-0 overflow-x-auto">
-          <Tabs
-            size="panel"
-            tabs={MEMBER_TABS}
-            labels={TAB_LABEL}
-            active={tab}
-            onChange={changeTab}
-            counts={members?.counts}
-            className="w-max min-w-full"
-          />
-        </div>
+        <Tabs
+          scroll
+          size="panel"
+          tabs={MEMBER_TABS}
+          labels={TAB_LABEL}
+          active={tab}
+          onChange={changeTab}
+          counts={members?.counts}
+          className="shrink-0"
+        />
 
         {loading ? (
           <Loader className="m-auto" />
@@ -144,7 +145,7 @@ export default function MemberPicker({
         ) : (
           <>
             <SearchInput
-              placeholder="Search by name or email"
+              placeholder={isPhone ? "Search people" : "Search by name or email"}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               aria-label="Search people"
@@ -154,21 +155,21 @@ export default function MemberPicker({
               <Button
                 variant="text"
                 label={`Message all ${label}`}
-                icon={<Image src="/icons/icon-users.svg" alt="" width={24} height={24} />}
+                icon={<Image src="/icons/icon-users.svg" alt="" width={24} height={24} className="shrink-0" />}
                 onClick={() => onNewGroup(TAB_AUDIENCE[tab])}
-                className={cn(TEXT_ACTION, "text-white hover:text-white")}
+                className={cn(TEXT_ACTION, "text-left text-white hover:text-white")}
               />
               {selecting && (
                 <Button
                   variant="text"
                   label="Cancel"
                   onClick={stopSelecting}
-                  className={cn(TEXT_ACTION, "text-[#ffffffb3]")}
+                  className={cn(TEXT_ACTION, "shrink-0 text-[#ffffffb3]")}
                 />
               )}
             </div>
             {/* Out to the pane's edge, so the 12px scrollbar sits in the 24px margin and the rows stay full width. */}
-            <div className="-mr-6 pr-3 flex-1 min-h-0 overflow-y-auto panel-scroll [scrollbar-gutter:stable] pb-6 flex flex-col gap-2">
+            <div className="sm:-mr-6 sm:pr-3 flex-1 min-h-0 overflow-y-auto panel-scroll max-sm:no-scrollbar sm:[scrollbar-gutter:stable] pb-6 flex flex-col gap-2">
               {rows.length === 0 ? (
                 <p className="py-12 text-center text-sm leading-5 text-[#ffffff99]">Nobody matches that search.</p>
               ) : (
@@ -185,15 +186,15 @@ export default function MemberPicker({
                       disabled={openingFanId !== null}
                       aria-pressed={selecting ? checked : undefined}
                       className={cn(
-                        "cursor-pointer w-full shrink-0 flex items-center gap-4 px-4 py-3 rounded-[8px] text-left transition-colors disabled:cursor-wait",
+                        "cursor-pointer w-full shrink-0 flex items-center gap-4 max-sm:gap-3 px-4 max-sm:px-3 py-3 rounded-[8px] text-left transition-colors disabled:cursor-wait",
                         selecting && checked ? "bg-[#ffffff14]" : "bg-[#ffffff0a] enabled:hover:bg-[#ffffff14]"
                       )}
                     >
                       {selecting && <Checkbox variant="gradient" checked={checked} />}
                       <ContactAvatar name={m.fan.name} src={m.fan.avatarUrl} className={CHAT_AVATAR} />
                       <span className="flex-1 min-w-0 flex flex-col">
-                        <span className="truncate text-base font-semibold leading-6 text-white">{m.fan.name}</span>
-                        <span className="truncate text-xs leading-[19px] text-[#ffffff99]">{detail}</span>
+                        <span className="truncate max-sm:whitespace-normal max-sm:wrap-anywhere text-base font-semibold leading-6 text-white">{m.fan.name}</span>
+                        <span className="truncate max-sm:whitespace-normal max-sm:wrap-anywhere text-xs leading-[19px] text-[#ffffff99]">{detail}</span>
                       </span>
                       {!selecting &&
                         (openingFanId === m.fan.id ? (
@@ -210,9 +211,10 @@ export default function MemberPicker({
         )}
       </div>
 
-      {/* Footer: how many are picked, and the one primary action. Disabled while nobody can be picked. */}
-      <div className="shrink-0 flex items-center justify-between gap-4 px-6 py-4 border-t border-[#ffffff14]">
-        <p className="min-w-0 truncate text-sm leading-5 text-[#ffffffb3]">
+      {/* Footer: how many are picked, and the one primary action. Disabled while nobody can be picked. On
+          phones the button takes the whole row, with the count over it. */}
+      <div className="shrink-0 flex max-sm:flex-col sm:items-center justify-between gap-4 max-sm:gap-2 px-4 py-3 sm:px-6 sm:py-4 border-t border-[#ffffff14]">
+        <p className="min-w-0 truncate max-sm:empty:hidden text-sm leading-5 text-[#ffffffb3]">
           {picking ? `${selected.length} of ${people.length} selected` : ""}
         </p>
         <Button

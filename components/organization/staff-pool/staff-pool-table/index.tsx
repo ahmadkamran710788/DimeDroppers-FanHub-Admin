@@ -31,6 +31,9 @@ function formatDate(iso?: string | null): string {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
+// Names and emails: cut with "…" in the full table, wrapping where the columns narrow or a row is a card.
+const TEXT = "truncate @max-[980px]:whitespace-normal @max-[980px]:wrap-anywhere";
+
 const ACTION_BTN = "h-8 px-3 rounded-lg text-xs font-semibold transition-colors";
 
 interface StaffPoolTableProps {
@@ -46,8 +49,8 @@ interface StaffPoolTableProps {
 // and the Requests page.
 export default function StaffPoolTable({ rows, loading = false, empty, onAction, canRevoke = false }: StaffPoolTableProps) {
   const columns: Column<StaffPoolMember>[] = [
-    { header: "Name", cls: "flex-1", cell: (m) => getName(m) },
-    { header: "Email", cls: "flex-1", cell: (m) => getEmail(m) },
+    { header: "Name", cls: "flex-1", cell: (m) => <span className={TEXT}>{getName(m)}</span> },
+    { header: "Email", cls: "flex-1", cell: (m) => <span className={TEXT}>{getEmail(m)}</span> },
     {
       header: "Status",
       cls: "w-32",
@@ -60,6 +63,7 @@ export default function StaffPoolTable({ rows, loading = false, empty, onAction,
     {
       header: "Actions",
       cls: "w-44 justify-center",
+      keepWidth: true,
       cell: (m) =>
         m.status === "REQUESTED" ? (
           <div className="flex items-center gap-2">
@@ -93,8 +97,8 @@ export default function StaffPoolTable({ rows, loading = false, empty, onAction,
   ];
 
   return (
-    <div className="p-6 bg-white/5 rounded-lg outline outline-2 outline-offset-[-2px] outline-white/10 isolate">
-      <GenericTable columns={columns} rows={rows} getKey={(m) => m.id} loading={loading} empty={empty} />
+    <div className="p-4 sm:p-6 bg-white/5 rounded-lg outline outline-2 outline-offset-[-2px] outline-white/10 isolate">
+      <GenericTable stacked="wide" columns={columns} rows={rows} getKey={(m) => m.id} loading={loading} empty={empty} />
     </div>
   );
 }

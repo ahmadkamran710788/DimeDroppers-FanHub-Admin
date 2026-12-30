@@ -6,7 +6,6 @@ import Checkbox from "@/components/common/checkbox";
 import TeamAvatar from "@/components/common/team-avatar";
 import type { RequestDecision, RequestSummary } from "@/components/organization/fanhub-ai/item-summary";
 import StatusChip from "@/components/organization/fanhub-ai/status-chip";
-import { cn } from "@/utils/cn";
 
 // An icon for what the request is for.
 function TagIcon({ tag }: { tag: string }) {
@@ -34,7 +33,7 @@ export default function RequestRow({ request, pick, onAnswer }: RequestRowProps)
   const waiting = request.decisions.length > 1;
 
   return (
-    <li className="w-full flex flex-col sm:flex-row sm:items-center gap-3 rounded-[12px] border border-white/10 bg-white/[0.04] p-3.5">
+    <li className="w-full flex flex-col sm:flex-row sm:items-center gap-3 rounded-[12px] border border-white/10 bg-white/[0.04] p-3.5 max-sm:p-3">
       <span className="min-w-0 flex-1 flex items-start gap-3">
         {pick && (
           <Button
@@ -50,7 +49,7 @@ export default function RequestRow({ request, pick, onAnswer }: RequestRowProps)
         <TeamAvatar name={request.name} logo={request.avatarUrl} size={36} className="size-9" />
         <span className="min-w-0 flex-1 flex flex-col gap-1">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-sm font-semibold text-white break-words">{request.name}</span>
+            <span className="min-w-0 text-sm font-semibold text-white break-words max-sm:wrap-anywhere">{request.name}</span>
             {request.tag && (
               <span className="inline-flex items-center gap-1 rounded-full border border-[#8b6dff]/40 bg-[#8b6dff]/15 px-2 py-0.5 text-[11px] font-medium text-[#d9ccff]">
                 <TagIcon tag={request.tag} />
@@ -69,7 +68,7 @@ export default function RequestRow({ request, pick, onAnswer }: RequestRowProps)
         </span>
       </span>
       {onAnswer ? (
-        <span className={cn("shrink-0 flex items-center gap-2", pick ? "pl-[84px] sm:pl-0" : "pl-12 sm:pl-0")}>
+        <span className={"shrink-0 flex items-center gap-2 max-sm:[&>button]:flex-1"}>
           {!waiting && request.status && <StatusChip status={request.status} />}
           {request.decisions.includes("accept") && (
             <Button variant="cta" size="sm" label="Accept" onClick={() => onAnswer("accept")} className="h-9 px-5 text-sm" />

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Button from "@/components/common/button";
 import Modal from "@/components/common/modal";
+import ModalActions from "@/components/common/modal-actions";
 import Textarea from "@/components/common/textarea";
 import type { GameRequestConfig } from "@/components/organization/requests/config";
 import { reviewNoteSchema } from "@/components/organization/requests/schema";
@@ -108,7 +109,7 @@ export default function ReviewRequestModal({ config, target, action, onClose, on
           rows={3}
           error={errors.reviewNote}
         />
-        <div className="flex gap-3">
+        <ModalActions>
           <Button label="Cancel" variant="secondary" onClick={handleClose} disabled={loading} fullWidth />
           <Button
             label={loading ? wording.busy : wording.confirm}
@@ -117,7 +118,7 @@ export default function ReviewRequestModal({ config, target, action, onClose, on
             disabled={loading}
             fullWidth
           />
-        </div>
+        </ModalActions>
       </div>
     </Modal>
   );

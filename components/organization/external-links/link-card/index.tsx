@@ -48,7 +48,7 @@ export default function LinkCard({
   children,
 }: LinkCardProps) {
   return (
-    <section className="w-full rounded-[8px] bg-[#ffffff0f] p-6 flex flex-col gap-6 overflow-hidden isolate">
+    <section className="w-full rounded-[8px] bg-[#ffffff0f] p-4 sm:p-6 flex flex-col gap-6 overflow-hidden isolate">
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
         {logo && (
           <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-[8px] border border-[#ffffff1a] bg-[#ffffff0f]">
@@ -66,8 +66,9 @@ export default function LinkCard({
 
       {children}
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="text-sm leading-5 text-[#ffffff80]" aria-live="polite">
+      {/* On phones: the note, then Save across the card. An empty note keeps its place for screen readers, without its gap. */}
+      <div className="flex max-sm:flex-col sm:flex-wrap sm:items-center justify-between gap-4 max-sm:gap-3">
+        <p className="text-sm leading-5 text-[#ffffff80] max-sm:empty:-mb-3" aria-live="polite">
           {footer}
         </p>
         <Button

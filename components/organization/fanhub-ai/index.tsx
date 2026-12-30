@@ -68,8 +68,9 @@ export default function FanHubAiPage({ threadId }: FanHubAiPageProps) {
   };
 
   return (
-    <div className="flex flex-col gap-10">
-      <div className="flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-10">
+    <div className="flex flex-col gap-10 max-sm:h-full max-sm:gap-6">
+      {/* On phones an open chat takes the whole screen: the intro and its buttons come back with the chats list. */}
+      <div className={cn("flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-10 max-sm:gap-4", showChat && "max-sm:hidden")}>
         <p className="flex-1 min-w-0 text-base leading-6 text-white">
           <span className="block max-w-[734px]">
             Your organization&apos;s own AI agent. Ask it to look up, add or change your games, teams, campaigns, tickets
@@ -86,7 +87,7 @@ export default function FanHubAiPage({ threadId }: FanHubAiPageProps) {
             disabled={!settings}
             className="size-12 px-0"
           />
-          <Button variant="cta" label="New chat" onClick={() => open(null)} />
+          <Button variant="cta" label="New chat" onClick={() => open(null)} className="max-sm:flex-1" />
         </div>
       </div>
 
@@ -95,7 +96,13 @@ export default function FanHubAiPage({ threadId }: FanHubAiPageProps) {
       )}
 
       {agentOff && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#ffc999]/30 bg-[#3d2a12] px-4 py-3">
+        <div
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#ffc999]/30 bg-[#3d2a12] px-4 py-3",
+            // The open chat says so itself, in place of its message box.
+            showChat && "max-sm:hidden"
+          )}
+        >
           <p className="flex items-center gap-2 text-sm text-[#ffc999]">
             <Power className="size-4 shrink-0" aria-hidden="true" />
             Your agent is turned off. Your chats stay readable, but it won’t answer until you turn it on.
@@ -106,7 +113,14 @@ export default function FanHubAiPage({ threadId }: FanHubAiPageProps) {
 
       {/* Figma "Messages card": the page's last 652px at 900px tall (80px top bar, 40px padding, the 48px header row and
           40px gap above it, 40px under it). Below xl the chats and the open chat take turns. */}
-      <div className="h-[calc(100vh-248px)] min-h-[560px] flex rounded-[8px] overflow-hidden bg-[#ffffff0f] isolate">
+      <div
+        className={cn(
+          "h-[calc(100dvh-248px)] min-h-[560px] max-sm:min-h-[340px] flex rounded-[8px] overflow-hidden bg-[#ffffff0f] isolate",
+          // Phones: the chats list grows with the page; an open chat is the screen less the 80px top bar and 16px
+          // over and under it, so it scrolls above its message box.
+          showChat ? "max-sm:h-[calc(100dvh-112px)]" : "max-sm:h-auto max-sm:flex-1"
+        )}
+      >
         <section
           aria-label="Chats"
           className={cn(
@@ -119,7 +133,7 @@ export default function FanHubAiPage({ threadId }: FanHubAiPageProps) {
           <div
             className={cn(
               "h-[57px] shrink-0 flex items-center justify-between gap-3 border-b border-[#ffffff14]",
-              collapsed ? "px-6 xl:px-2" : "px-6"
+              collapsed ? "px-4 sm:px-6 xl:px-2" : "px-4 sm:px-6"
             )}
           >
             <h3 className={cn("text-base font-medium leading-6 text-white", collapsed && "xl:sr-only")}>
@@ -137,7 +151,7 @@ export default function FanHubAiPage({ threadId }: FanHubAiPageProps) {
             />
           </div>
           {/* Figma "Chat list": rows 8px in (the scrollbar's 8px gutter is the right 8), 40px each. */}
-          <div className={cn("panel-scrollbar flex-1 min-h-0 overflow-y-auto pl-2 py-2 flex flex-col", collapsed && "xl:hidden")}>
+          <div className={cn("panel-scrollbar max-sm:no-scrollbar flex-1 min-h-0 overflow-y-auto pl-2 max-sm:pr-2 py-2 flex flex-col", collapsed && "xl:hidden")}>
             {threadsLoading ? (
               <Loader className="m-auto" />
             ) : !threads ? (
