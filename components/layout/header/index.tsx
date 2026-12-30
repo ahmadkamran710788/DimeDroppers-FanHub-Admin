@@ -31,7 +31,7 @@ const orgInitials = (name: string) =>
     .join("")
     .toUpperCase();
 
-// A 40px row: 16px icon, 12px gap, Inter Medium 14. The open page's row (and a hovered one) gets the 6% fill.
+// A 40px row: 18px icon, 12px gap, Inter Regular 14/20. The open page's row (and a hovered one) gets the 6% fill.
 const ACCOUNT_ITEM = cn(MENU_ITEM, "flex items-center gap-3 hover:bg-[#ffffff0f]");
 
 interface HeaderProps {
@@ -68,8 +68,9 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
         className={cn(
           // Redesign "Topbar": 80px with its 1px bottom border, 40px in, 24px between the parts.
           // z-20 keeps header tooltips above the page content (main is z-10).
-          "relative z-20 h-20 flex items-center gap-6 px-4 lg:px-10 shrink-0",
-          "bg-[#00000099] border-b border-[#ffffff0f]",
+          // Phones: 12px between them, so the title has room.
+          "relative z-20 h-20 flex items-center gap-3 sm:gap-6 px-4 lg:px-10 shrink-0",
+          "bg-[#00000099] border-b border-[#ffffff26]",
           className
         )}
       >
@@ -83,28 +84,30 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
             <Menu className="w-6 h-6" />
           </button>
         )}
-        <h1 className="flex-1 min-w-0 truncate font-display font-extrabold text-xl lg:text-[28px] lg:leading-9 uppercase text-white">
+        {/* On phones the title wraps onto a second line instead of being cut off. */}
+        <h1 className="flex-1 min-w-0 line-clamp-2 sm:line-clamp-1 font-display font-extrabold text-lg leading-5 sm:text-xl lg:text-[28px] lg:leading-9 uppercase text-white">
           {title}
         </h1>
 
-        {/* Figma "Ask FanHub AI": a 42px pill with a pink rim; on FanHub AI itself (Figma 8.1–8.5) filled with the CTA
-            gradient and a white 24px zap. On phones only the icon shows, in a 40px circle. */}
+        {/* Figma "Ask FanHub AI": a 42px pill with a 1px pink-to-blue rim (the CTA gradient) and a 24px icon; on FanHub AI
+            itself (Figma 8.1–8.5) filled with that gradient and a white 24px zap. On phones only the icon shows, in a 40px circle. */}
         <Link
           href={routes.ui.fanhubAi}
           aria-label="Ask FanHub AI"
           aria-current={onFanhubAi ? "page" : undefined}
           className={cn(
-            "shrink-0 inline-flex items-center justify-center gap-2 size-10 sm:size-auto sm:px-4 sm:py-2 rounded-[99px] border text-base font-semibold leading-6 text-white",
+            "shrink-0 inline-flex items-center justify-center sm:justify-start gap-2 size-10 sm:size-auto sm:min-w-[180px] rounded-[99px] text-base font-semibold leading-6 text-white",
             // Filled, the rim doesn't show in Figma: the gradient runs under a clear 1px border (same 180×42 size).
             onFanhubAi
-              ? "border-transparent bg-origin-border bg-[linear-gradient(197.5deg,#ff34bf_12.48%,#638bfe_100.02%)]"
-              : "border-[#ff34bf] bg-[#ffffff0f]"
+              ? "sm:px-4 sm:py-2 border border-transparent bg-origin-border bg-[linear-gradient(197.5deg,#ff34bf_12.48%,#638bfe_100.02%)]"
+              : // The rim is drawn over the fill, so its 1px is part of the padding.
+                "sm:px-[17px] sm:py-[9px] bg-[#ffffff0f] gradient-ring [--ring-width:1px] [--ring-image:linear-gradient(197.5deg,#ff34bf_12.48%,#638bfe_100.02%)]"
           )}
         >
           {onFanhubAi ? (
             <Image src="/icons/icon-zap.svg" alt="" width={24} height={24} className="shrink-0 size-5 sm:size-6" />
           ) : (
-            <Image src="/icons/icon-sparkles.svg" alt="" width={20} height={20} className="shrink-0" />
+            <Image src="/icons/icon-sparkles.svg" alt="" width={24} height={24} className="shrink-0" />
           )}
           <span className="hidden sm:inline">Ask FanHub AI</span>
         </Link>
@@ -118,15 +121,16 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
           <Image src="/icons/icon-bell-redesign.svg" alt="" width={24} height={24} className="absolute left-2 top-[8.5px]" />
         </button>
 
-        {/* Figma "Organization": the 200px name block, then the 40px avatar 16px after it. */}
+        {/* Figma "Organization": the 200px name block, then the 40px avatar 16px after it. Below 1280px the name
+            block would cut the page title, so only the avatar shows (its menu also opens the profile). */}
         <div className="flex shrink-0 items-center gap-4">
           {org && (
-            <div className="hidden sm:flex w-[200px] flex-col items-end text-right">
+            <div className="hidden xl:flex w-[200px] flex-col items-end text-right">
               <span className="w-full truncate text-base font-semibold leading-6 text-white">{org.name}</span>
-              {/* Figma: an underlined white "View Profile" (Captions, 12/19) under the name. */}
+              {/* Figma: an underlined white "View Profile" (14/19) under the name. */}
               <Link
                 href={routes.ui.profile}
-                className="max-w-full truncate text-xs leading-[19px] text-white underline decoration-from-font underline-offset-auto hover:text-white/80"
+                className="max-w-full truncate text-sm leading-[19px] text-white underline decoration-from-font underline-offset-auto hover:text-white/80"
               >
                 View Profile
               </Link>
@@ -148,9 +152,9 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
         </div>
       </header>
 
-      {/* Figma: 240 wide, 12px under the avatar, right edges lined up. */}
+      {/* Figma: 240 wide, at y 69 (the avatar ends at 59.5), right edges lined up. */}
       {open && (
-        <FloatingPanel anchorRef={avatarRef} onClose={close} offset={12} className="w-60">
+        <FloatingPanel anchorRef={avatarRef} onClose={close} offset={9} className="w-60">
           <div role="menu" className="flex flex-col gap-1">
             {/* The sidebar has no Profile link (the design leaves it out), so it opens from here. */}
             {ACCOUNT_LINKS.map((item) => (
@@ -161,13 +165,13 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
                 onClick={close}
                 className={cn(ACCOUNT_ITEM, pathname === item.href && "bg-[#ffffff0f]")}
               >
-                <Image src={item.icon} alt="" width={16} height={16} className="shrink-0" />
+                <Image src={item.icon} alt="" width={18} height={18} className="shrink-0" />
                 {item.label}
               </Link>
             ))}
             <div className="h-px shrink-0 bg-[#ffffff14]" />
             <button type="button" role="menuitem" onClick={handleSignOut} className={cn(ACCOUNT_ITEM, "text-[#f05c5c]")}>
-              <Image src="/icons/icon-menu-sign-out.svg" alt="" width={16} height={16} className="shrink-0" />
+              <Image src="/icons/icon-menu-sign-out.svg" alt="" width={18} height={18} className="shrink-0" />
               Sign Out
             </button>
           </div>

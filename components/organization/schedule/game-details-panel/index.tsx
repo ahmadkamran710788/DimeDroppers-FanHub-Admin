@@ -48,22 +48,23 @@ interface GameDetailsPanelProps {
 }
 
 // Figma "Expanded · Game details" (Schedule 2.2), under an opened row: Insights / Shop items / Recap / Highlights
-// tabs with "Preview in Fan Hub", the hint about locked tabs, and the open tab's card with its one action.
+// tabs with "Preview in Fan Hub", the hint about locked tabs, and the open tab's card with its one action. In a narrow panel
+// (the dashboard's table on phones) the tabs wrap and "Preview in Fan Hub" goes under them.
 export default function GameDetailsPanel({ gameId, completed }: GameDetailsPanelProps) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("Insights");
   const copy = TAB_COPY[tab];
 
   return (
-    <div className="px-6 pt-2 pb-6 flex flex-col gap-4 bg-[#ffffff0a] border-b border-[#ffffff14]">
-      <div className="flex items-center gap-4">
+    <div className="@container px-4 sm:px-6 pt-2 pb-6 flex flex-col gap-4 bg-[#ffffff0a] border-b border-[#ffffff14]">
+      <div className="flex items-center gap-4 @max-[500px]:flex-col @max-[500px]:items-start">
         <Tabs
           tabs={TABS}
           active={tab}
           onChange={setTab}
           size="sm"
           disabled={{ Recap: !completed, Highlights: !completed }}
-          className="flex-1 min-w-0"
+          className="flex-1 min-w-0 @max-[500px]:w-full @max-[500px]:flex-wrap @max-[500px]:gap-x-4 @max-[500px]:gap-y-1"
         />
         <Button
           variant="text"

@@ -75,7 +75,7 @@ export default function GameCenterPage({ gameId, section }: GameCenterPageProps)
         ) : null}
 
         {section !== "Shop" && !(isRecap && !loaded) && (
-          <div className="relative px-6 py-8 lg:py-10 flex flex-col items-center gap-6 overflow-hidden">
+          <div className="relative px-4 sm:px-6 py-8 lg:py-10 flex flex-col items-center gap-6 overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/images/highlights/hero-bg.jpg"
@@ -83,17 +83,17 @@ export default function GameCenterPage({ gameId, section }: GameCenterPageProps)
               aria-hidden
               className="absolute inset-0 size-full object-cover opacity-70"
             />
-            <div className="relative flex items-center gap-3 text-sm font-semibold text-white">
+            <div className="relative flex items-center gap-3 text-sm font-semibold text-white whitespace-nowrap">
               Presented by
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={game.sponsor.presentedLogo} alt={game.sponsor.name} className="h-10 lg:h-12 w-auto" />
+              <img src={game.sponsor.presentedLogo} alt={game.sponsor.name} className="h-8 sm:h-10 lg:h-12 w-auto" />
             </div>
-            <div className="relative w-full flex flex-col md:flex-row items-center justify-center gap-6 lg:gap-16">
+            <div className="relative w-full flex flex-col md:flex-row lg:max-xl:flex-col items-center justify-center gap-6 lg:gap-16 lg:max-xl:gap-6">
               <TeamBadge team={game.home} />
-              <div className="flex items-center gap-4 lg:gap-6 font-display font-extrabold text-white">
+              <div className="flex items-center gap-3 sm:gap-4 lg:gap-6 font-display font-extrabold text-white">
                 <span className="text-5xl lg:text-7xl leading-none">{game.home.score}</span>
                 <span className="h-12 w-px bg-white/20" />
-                <span className="px-5 py-2 rounded-[8px] bg-[#0B1424]/80 border border-white/10 font-sans text-base font-semibold uppercase">
+                <span className="px-4 sm:px-5 py-2 rounded-[8px] bg-[#0B1424]/80 border border-white/10 font-sans text-base font-semibold uppercase">
                   {game.status}
                 </span>
                 <span className="h-12 w-px bg-white/20" />

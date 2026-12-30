@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Button from "@/components/common/button";
 import Modal from "@/components/common/modal";
+import ModalActions from "@/components/common/modal-actions";
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -54,7 +55,7 @@ export default function ConfirmModal({
       <div className="w-full flex flex-col gap-6">
         <p className="text-midnight-navy/80 text-base leading-6">{message}</p>
         {children}
-        <div className="flex gap-3">
+        <ModalActions>
           <Button label={cancelLabel} variant="secondary" onClick={onClose} fullWidth />
           <Button
             label={busy ? busyLabel : confirmLabel}
@@ -63,7 +64,7 @@ export default function ConfirmModal({
             disabled={busy || confirmDisabled}
             fullWidth
           />
-        </div>
+        </ModalActions>
       </div>
     </Modal>
   );

@@ -120,7 +120,7 @@ export default function StaffTab({ teamId, staff, loading, reload }: StaffTabPro
           <Button
             variant="cta"
             label="Add Staff"
-            className="w-[177px]"
+            className="w-[177px] max-sm:w-auto max-sm:grow max-sm:px-3 whitespace-nowrap"
             onClick={() => router.push(routes.ui.addTeamStaff(teamId))}
           />
         }

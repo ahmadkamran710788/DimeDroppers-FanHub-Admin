@@ -13,6 +13,7 @@ import { useTeamRoles } from "@/components/organization/teams/tournament-team-de
 import { keepTabInUrl, TOURNAMENT_TEAM_TABS, type TournamentTeamTab } from "@/components/organization/teams/team-tabs";
 import apiCall from "@/utils/api-call";
 import { cn } from "@/utils/cn";
+import { GAME_CARD } from "@/utils/constants/game-card";
 import { routes } from "@/utils/routes";
 import type {
   DivisionTeamsTreeResponse,
@@ -157,7 +158,7 @@ export default function TournamentTeamDetails({ eventId, teamId, initialTab = "P
         <OrgCrest size={80} className="p-1 border-white/60" />
         <div className="flex flex-col gap-2 min-w-0">
           <div className="flex flex-wrap items-center gap-3">
-            <h2 className="font-display font-black text-[32px] sm:text-[40px] uppercase text-white leading-none">{team.name}</h2>
+            <h2 className="font-display font-black text-[32px] sm:text-[40px] uppercase text-white leading-none min-w-0 wrap-break-word">{team.name}</h2>
             <StatusPill label="Active" color="bg-success" />
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-white/75">
@@ -172,8 +173,8 @@ export default function TournamentTeamDetails({ eventId, teamId, initialTab = "P
       </div>
 
       {/* Tabs */}
-      <div className="rounded-[8px] p-6 flex flex-col gap-6 isolate bg-surface-07">
-        <Tabs tabs={TOURNAMENT_TEAM_TABS} active={tab} onChange={openTab} counts={{ Players: loaded.players.length, Followers: team.followerCount, Schedule: games.length }} />
+      <div className="min-w-0 rounded-[8px] p-4 sm:p-6 flex flex-col gap-6 isolate bg-surface-07">
+        <Tabs scroll tabs={TOURNAMENT_TEAM_TABS} active={tab} onChange={openTab} counts={{ Players: loaded.players.length, Followers: team.followerCount, Schedule: games.length }} />
         {tab === "Players" ? (
           <PlayersTab
             fanHubTeamId={teamId}
@@ -211,8 +212,8 @@ export default function TournamentTeamDetails({ eventId, teamId, initialTab = "P
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <div className="flex items-center border-b border-white/20">
+          <div className="@container overflow-x-auto">
+            <div className="@max-[640px]:hidden flex items-center border-b border-white/20">
               {["GAME", "DATE & TIME", "LOCATION", "RESULT"].map((label, i) => (
                 <div key={label} className={cn("h-10 px-2 bg-white/10 flex items-center", ["flex-1 min-w-[220px]", "w-56", "w-56", "w-28 justify-center"][i])}>
                   <span className="text-white text-xs font-semibold uppercase leading-4">{label}</span>
@@ -223,11 +224,11 @@ export default function TournamentTeamDetails({ eventId, teamId, initialTab = "P
               <div className="flex justify-center items-center py-12 text-white/40 text-sm">No games available for this team.</div>
             ) : (
               games.map((g) => (
-                <div key={g.id} className="flex items-center border-b border-white/10 text-sm text-white">
-                  <div className="flex-1 min-w-[220px] px-2 py-4 font-semibold break-words">{`${g.home.teamName ?? "TBD"} vs ${g.away.teamName ?? "TBD"}`}</div>
-                  <div className="w-56 px-2 py-4">{fmtWhen(startOf(g))}</div>
-                  <div className="w-56 px-2 py-4 break-words text-white/80">{g.location ?? "—"}</div>
-                  <div className="w-28 px-2 py-4 flex justify-center whitespace-nowrap">{teamResult(g, teamId)}</div>
+                <div key={g.id} className={cn("flex items-center border-b border-white/10 text-sm text-white", GAME_CARD.row)}>
+                  <div className={cn("flex-1 min-w-[220px] px-2 py-4 font-semibold break-words", GAME_CARD.cell)}>{`${g.home.teamName ?? "TBD"} vs ${g.away.teamName ?? "TBD"}`}</div>
+                  <div className={cn("w-56 px-2 py-4", GAME_CARD.line)}>{fmtWhen(startOf(g))}</div>
+                  <div className={cn("w-56 px-2 py-4 break-words text-white/80", GAME_CARD.line)}>{g.location ?? "—"}</div>
+                  <div className={cn("w-28 px-2 py-4 flex justify-center whitespace-nowrap", GAME_CARD.cell, "@max-[640px]:order-1")}>{teamResult(g, teamId)}</div>
                 </div>
               ))
             )}

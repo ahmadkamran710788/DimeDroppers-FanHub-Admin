@@ -92,6 +92,7 @@ export default function TournamentTeams({ eventId, onTotals, focus, onFocus }: T
         />
         {divisions.length > 0 && (
           <FilterDropdown
+            fullOnPhone
             label="Division"
             icon={<Layers className="w-5 h-5" strokeWidth={1.5} />}
             options={divisions.map((d) => ({ label: `${d.name} (${d.teamCount})`, value: d.id }))}
@@ -112,7 +113,7 @@ export default function TournamentTeams({ eventId, onTotals, focus, onFocus }: T
         <p className="py-12 text-center text-sm text-white/60">This event couldn&apos;t be loaded.</p>
       ) : (
         <div className="flex flex-col gap-3">
-          <span className="text-white text-2xl font-extrabold font-display uppercase truncate">{event.name}</span>
+          <span className="text-white text-2xl font-extrabold font-display uppercase max-lg:wrap-break-word lg:truncate">{event.name}</span>
           {!picked ? (
             <p className="py-10 text-center text-sm text-white/60">No divisions available for this event.</p>
           ) : teams.length === 0 ? (

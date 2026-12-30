@@ -18,11 +18,12 @@ export default function UpcomingCard({ game }: { game: ScheduleItem }) {
   return (
     <Link
       href={routes.ui.editGame(game.id)}
-      className="min-w-0 h-28 px-4 py-3 rounded-[8px] bg-[#ffffff08] overflow-hidden flex items-center transition-colors hover:bg-[#ffffff0f]"
+      className="min-w-0 min-h-28 px-2 sm:px-4 py-3 rounded-[8px] bg-[#ffffff08] overflow-hidden flex items-center transition-colors hover:bg-[#ffffff0f]"
     >
       <div className="flex-1 min-w-0">
         <GameMatchup
           variant="list"
+          large
           left={{ ...schoolCardSide(savedSchool), logoUrl: savedSchool?.logoUrl, tag: home ? "H" : away ? "A" : null }}
           // The opponent's own logo fills its circle; one without a logo shows its initials.
           right={{ name: game.opponent || game.title || "TBD", logoUrl: game.opponentLogoUrl, tag: home ? "A" : away ? "H" : null }}

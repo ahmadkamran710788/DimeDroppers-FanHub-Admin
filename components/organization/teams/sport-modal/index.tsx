@@ -4,6 +4,7 @@ import { useState } from "react";
 import Button from "@/components/common/button";
 import Input from "@/components/common/input";
 import Modal from "@/components/common/modal";
+import ModalActions from "@/components/common/modal-actions";
 import { sportSchema } from "@/components/organization/teams/sport-modal/schema";
 import type { Department } from "@/components/organization/teams/use-org-teams";
 import apiCall from "@/utils/api-call";
@@ -57,7 +58,7 @@ export default function SportModal({ sport, onClose, onSaved }: SportModalProps)
           error={errors.name}
         />
       </div>
-      <div className="w-full flex gap-3">
+      <ModalActions>
         <Button label="Cancel" variant="secondary" onClick={onClose} fullWidth />
         <Button
           label={saving ? "Saving…" : sport ? "Save" : "Add Activity"}
@@ -66,7 +67,7 @@ export default function SportModal({ sport, onClose, onSaved }: SportModalProps)
           disabled={saving}
           fullWidth
         />
-      </div>
+      </ModalActions>
     </Modal>
   );
 }

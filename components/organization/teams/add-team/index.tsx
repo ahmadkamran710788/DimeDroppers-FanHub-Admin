@@ -105,12 +105,12 @@ export default function AddTeamPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,638fr)_minmax(0,446fr)] gap-6 lg:gap-10 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,638fr)_minmax(0,446fr)] gap-6 lg:gap-10 items-start">
         {/* Form column */}
         <div className="flex flex-col gap-6">
           <SectionCard>
             {/* Tabs */}
-            <div role="tablist" className="flex items-end gap-2 border-b border-border-divider">
+            <div role="tablist" className="flex items-end gap-1 sm:gap-2 border-b border-border-divider">
               {TABS.map((t) => (
                 <button
                   key={t}
@@ -119,7 +119,7 @@ export default function AddTeamPage() {
                   aria-selected={tab === t}
                   onClick={() => setTab(t)}
                   className={cn(
-                    "relative px-4 pb-3 text-sm font-medium transition-colors",
+                    "relative px-1 max-sm:flex-auto sm:px-4 pb-3 text-sm font-medium whitespace-nowrap transition-colors",
                     tab === t ? "text-white" : "text-white/70 hover:text-white"
                   )}
                 >

@@ -5,6 +5,7 @@ import { Check, ClipboardList, UserStar } from "lucide-react";
 import Button from "@/components/common/button";
 import Input from "@/components/common/input";
 import Modal from "@/components/common/modal";
+import ModalActions from "@/components/common/modal-actions";
 import PhoneInput from "@/components/common/phone-input";
 import { addStaffSchema, editImportedStaffSchema } from "@/components/organization/teams/team-details/add-staff-modal/schema";
 import type { StaffRole, TeamStaffMember } from "@/components/organization/teams/team-details/use-team-staff";
@@ -214,7 +215,7 @@ export default function AddStaffModal({ isOpen, onClose, teamId, member, onSaved
           labelClassName={LABEL}
         />
       </div>
-      <div className="w-full flex gap-3">
+      <ModalActions>
         <Button label="Cancel" variant="secondary" onClick={close} fullWidth />
         <Button
           label={saving ? (member ? "Saving…" : "Adding…") : member ? "Save Changes" : "Add Staff"}
@@ -223,7 +224,7 @@ export default function AddStaffModal({ isOpen, onClose, teamId, member, onSaved
           disabled={saving}
           fullWidth
         />
-      </div>
+      </ModalActions>
     </Modal>
   );
 }

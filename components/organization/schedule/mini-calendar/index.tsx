@@ -33,6 +33,9 @@ const LEGEND: { kind: DotKind; label: string }[] = [
 
 const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
+// The narrowest phones have less than the 284px a week takes: the seven days share what there is.
+const NARROW_CELL = "max-[374px]:flex-1 max-[374px]:min-w-0 max-[374px]:mr-0";
+
 const pad = (n: number) => String(n).padStart(2, "0");
 const dayKey = (y: number, m: number, d: number) => {
   const date = new Date(y, m, d);
@@ -154,16 +157,17 @@ export default function MiniCalendar({ initialDate, refreshKey = 0 }: MiniCalend
         </div>
 
         <div className="p-2 flex flex-col">
-          {/* 42px cells overlapping by 1.67px fill the 284px row, as in Figma. */}
-          <div className="flex opacity-70">
+          {/* 42px cells overlapping by 1.67px fill the 284px row, as in Figma; where the calendar is wider (under the
+              games on phones and tablets) the days spread out. */}
+          <div className="flex max-xl:justify-between opacity-70">
             {WEEKDAYS.map((d, i) => (
-              <div key={d} className={cn("w-[42px] shrink-0 p-1 flex items-center justify-center", i < 6 && "-mr-[1.667px]")}>
+              <div key={d} className={cn("w-[42px] shrink-0 p-1 flex items-center justify-center", i < 6 && "-mr-[1.667px]", NARROW_CELL)}>
                 <span className="w-[26px] p-2 flex justify-center text-xs leading-[19px] text-white uppercase">{d}</span>
               </div>
             ))}
           </div>
           {Array.from({ length: 6 }, (_, week) => (
-            <div key={week} className="flex items-start">
+            <div key={week} className="flex max-xl:justify-between items-start">
               {cells.slice(week * 7, week * 7 + 7).map((cell, i) => {
                 const isToday = cell.key === today;
                 const kinds = cell.inMonth ? dots.get(cell.key) : undefined;
@@ -174,6 +178,7 @@ export default function MiniCalendar({ initialDate, refreshKey = 0 }: MiniCalend
                     className={cn(
                       "w-[42px] shrink-0 p-1 flex items-center justify-center rounded-full",
                       i < 6 && "-mr-[1.667px]",
+                      NARROW_CELL,
                       !cell.inMonth && "opacity-30"
                     )}
                     style={
@@ -204,7 +209,7 @@ export default function MiniCalendar({ initialDate, refreshKey = 0 }: MiniCalend
         {/* Figma's divider takes no height: a 1px line centred on the 8px gaps. */}
         <div className="h-px -my-[0.5px] bg-white/10" />
 
-        <div className="grid grid-cols-3 gap-x-2 gap-y-1">
+        <div className="grid grid-cols-2 min-[375px]:grid-cols-3 gap-x-2 gap-y-1">
           {LEGEND.map(({ kind, label }) => (
             <div key={kind} className="flex items-center">
               <span className="size-6 shrink-0 flex items-center justify-center">

@@ -356,19 +356,20 @@ export default function SchedulePage() {
       {/* Page header: the actions beside the title (redesign 2.1). Figma keeps the block 94px tall, with the 92px of
           title and description at its top. */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6 lg:min-h-[94px]">
-        <div className="flex-1 min-w-0 flex flex-col text-white">
+        <div className="flex-1 min-w-0 sm:min-w-[240px] flex flex-col text-white">
           <h2 className="font-display font-extrabold text-[32px] sm:text-[40px] lg:text-[56px] leading-none lg:leading-[68px] uppercase">
             Schedule
           </h2>
           <p className="text-base leading-6">Manage your games, events, and schedule information.</p>
         </div>
-        <div className="flex flex-wrap items-start gap-4">
+        <div className="min-w-0 flex flex-wrap items-start gap-4">
           {/* Tournament: one event at a time (the newest at first), to drill into its divisions and teams. */}
           {isTournament && (
             <EventSelect
               value={pickedEvent?.id ?? ""}
               allowAll={false}
               selectedName={pickedEvent?.name}
+              fullOnPhone
               onChange={(id, name) => setPickedEvent(id ? { id, name } : null)}
             />
           )}
@@ -377,10 +378,11 @@ export default function SchedulePage() {
             variant="glass"
             label="Import Schedule"
             onClick={() => router.push(routes.ui.importSchedule)}
-            className="px-6"
+            // On phones the buttons fill their row.
+            className="px-6 max-sm:grow"
           />
           {!isTournament && (
-            <Button variant="cta" label="Add Game" onClick={() => router.push(routes.ui.addGame)} className="px-6" />
+            <Button variant="cta" label="Add Game" onClick={() => router.push(routes.ui.addGame)} className="px-6 max-sm:grow" />
           )}
         </div>
       </div>
@@ -400,6 +402,7 @@ export default function SchedulePage() {
             <Tabs tabs={["Events"] as const} active="Events" onChange={() => {}} labels={{ Events: "Schedule" }} />
           ) : (
             <Tabs
+              scroll
               tabs={GAME_TABS}
               active={tab}
               counts={counts}
@@ -425,8 +428,8 @@ export default function SchedulePage() {
           ) : (
             <>
               {/* Search and one Filters button (redesign 2.3). */}
-              <div className="flex items-start gap-4 lg:gap-6">
-                <SearchInput value={search} onChange={(e) => setSearch(e.target.value)} className="flex-1" />
+              <div className="flex max-sm:flex-wrap items-start gap-4 lg:gap-6">
+                <SearchInput value={search} onChange={(e) => setSearch(e.target.value)} className="flex-1 max-sm:basis-full" />
                 <FiltersPopover
                   // Figma 2.3: the open Filters button takes a white stroke.
                   openStroke="white"

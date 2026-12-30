@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/utils/cn";
 
 interface TabsProps<T extends string> {
@@ -25,7 +25,20 @@ interface TabsProps<T extends string> {
   // "panel": the "Tab item" with 12px between label and underline (Communications' Players / Parents / Staff /
   // Followers, Figma 7.3): labels 6px under the bar's top.
   size?: "md" | "item" | "card" | "sm" | "panel";
+  // Where the tabs don't fit, they scroll sideways: the open one is brought into view, and an edge with more tabs
+  // past it fades out.
+  scroll?: boolean;
   className?: string;
+}
+
+// Fades the scrolling bar's edges that have more tabs past them.
+function fadeEdges(bar: HTMLDivElement) {
+  const before = bar.scrollLeft > 1;
+  const after = bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 1;
+  bar.style.maskImage =
+    before || after
+      ? `linear-gradient(to right, ${before ? "transparent, #000 32px" : "#000 0"}, ${after ? "#000 calc(100% - 32px), transparent" : "#000 100%"})`
+      : "";
 }
 
 // Figma's gradient underline under the open tab.
@@ -48,23 +61,44 @@ export default function Tabs<T extends string>({
   icons,
   disabled,
   size = "md",
+  scroll = false,
   className,
 }: TabsProps<T>) {
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = bar.current;
+    if (!scroll || !el) return;
+    const show = () => {
+      const open = el.querySelector<HTMLElement>('[aria-selected="true"]');
+      // Not scrollIntoView, which would scroll the page too.
+      if (open) el.scrollLeft = open.offsetLeft - (el.clientWidth - open.offsetWidth) / 2;
+      fadeEdges(el);
+    };
+    show();
+    const resized = new ResizeObserver(show);
+    resized.observe(el);
+    return () => resized.disconnect();
+  }, [scroll, active]);
   const md = size === "md" || size === "item" || size === "card" || size === "panel";
   const item = size === "item" || size === "panel";
   const card = size === "card";
   return (
     <div
+      ref={bar}
       role="tablist"
+      onScroll={scroll ? (e) => fadeEdges(e.currentTarget) : undefined}
       className={cn(
         "relative flex items-end",
         // md: 44px bar, a 2px rule along its bottom that the open tab's underline covers.
         // sm: tabs 24px apart over a 1px rule.
         md ? "h-11 gap-2" : "items-start gap-6 border-b border-[#ffffff14]",
+        scroll && "overflow-x-auto overflow-y-hidden no-scrollbar",
+        scroll && md && "bg-[linear-gradient(#d9d9d92e,#d9d9d92e)] bg-[length:100%_2px] bg-bottom bg-no-repeat",
         className
       )}
     >
-      {md && <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-[#d9d9d92e]" />}
+      {/* A scrolling bar draws its rule as a background, which stays in place while the tabs move. */}
+      {md && !scroll && <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-[#d9d9d92e]" />}
       {tabs.map((tab) => {
         const isActive = tab === active;
         const isDisabled = disabled?.[tab] ?? false;

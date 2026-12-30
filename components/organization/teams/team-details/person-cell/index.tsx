@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { cn } from "@/utils/cn";
 
 const initials = (name: string) =>
@@ -11,6 +11,19 @@ const initials = (name: string) =>
     .join("")
     .slice(0, 2)
     .toUpperCase();
+
+// In a table without the room for one line (GenericTable's "stacked"), names and emails wrap.
+const WRAP = "@max-[980px]:whitespace-normal @max-[980px]:wrap-anywhere";
+
+// Lets an email that wraps break after its "@", rather than inside a word.
+const breakable = (text: string) =>
+  text.split(/(?<=@)/).map((part, i) => (
+    <Fragment key={i}>
+      {/* Hidden where the line is cut to one: a <wbr> breaks even a nowrap line. */}
+      {i > 0 && <wbr className="hidden @max-[980px]:inline" />}
+      {part}
+    </Fragment>
+  ));
 
 interface PersonCellProps {
   name: string;
@@ -56,8 +69,8 @@ export default function PersonCell({ name, subtitle, size = "md", avatarUrl }: P
       {/* md: 41px of text in Figma's 73px row (bottom rule included), so it runs 1px into the padding. lg: 47px in
           the 80px row. */}
       <div className={cn("flex-1 min-w-0 flex flex-col gap-1 text-white", !lg && "-mb-px")}>
-        <span className={cn("truncate", lg ? "text-base font-medium leading-6" : "text-xs font-semibold leading-[18px]")}>{name}</span>
-        <span className={cn("text-xs leading-[19px] truncate", lg ? "opacity-70" : "opacity-40")}>{subtitle || "—"}</span>
+        <span className={cn("truncate", WRAP, lg ? "text-base font-medium leading-6" : "text-xs font-semibold leading-[18px]")}>{name}</span>
+        <span className={cn("text-xs leading-[19px] truncate", WRAP, lg ? "opacity-70" : "opacity-40")}>{subtitle ? breakable(subtitle) : "—"}</span>
       </div>
     </div>
   );

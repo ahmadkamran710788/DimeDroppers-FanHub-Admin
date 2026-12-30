@@ -7,5 +7,5 @@ export const ACTIONS_COL = "shrink-0 justify-end pl-2 pr-4";
 
 // A body cell's text: Inter Regular 14/20.
 export function Text({ children }: { children: ReactNode }) {
-  return <span className="text-sm leading-5 truncate">{children}</span>;
+  return <span className="min-w-0 text-sm leading-5 truncate @max-[980px]:whitespace-normal @max-[980px]:wrap-break-word">{children}</span>;
 }

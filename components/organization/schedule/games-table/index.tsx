@@ -25,8 +25,12 @@ import { cn } from "@/utils/cn";
 import type { ScheduleItem } from "@/utils/types/schedule";
 
 // Figma column widths at the 688px table (Date 102, Opponent 128, Team 104, Location 104, Time 72, Status 112,
-// menu 66). The three text columns share any extra width in the same proportions, so 688px is exact.
-const COLUMNS = "grid grid-cols-[102px_minmax(128px,128fr)_minmax(104px,104fr)_minmax(104px,104fr)_72px_112px_66px]";
+// menu 66). The three text columns share any extra width in the same proportions, so 688px is exact. With less room
+// (phones, tablets, small laptops) a game is a card, as in the School Dashboard's table: the date and the menu, the
+// opponent, then location beside time and team beside status; from 480px of room, the opponent fits beside the date and
+// the rest is one line under it.
+const COLUMNS =
+  "grid grid-cols-[minmax(0,1fr)_auto] @min-[480px]:@max-[688px]:grid-cols-[102px_minmax(0,1fr)_minmax(0,1fr)_112px] @min-[688px]:grid-cols-[102px_minmax(128px,128fr)_minmax(104px,104fr)_minmax(104px,104fr)_72px_112px_66px]";
 
 // Each row and the header sit on a 1px bottom rule (Figma's inset shadow).
 const RULE = "shadow-[inset_0px_-1px_0px_0px_#ffffff33]";
@@ -38,12 +42,14 @@ interface GameRowProps {
   today: string;
   // Show the venue's zone under the time (when the page's games aren't all in one zone).
   showZone: boolean;
+  // The zone every game on the page is in: beside the time on a card, which has no "Time (ET)" title over it.
+  sharedZone: string | null;
   onEdit: (game: ScheduleItem) => void;
   onDuplicate: (game: ScheduleItem) => void;
   onDelete: (game: ScheduleItem) => void;
 }
 
-function GameRow({ game, today, showZone, onEdit, onDuplicate, onDelete }: GameRowProps) {
+function GameRow({ game, today, showZone, sharedZone, onEdit, onDuplicate, onDelete }: GameRowProps) {
   const [expanded, setExpanded] = useState(false);
   // An opponent without its own logo shows its initials.
   const opponentLogo = game.opponentLogoUrl;
@@ -57,14 +63,14 @@ function GameRow({ game, today, showZone, onEdit, onDuplicate, onDelete }: GameR
     // Figma 2.2: an opened row gets a second 4% fill over its cells (4% twice is #ffffff14); its details panel
     // under it keeps its own single 4% fill.
     <div>
-      <div className={cn(COLUMNS, expanded ? "bg-[#ffffff14]" : "bg-[#ffffff0a]", RULE)}>
+      <div className={cn(COLUMNS, "@max-[688px]:pb-2", expanded ? "bg-[#ffffff14]" : "bg-[#ffffff0a]", RULE)}>
         {/* DATE */}
-        <div className="pl-4 pr-2 py-4 flex items-center gap-2">
+        <div className="@max-[688px]:order-1 @min-[480px]:@max-[688px]:row-start-1 @min-[480px]:@max-[688px]:col-start-1 pl-4 pr-2 py-4 flex items-center gap-2">
           <ExpandToggle expanded={expanded} onToggle={() => setExpanded((v) => !v)} label="game details" />
           <DateBadge day={day} month={month} weekday={weekday} />
         </div>
         {/* OPPONENT */}
-        <div className="min-w-0 px-2 py-4 flex items-center gap-2">
+        <div className="@max-[688px]:order-3 @max-[688px]:col-span-2 @max-[688px]:px-4 @max-[688px]:py-2 @min-[480px]:@max-[688px]:row-start-1 @min-[480px]:@max-[688px]:col-start-2 @min-[480px]:@max-[688px]:px-2 @min-[480px]:@max-[688px]:py-4 min-w-0 px-2 py-4 flex items-center gap-2">
           {opponentLogo ? (
             <Image
               src={opponentLogo}
@@ -84,7 +90,7 @@ function GameRow({ game, today, showZone, onEdit, onDuplicate, onDelete }: GameR
           </p>
         </div>
         {/* TEAM */}
-        <div className="min-w-0 px-2 py-4 flex items-center">
+        <div className="@max-[688px]:order-6 @max-[688px]:pl-4 @max-[688px]:py-2 @min-[480px]:@max-[688px]:row-[2/span_2] @min-[480px]:@max-[688px]:col-start-3 @min-[480px]:@max-[688px]:pl-2 @min-[480px]:@max-[688px]:items-start min-w-0 px-2 py-4 flex items-center">
           {team ? (
             <p className="text-xs leading-[19px] text-white break-words">
               {team.name}
@@ -95,7 +101,7 @@ function GameRow({ game, today, showZone, onEdit, onDuplicate, onDelete }: GameR
           )}
         </div>
         {/* LOCATION — Home / Away shows once, as the coloured dot */}
-        <div className="min-w-0 px-2 py-4 flex flex-col justify-center gap-1">
+        <div className="@max-[688px]:order-4 @max-[688px]:pl-4 @max-[688px]:pr-0 @max-[688px]:py-2 @min-[480px]:@max-[688px]:row-[2/span_2] @min-[480px]:@max-[688px]:col-start-2 @min-[480px]:@max-[688px]:pl-2 @min-[480px]:@max-[688px]:justify-start min-w-0 px-2 py-4 flex flex-col justify-center gap-1">
           <div className="flex items-center gap-1">
             <span className="size-6 shrink-0 flex items-center justify-center">
               <span className={cn("size-3 rounded-full", GAME_KIND_COLOR[kind])} />
@@ -105,16 +111,19 @@ function GameRow({ game, today, showZone, onEdit, onDuplicate, onDelete }: GameR
           {game.location && <p className="text-xs leading-[19px] text-white opacity-60 break-words">{game.location}</p>}
         </div>
         {/* TIME (venue time; Small Body 14/20) */}
-        <div className="px-2 py-4 flex flex-col justify-center">
-          <span className="text-sm leading-5 text-white whitespace-nowrap">{venueTime(game)}</span>
+        <div className="@max-[688px]:order-5 @max-[688px]:pr-4 @max-[688px]:py-2 @min-[480px]:@max-[688px]:row-start-2 @min-[480px]:@max-[688px]:col-start-4 @min-[480px]:@max-[688px]:py-1 @max-[688px]:items-end px-2 py-4 flex flex-col justify-center">
+          <span className="text-sm leading-5 text-white whitespace-nowrap">
+            {venueTime(game)}
+            {sharedZone && <span className="@min-[688px]:hidden">{` ${sharedZone}`}</span>}
+          </span>
           {zone && <span className="text-xs leading-[19px] text-white opacity-40">{zone}</span>}
         </div>
         {/* STATUS */}
-        <div className="px-2 py-4 flex items-center justify-center">
+        <div className="@max-[688px]:order-7 @max-[688px]:pr-4 @max-[688px]:py-2 @min-[480px]:@max-[688px]:row-start-3 @min-[480px]:@max-[688px]:col-start-4 @min-[480px]:@max-[688px]:py-1 @max-[688px]:justify-end px-2 py-4 flex items-center justify-center">
           <GameStatusTag state={status.state} label={status.label} />
         </div>
         {/* ACTIONS */}
-        <div className="pr-4 py-4 flex items-center justify-end">
+        <div className="@max-[688px]:order-2 @min-[480px]:@max-[688px]:row-start-1 @min-[480px]:@max-[688px]:col-start-4 pr-4 py-4 flex items-center justify-end">
           <RowActionsMenu
             ariaLabel="Game actions"
             // Figma 2.2: the open menu's button turns to a 12% fill with a white border.
@@ -188,60 +197,59 @@ export default function GamesTable({
 
   return (
     <div className="flex flex-col">
-      <div className="overflow-x-auto">
-        <div className="min-w-[688px]">
-          <div className={cn(COLUMNS, "h-10 bg-[#ffffff14]", RULE)}>
-            <div className="pl-12 pr-2 flex items-center">
-              <Button
-                variant="text"
-                size="sm"
-                label="Date"
-                aria-label={`Sort by date, ${sortOrder === "asc" ? "earliest" : "latest"} first`}
-                onClick={onToggleSort}
-                // Not shrunk to the 46px cell: "DATE" and the arrow run past it, as in Figma.
-                className={cn("h-auto shrink-0 gap-1 rounded-none", HEAD_TEXT, "hover:text-white/80")}
-              >
-                <Image src="/icons/icon-sort.svg" alt="" width={18} height={18} className="size-[18px]" />
-              </Button>
-            </div>
-            <div className="px-2 flex items-center">
-              <span className={HEAD_TEXT}>Opponent</span>
-            </div>
-            <div className="px-2 flex items-center">
-              <span className={HEAD_TEXT}>Team</span>
-            </div>
-            <div className="px-2 flex items-center">
-              <span className={HEAD_TEXT}>Location</span>
-            </div>
-            <div className="px-2 flex items-center">
-              <span className={HEAD_TEXT}>{sharedZone ? `Time (${sharedZone})` : "Time"}</span>
-            </div>
-            <div className="px-2 flex items-center">
-              <span className={HEAD_TEXT}>Status</span>
-            </div>
-            <div aria-hidden />
+      <div className="@container">
+        <div className={cn(COLUMNS, "h-10 bg-[#ffffff14]", RULE)}>
+          <div className="pl-12 pr-2 flex items-center">
+            <Button
+              variant="text"
+              size="sm"
+              label="Date"
+              aria-label={`Sort by date, ${sortOrder === "asc" ? "earliest" : "latest"} first`}
+              onClick={onToggleSort}
+              // Not shrunk to the 46px cell: "DATE" and the arrow run past it, as in Figma.
+              className={cn("h-auto shrink-0 gap-1 rounded-none", HEAD_TEXT, "hover:text-white/80")}
+            >
+              <Image src="/icons/icon-sort.svg" alt="" width={18} height={18} className="size-[18px]" />
+            </Button>
           </div>
-
-          {loading ? (
-            <div className="flex justify-center items-center py-12">
-              <Loader />
-            </div>
-          ) : games.length === 0 ? (
-            <p className="py-12 text-center text-sm text-white/40">{emptyText}</p>
-          ) : (
-            games.map((game) => (
-              <GameRow
-                key={game.id}
-                game={game}
-                today={today}
-                showZone={showZone}
-                onEdit={onEdit}
-                onDuplicate={onDuplicate}
-                onDelete={onDelete}
-              />
-            ))
-          )}
+          <div className="hidden @min-[688px]:flex px-2 items-center">
+            <span className={HEAD_TEXT}>Opponent</span>
+          </div>
+          <div className="hidden @min-[688px]:flex px-2 items-center">
+            <span className={HEAD_TEXT}>Team</span>
+          </div>
+          <div className="hidden @min-[688px]:flex px-2 items-center">
+            <span className={HEAD_TEXT}>Location</span>
+          </div>
+          <div className="hidden @min-[688px]:flex px-2 items-center">
+            <span className={HEAD_TEXT}>{sharedZone ? `Time (${sharedZone})` : "Time"}</span>
+          </div>
+          <div className="hidden @min-[688px]:flex px-2 items-center">
+            <span className={HEAD_TEXT}>Status</span>
+          </div>
+          <div aria-hidden />
         </div>
+
+        {loading ? (
+          <div className="flex justify-center items-center py-12">
+            <Loader />
+          </div>
+        ) : games.length === 0 ? (
+          <p className="py-12 text-center text-sm text-white/40">{emptyText}</p>
+        ) : (
+          games.map((game) => (
+            <GameRow
+              key={game.id}
+              game={game}
+              today={today}
+              showZone={showZone}
+              sharedZone={sharedZone}
+              onEdit={onEdit}
+              onDuplicate={onDuplicate}
+              onDelete={onDelete}
+            />
+          ))
+        )}
       </div>
       {!loading && total > 0 && (
         <Pagination

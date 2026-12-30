@@ -11,9 +11,9 @@ interface ProfileSectionProps {
 export default function ProfileSection({ title, onEdit, children }: ProfileSectionProps) {
   return (
     // `isolate`, not a backdrop blur: behind the card is only the already-blurred page background (see SectionCard).
-    <section className="w-full rounded-[8px] p-6 flex flex-col gap-4 isolate bg-[#ffffff0f]">
+    <section className="w-full rounded-[8px] p-4 sm:p-6 flex flex-col gap-4 isolate bg-[#ffffff0f]">
       <div className="flex items-center justify-between gap-4">
-        <h3 className="min-w-0 truncate font-display font-extrabold text-[28px] leading-9 uppercase text-white">
+        <h3 className="min-w-0 wrap-break-word font-display font-extrabold text-2xl leading-7 sm:text-[28px] sm:leading-9 uppercase text-white">
           {title}
         </h3>
         {/* Figma 9.1 "Edit": the 40px glass button, its label 24px in from each side. */}

@@ -108,7 +108,7 @@ export default function PlayersTab({ teamId, players, loading, reload }: Players
           <Button
             variant="cta"
             label="Add Player"
-            className="w-[177px]"
+            className="w-[177px] max-sm:w-auto max-sm:grow max-sm:px-3 whitespace-nowrap"
             onClick={() => router.push(routes.ui.addTeamPlayer(teamId))}
           />
         }

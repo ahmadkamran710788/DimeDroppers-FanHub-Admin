@@ -13,12 +13,12 @@ interface RecapSectionProps {
 const fmtDate = (iso: string) =>
   new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
-const PANEL = "rounded-[8px] border border-white/10 bg-[#0E1A2B] p-6";
+const PANEL = "rounded-[8px] border border-white/10 bg-[#0E1A2B] p-4 sm:p-6";
 const ICON = "size-5 shrink-0";
 
 function DetailRow({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[120px_1fr] sm:grid-cols-[150px_1fr] items-center gap-4 text-sm">
+    <div className="grid grid-cols-[88px_minmax(0,1fr)] sm:grid-cols-[150px_1fr] items-center gap-4 text-sm">
       <span className="flex items-center gap-3 text-white/60">
         {icon}
         {label}
@@ -37,7 +37,7 @@ function TeamChip({ team }: { team: GameTeam }) {
       ) : (
         <span className="size-7 shrink-0 rounded-full bg-white/20" />
       )}
-      <span className="truncate">{team.name}</span>
+      <span className="min-w-0 max-sm:wrap-break-word sm:truncate">{team.name}</span>
     </span>
   );
 }
@@ -137,11 +137,11 @@ export default function RecapSection({ recap, home, away, onShare }: RecapSectio
             <Trophy className="size-6 shrink-0" strokeWidth={1.5} />
             Team Leaders
           </h4>
-          <div className="flex divide-x divide-white/10">
-            <div className="flex-1 min-w-0 flex pr-4">
+          <div className="flex max-sm:flex-col sm:divide-x max-sm:divide-y divide-white/10">
+            <div className="flex-1 min-w-0 flex max-sm:pb-4 sm:pr-4">
               <Leader team={home} leader={recap.leaders.home} />
             </div>
-            <div className="flex-1 min-w-0 flex pl-4">
+            <div className="flex-1 min-w-0 flex max-sm:pt-4 sm:pl-4">
               <Leader team={away} leader={recap.leaders.away} />
             </div>
           </div>

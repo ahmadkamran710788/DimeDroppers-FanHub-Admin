@@ -4,6 +4,7 @@ import { useState } from "react";
 import Button from "@/components/common/button";
 import Input from "@/components/common/input";
 import Modal from "@/components/common/modal";
+import ModalActions from "@/components/common/modal-actions";
 import PhoneInput from "@/components/common/phone-input";
 import { addPlayerSchema, editPlayerSchema } from "@/components/organization/teams/team-details/add-player-modal/schema";
 import type { RosterPlayer } from "@/components/organization/teams/team-details/use-team-players";
@@ -167,7 +168,7 @@ export default function AddPlayerModal({ isOpen, onClose, teamId, player, onSave
           </>
         )}
       </div>
-      <div className="w-full flex gap-3">
+      <ModalActions>
         <Button label="Cancel" variant="secondary" onClick={close} fullWidth />
         <Button
           label={saving ? (player ? "Saving…" : "Adding…") : player ? "Save Changes" : "Add Player"}
@@ -176,7 +177,7 @@ export default function AddPlayerModal({ isOpen, onClose, teamId, player, onSave
           disabled={saving}
           fullWidth
         />
-      </div>
+      </ModalActions>
     </Modal>
   );
 }

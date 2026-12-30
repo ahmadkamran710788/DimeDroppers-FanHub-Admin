@@ -87,8 +87,8 @@ export default function ScheduleTab({ games, loading, now }: ScheduleTabProps) {
                 />
               </span>
               <div className="flex-1 min-w-0 flex flex-col gap-1 text-white">
-                <span className="text-base font-medium leading-6 truncate">{`${g.homeAway === "away" ? "at" : "vs"} ${opponent}`}</span>
-                <span className="text-xs leading-[19px] opacity-70 truncate">{sub || "—"}</span>
+                <span className="text-base font-medium leading-6 truncate @max-[980px]:whitespace-normal @max-[980px]:wrap-break-word">{`${g.homeAway === "away" ? "at" : "vs"} ${opponent}`}</span>
+                <span className="text-xs leading-[19px] opacity-70 truncate @max-[980px]:whitespace-normal @max-[980px]:wrap-break-word">{sub || "—"}</span>
               </div>
             </div>
           );

@@ -106,7 +106,7 @@ export default function ParentsTab({ teamId, rows, players, loading, reload }: P
           <Button
             variant="cta"
             label="Invite Parent"
-            className="w-[177px]"
+            className="w-[177px] max-sm:w-auto max-sm:grow max-sm:px-3 whitespace-nowrap"
             onClick={() => {
               setEditing(null);
               setFormOpen(true);
