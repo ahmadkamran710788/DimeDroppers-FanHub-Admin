@@ -42,7 +42,8 @@ export default function ThreadRow({ thread, selected, onSelect, onDelete }: Thre
         className={cn(
           "size-6 p-0 rounded-[4px] border-0 bg-transparent shadow-none hover:bg-white/10",
           // Kept while its menu is open, and for the keyboard once the row has focus.
-          !selected && "hidden group-hover:flex group-focus-within:flex aria-expanded:flex"
+          // Below xl it always shows: touch screens have no pointer to bring it up.
+          !selected && "hidden max-xl:flex group-hover:flex group-focus-within:flex aria-expanded:flex"
         )}
       />
     </div>

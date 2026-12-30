@@ -17,8 +17,8 @@ export interface Stat {
 interface StatCardProps extends Stat {
   // Keeps the label two lines tall, so a row of cards lines up even when some labels fit on one.
   twoLineTitle?: boolean;
-  // The Command Center's tile: the label 24px and the caption 19px tall (161px in all), and a zero value at
-  // 25%. Off by default, so every other page's tile stays as it is.
+  // The Command Center's tile: the label 24px, the value 56px and a 14px caption 19px tall (165px in all), and
+  // a zero value at 25%. Off by default, so every other page's tile stays as it is.
   relaxed?: boolean;
   // Figma's current "Stat tile" (Dec 2026 update, 165px): the label 24px, the value 56px and the caption 19px
   // tall. Off by default, so pages built to the earlier 152px tile stay as they are.
@@ -68,7 +68,7 @@ export default function StatCard({
       <p
         className={cn(
           "font-display font-extrabold text-[48px] text-white whitespace-nowrap truncate",
-          tall ? "leading-[56px]" : "leading-[52px]",
+          roomy ? "leading-[56px]" : "leading-[52px]",
           value === "0" && !plainZero && (relaxed ? "opacity-25" : "opacity-40")
         )}
       >
@@ -76,7 +76,8 @@ export default function StatCard({
       </p>
       <div
         className={cn(
-          "mt-auto flex items-center gap-1 text-xs text-[#9a9aa5]",
+          "mt-auto flex items-center gap-1 text-[#9a9aa5]",
+          relaxed ? "text-sm" : "text-xs",
           roomy ? "leading-[19px]" : "leading-[1.21]",
           singleLineWide && "min-[90rem]:whitespace-nowrap"
         )}

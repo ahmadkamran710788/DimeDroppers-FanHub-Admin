@@ -5,6 +5,7 @@ import * as yup from "yup";
 import Button from "@/components/common/button";
 import Input from "@/components/common/input";
 import Modal from "@/components/common/modal";
+import ModalActions from "@/components/common/modal-actions";
 import apiCall from "@/utils/api-call";
 import { validateAndSetErrors } from "@/utils/validation";
 
@@ -64,10 +65,10 @@ export default function InvitePlayerModal({ onClose, name, endpoint, defaultEmai
           They get an email and an invitation in the Fan Hub app, valid for 7 days. Accepting links them to this player.
         </p>
       </div>
-      <div className="w-full flex gap-3">
+      <ModalActions>
         <Button label="Cancel" variant="secondary" onClick={onClose} fullWidth />
         <Button label={sending ? "Sending…" : "Send Invite"} variant="cta" onClick={send} disabled={sending} fullWidth />
-      </div>
+      </ModalActions>
     </Modal>
   );
 }

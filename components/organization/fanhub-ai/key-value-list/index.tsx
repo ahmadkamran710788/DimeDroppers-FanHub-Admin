@@ -91,7 +91,7 @@ function ContactLine({ record }: { record: Values }) {
         const link =
           key === "email" ? `mailto:${value}` : key === "phone" ? `tel:${value.replace(/[^\d+]/g, "")}` : null;
         return (
-          <span key={key} className="inline-flex gap-2">
+          <span key={key} className="inline-flex max-w-full gap-2">
             {i > 0 && <span className="text-white/30" aria-hidden="true">·</span>}
             {link ? (
               <a href={link} className={LINK_CLASS}>
@@ -218,11 +218,12 @@ export default function KeyValueList({ values, zone = null, hideEmpty = false, s
       key === "timezone" && typeof value === "string" && value ? [key, zoneLabel(value)] : [key, value]
     );
   if (entries.length === 0) return <p className="text-xs leading-[19px] text-[#ffffff80]">No details.</p>;
+  // Narrow phones: the label over its value, so the value has the card's width.
   // Figma "Field · …": a 128px #ffffff99 label and the value 16px after it, Regular 14/20, 16px between rows.
   return (
-    <dl className={cn("grid grid-cols-[minmax(0,128px)_minmax(0,1fr)] gap-4 text-sm leading-5", className)}>
+    <dl className={cn("grid grid-cols-[minmax(0,128px)_minmax(0,1fr)] max-[480px]:grid-cols-1 gap-4 max-[480px]:gap-3 text-sm leading-5", className)}>
       {entries.map(([key, value]) => (
-        <div key={key} className="contents">
+        <div key={key} className="contents max-[480px]:flex max-[480px]:flex-col max-[480px]:gap-0.5">
           <dt className="text-[#ffffff99] break-words">{fieldLabel(key)}</dt>
           <dd className="min-w-0 text-white break-words">
             <FieldValue name={key} value={value} zone={own} />

@@ -23,7 +23,7 @@ export default function ConversationRow({ conversation: c, onClick, active = fal
       onClick={onClick}
       aria-current={active ? "true" : undefined}
       className={cn(
-        "cursor-pointer w-full shrink-0 flex items-center gap-3 px-4 py-3 rounded-[8px] text-left transition-colors",
+        "cursor-pointer w-full shrink-0 flex items-center gap-3 px-3 sm:px-4 py-3 rounded-[8px] text-left transition-colors",
         active ? "bg-[#ffffff14]" : "hover:bg-[#ffffff0a]",
         className
       )}
@@ -36,7 +36,7 @@ export default function ConversationRow({ conversation: c, onClick, active = fal
       />
       <span className="flex-1 min-w-0 flex flex-col">
         <span className="flex items-start justify-between gap-2">
-          <span className="min-w-0 truncate text-base font-semibold leading-6 text-white">{conversationName(c)}</span>
+          <span className="min-w-0 truncate max-sm:line-clamp-2 max-sm:whitespace-normal max-sm:wrap-anywhere text-base font-semibold leading-6 text-white">{conversationName(c)}</span>
           <span className="shrink-0 text-xs leading-[19px] text-[#ffffff99]">{formatInboxTime(at)}</span>
         </span>
         {c.team && <span className="truncate text-xs leading-[19px] text-[#ffffff99]">{c.team.name}</span>}

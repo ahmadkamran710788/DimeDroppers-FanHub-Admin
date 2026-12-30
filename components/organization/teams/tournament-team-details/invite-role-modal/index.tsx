@@ -4,6 +4,7 @@ import { useState } from "react";
 import Button from "@/components/common/button";
 import Input from "@/components/common/input";
 import Modal from "@/components/common/modal";
+import ModalActions from "@/components/common/modal-actions";
 import Select from "@/components/common/select";
 import { inviteRoleSchema } from "@/components/organization/teams/tournament-team-details/invite-role-modal/schema";
 import apiCall from "@/utils/api-call";
@@ -118,10 +119,10 @@ export default function InviteRoleModal({ isOpen, onClose, fanHubTeamId, kind, p
           They get an email and an invitation in the Fan Hub app, valid for 7 days. They don&apos;t need an account yet.
         </p>
       </div>
-      <div className="w-full flex gap-3">
+      <ModalActions>
         <Button label="Cancel" variant="secondary" onClick={onClose} fullWidth />
         <Button label={sending ? "Sending…" : "Send Invite"} variant="cta" onClick={send} disabled={sending} fullWidth />
-      </div>
+      </ModalActions>
     </Modal>
   );
 }

@@ -15,6 +15,8 @@ interface PreviewCardProps {
   className?: string;
   // The title's line, e.g. the Profile page's 36px (Figma 9.1).
   titleClassName?: string;
+  // The sport line's type under the hero's divider (see FanHubHero).
+  sportClassName?: string;
 }
 
 // How the organization's Fan Hub looks to fans (redesign "Fan Hub preview"): the brand-tinted hero with the
@@ -27,6 +29,7 @@ export default function PreviewCard({
   showDetails = true,
   className,
   titleClassName,
+  sportClassName,
 }: PreviewCardProps) {
   const initials = form.organizationName
     ? form.organizationName.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase()
@@ -51,6 +54,7 @@ export default function PreviewCard({
             ? { label: SPORT_OPTIONS.find((o) => o.value === form.sport)?.label ?? form.sport, icon: "/icons/icon-dribbble.svg" }
             : null
         }
+        sportClassName={sportClassName}
       />
 
       {showDetails && (

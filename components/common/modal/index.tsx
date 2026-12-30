@@ -50,7 +50,8 @@ export default function Modal({ isOpen, onClose, title, children, className, var
           dark
             ? // The 1px border adds to the 32px padding (content 33px from the edge), as in Figma.
               "max-w-[min(600px,calc(100vw-2rem))] max-h-[calc(100vh-2rem)] overflow-y-auto items-stretch rounded-[16px] p-8 bg-[#13141a] border border-[#ffffff1a] shadow-[0px_24px_64px_0px_#00000080]"
-            : "max-w-[min(402px,calc(100vw-2rem))] items-center rounded-[24px] p-6 bg-white",
+            : // On phones a popup taller than the screen scrolls inside itself.
+              "max-w-[min(402px,calc(100vw-2rem))] max-sm:max-h-[calc(100dvh-2rem)] max-sm:overflow-y-auto items-center rounded-[24px] p-6 bg-white",
           className
         )}
       >

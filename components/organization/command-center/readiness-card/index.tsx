@@ -9,7 +9,7 @@ interface ReadinessCardProps {
   loading: boolean;
 }
 
-const CARD = "rounded-[16px] border border-[#ffffff14] bg-[#ffffff0a] p-6 flex flex-col gap-4 isolate";
+const CARD = "rounded-[16px] border border-[#ffffff14] bg-[#ffffff0a] p-4 sm:p-6 flex flex-col gap-4 isolate";
 
 // A request queue: a green tick when nothing waits, else the count in red ("2 pending scorekeeper requests").
 const queue = (count: number, what: string) => ({
@@ -27,9 +27,9 @@ export default function ReadinessCard({ readiness, loading }: ReadinessCardProps
       <section className={CARD} aria-label="Loading event readiness">
         {title}
         <div className="flex flex-col gap-4 animate-pulse">
-          <span className="h-[52px] w-full rounded-lg bg-white/10" />
+          <span className="h-14 w-full rounded-lg bg-white/10" />
           <span className="h-5 w-1/2 rounded-lg bg-white/10" />
-          <span className="h-[213px] w-full rounded-[12px] bg-white/10" />
+          <span className="h-[229px] w-full rounded-[12px] bg-white/10" />
         </div>
       </section>
     );
@@ -54,7 +54,7 @@ export default function ReadinessCard({ readiness, loading }: ReadinessCardProps
     <section className={CARD}>
       {title}
       <div className="flex items-center gap-4">
-        <span className="font-display font-extrabold text-[48px] leading-[52px] text-white whitespace-nowrap">{`${readiness.percent}%`}</span>
+        <span className="font-display font-extrabold text-[48px] leading-[56px] text-white whitespace-nowrap">{`${readiness.percent}%`}</span>
         <ProgressBar
           percent={readiness.percent}
           ariaLabel="Event readiness"
@@ -75,18 +75,18 @@ export default function ReadinessCard({ readiness, loading }: ReadinessCardProps
             className="flex items-center gap-4 p-4 bg-[#ffffff08] border border-[#ffffff12] not-first:border-t-0 first:rounded-t-[12px]"
           >
             {check.done ? (
-              <Image src="/icons/icon-check-success-20.svg" alt="" width={20} height={20} className="shrink-0" />
+              <Image src="/icons/icon-check-success-24.svg" alt="" width={24} height={24} className="shrink-0" />
             ) : (
-              <CircleAlert className="size-5 shrink-0 text-error" strokeWidth={2} aria-hidden />
+              <CircleAlert className="size-6 shrink-0 text-error" strokeWidth={2} aria-hidden />
             )}
-            <span className={cn("flex-1 min-w-0 text-base font-semibold leading-[normal]", check.done ? "text-white" : "text-error")}>
+            <span className={cn("flex-1 min-w-0 text-base font-semibold leading-6", check.done ? "text-white" : "text-error")}>
               {check.label}
             </span>
           </li>
         ))}
         <li className="flex items-center gap-4 p-4 bg-[#ffffff08] border border-t-0 border-[#ffffff12] rounded-b-[12px]">
-          <Image src="/icons/icon-heart-pink.svg" alt="" width={20} height={20} className="shrink-0" />
-          <span className="flex-1 min-w-0 text-base font-semibold leading-[normal] text-white">
+          <Image src="/icons/icon-heart-pink.svg" alt="" width={24} height={24} className="shrink-0" />
+          <span className="flex-1 min-w-0 text-base font-semibold leading-6 text-white">
             {`${readiness.activeDonations.toLocaleString("en-US")} Active donation${readiness.activeDonations === 1 ? "" : "s"}`}
           </span>
         </li>

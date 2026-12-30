@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { usePathname } from "next/navigation";
 import Header from "@/components/layout/header";
 import SetupGuard from "@/components/layout/setup-guard";
@@ -55,28 +55,6 @@ const PAGE_TITLES: Record<string, string> = {
   [routes.ui.affiliateProgram]: "Affiliate Program",
 };
 
-// The page background, painted by the scrolling <main> itself so it also shows under the 8px scrollbar strip on
-// the right, as in Figma (a child of <main> can't paint there). "local" makes it scroll with the page, and its
-// box is the page (W x H: main's width beside the scrollbar, by the full scroll height). Two layers, top first:
-//
-// 1. Figma "image 18", on every admin page: the glow stretched over 1249x1613 from the top of the page (behind
-//    the 80px top bar, so 80px up) and 1px right of the sidebar, with a 72px blur and 30% opacity. Both are baked
-//    into page-glow-blurred.webp, which is that 1249x1613 picture plus 216px of blur fade on every side. The
-//    picture is W + 57px wide (1249px at Figma's 1440px, where W is 1192px), so the file is 1681/1249 of that,
-//    and 50% + 30.5px puts the picture's left edge 1px in; vertically it starts 80 + 216px up.
-// 2. Figma's frame fill, a purple glow rising from below the page's bottom-left corner: centred at x 240, y 2175
-//    of the 1440x2008 frame, 800x1673, 35% -> 17.5% -> 0. Figma scales it with the frame, which is the page box
-//    plus the 80px top bar and the 240px sidebar + 8px scrollbar, so its box is 1.1111W + 275.556px by
-//    1.666634H + 133.33px at (-0.388889W - 336.444px, 0.25H - 60px), written as background-position percentages.
-const PAGE_BACKGROUND: CSSProperties = {
-  backgroundImage:
-    "url(/images/page-glow-blurred.webp), radial-gradient(closest-side, rgba(115, 51, 191, 0.35) 0%, rgba(57, 26, 96, 0.175) 50%, rgba(0, 0, 0, 0) 100%)",
-  backgroundSize: "calc(134.588% + 76.715px) 2045px, calc(111.1111% + 275.556px) calc(166.6634% + 133.33px)",
-  backgroundPosition: "calc(50% + 30.5px) -296px, calc(350% + 628px) calc(-37.5016% - 110px)",
-  backgroundRepeat: "no-repeat",
-  backgroundAttachment: "local",
-};
-
 export default function DashboardLayout({
   children,
 }: {
@@ -105,7 +83,8 @@ export default function DashboardLayout({
         <TeamShopProvider>
           <OrgChatProvider>
             <SelectedEventProvider>
-            <div className="flex h-screen bg-black overflow-hidden">
+            {/* Figma's frame fill on every admin page, under the sidebar and the top bar too. */}
+            <div className="flex h-dvh bg-[linear-gradient(90deg,#06080e_0%,#000000_100%)] overflow-hidden">
               <Sidebar
                 open={sidebarOpen}
                 onClose={() => setSidebarOpen(false)}
@@ -117,11 +96,8 @@ export default function DashboardLayout({
                 />
                 {/* Redesign "Content": the page 40px from every side (on the right 32px + the 8px scrollbar, see
                     .content-scroll). The inner box fills the scroll area (so a page's
-                    h-full still works) and grows with the page, carrying the background glow with it. */}
-                <main
-                  className="content-scroll relative z-10 flex-1 overflow-y-auto flex flex-col"
-                  style={PAGE_BACKGROUND}
-                >
+                    h-full still works) and grows with the page. */}
+                <main className="content-scroll relative z-10 flex-1 overflow-y-auto flex flex-col">
                   <div className="relative isolate flex-1 px-4 py-4 lg:pl-10 lg:pr-8 lg:py-10">
                     {children}
                   </div>

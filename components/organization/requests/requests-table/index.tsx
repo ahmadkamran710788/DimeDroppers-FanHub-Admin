@@ -15,8 +15,16 @@ import { knownGender } from "@/utils/helper";
 import type { GameRequest, GameRequestStatus } from "@/utils/types/game-request";
 
 // Figma 1019:4731 / 1020:5254 / 1020:5626 at the 1072px table: Fan 200, Date 80, Game 264, Rating 136, Requested
-// 112, and Actions the rest (280). Narrower, the table scrolls sideways.
-const COLUMNS = "grid grid-cols-[200px_80px_264px_136px_112px_minmax(280px,1fr)]";
+// 112, and Actions the rest (280). With less room it never scrolls sideways:
+// - 880px up (small laptops): the same table, its fan and game columns narrower with their text wrapping;
+// - 600px up (tablets): a card of two lines, the fan beside the game, then rating, date and actions;
+// - under 600px (phones): a card with the fan, the game, rating beside date, then the buttons filling a row, and
+//   Message in the card's top right corner.
+const COLUMNS =
+  "grid grid-cols-[72px_minmax(0,1fr)_minmax(0,1fr)] @min-[600px]:@max-[880px]:grid-cols-[136px_minmax(0,1fr)_72px_minmax(0,1fr)] @min-[880px]:grid-cols-[minmax(0,4fr)_80px_minmax(0,5fr)_128px_96px_264px] @min-[1072px]:grid-cols-[200px_80px_264px_136px_112px_minmax(280px,1fr)]";
+
+// Text that is cut with "…" in the full table wraps where there is less room.
+const WRAP = "@max-[1072px]:whitespace-normal @max-[1072px]:wrap-anywhere";
 
 // Each row and the header sit on a 1px bottom rule (Figma's inset shadow).
 const RULE = "shadow-[inset_0px_-1px_0px_0px_#ffffff33]";
@@ -96,7 +104,12 @@ function IconButton({ icon, label, onClick }: { icon: string; label: string; onC
 }
 
 // Figma "Button / Secondary small": 40px, 16px sides, Medium 16/24.
-const SMALL_BUTTON = "shrink-0 px-4 whitespace-nowrap";
+const SMALL_BUTTON = "shrink-0 px-4 whitespace-nowrap @max-[600px]:grow";
+
+// A card has no column titles over it, so the rating and the date carry their own.
+function CardLabel({ children }: { children: string }) {
+  return <span className="@min-[880px]:hidden text-xs leading-4 text-white/60">{children}</span>;
+}
 
 export interface RequestActions {
   onApprove: (r: GameRequest) => void;
@@ -121,9 +134,9 @@ function RequestRow({ request: r, config, context, ...actions }: RowProps) {
   const team = teamLabel(r.game);
 
   return (
-    <div className={cn(COLUMNS, "h-[100px] py-3 bg-[#ffffff0a]", RULE)}>
+    <div className={cn(COLUMNS, "relative min-h-[100px] @min-[1072px]:h-[100px] py-3 @max-[880px]:py-4 @max-[880px]:gap-y-4 bg-[#ffffff0a]", RULE)}>
       {/* FAN: the photo or initials and the underlined name (opens the fan's profile). */}
-      <div className="min-w-0 pl-4 pr-2 flex items-center gap-2">
+      <div className="@max-[600px]:col-span-3 @max-[600px]:min-h-10 @max-[600px]:pr-16 @min-[600px]:@max-[880px]:col-span-2 min-w-0 pl-4 pr-2 flex items-center gap-2">
         <ContactAvatar
           name={name}
           src={context?.avatarUrl}
@@ -135,37 +148,53 @@ function RequestRow({ request: r, config, context, ...actions }: RowProps) {
           label={name}
           onClick={() => actions.onViewProfile(r)}
           title={r.fan.email ?? undefined}
-          className="min-w-0 h-auto p-0 justify-start text-base font-normal leading-6 text-white hover:text-white/80 underline decoration-solid decoration-from-font [text-underline-position:from-font] truncate block text-left"
+          className={cn(
+            "min-w-0 h-auto p-0 justify-start text-base font-normal leading-6 text-white hover:text-white/80 underline decoration-solid decoration-from-font [text-underline-position:from-font] truncate block text-left",
+            WRAP
+          )}
         />
       </div>
       {/* DATE */}
-      <div className="px-4 flex items-center justify-center">
+      <div className="px-4 @max-[880px]:pr-0 flex items-center justify-center @max-[880px]:justify-start">
         {day ? <DateBadge day={day.day} month={day.month} weekday={day.weekday} /> : <span className="text-sm text-white/40">—</span>}
       </div>
       {/* GAME: the crest, "vs Sparks" and "1:00 PM · Girls Basketball". */}
-      <div className="min-w-0 pl-4 pr-2 flex items-center gap-3">
+      <div className="@max-[600px]:col-span-2 min-w-0 pl-4 @max-[880px]:pl-2 pr-2 flex items-center gap-3">
         <OrgCrest size={32} logoUrl={r.school.logoUrl} className="border-0" />
         <div className="min-w-0 flex flex-col gap-1">
-          <p className="text-base font-medium leading-6 text-white truncate">{r.game.opponent ? `vs ${r.game.opponent}` : r.game.title}</p>
-          <p className={cn(SMALL, "truncate")}>{[venueTime(r.game), team].filter(Boolean).join(" · ")}</p>
+          <p className={cn("text-base font-medium leading-6 text-white truncate", WRAP)}>{r.game.opponent ? `vs ${r.game.opponent}` : r.game.title}</p>
+          <p className={cn(SMALL, "truncate", WRAP)}>{[venueTime(r.game), team].filter(Boolean).join(" · ")}</p>
         </div>
       </div>
       {/* RATING: the API has no rating yet, so the figure reads "—" over the games this fan has done. Right-aligned,
           as in Figma. */}
-      <div className={cn("min-w-0 pl-4 flex flex-col items-end justify-center text-right", config.ratingInset)}>
+      <div className={cn(
+          "@max-[600px]:col-span-2 min-w-0 pl-4 @min-[880px]:@max-[1072px]:pl-2 flex flex-col items-end justify-center text-right @max-[880px]:items-start @max-[880px]:justify-start @max-[880px]:text-left",
+          config.ratingInset,
+          "@max-[880px]:pr-0"
+        )}
+      >
+        <CardLabel>Rating</CardLabel>
         <p className="text-base font-semibold leading-6 text-white">—</p>
         <p className={SMALL}>
           {games === undefined ? " " : `${games} ${games === 1 ? "game" : "games"} ${config.done}`}
         </p>
       </div>
       {/* REQUESTED / APPROVED / REJECTED */}
-      <div className="pl-4 pr-2 flex items-center">
+      <div className="pl-4 pr-2 @max-[600px]:pl-2 flex items-center @max-[880px]:flex-col @max-[880px]:items-start @max-[880px]:gap-1">
+        <CardLabel>{DATE_HEADER[r.status]}</CardLabel>
         <p className="text-sm leading-5 text-white whitespace-nowrap">
           {r.status === "PENDING" ? timeAgo(r.createdAt) : decidedOn(r.reviewedAt)}
         </p>
       </div>
       {/* ACTIONS: Approve / Reject (or Revoke Approval) and Message, right-aligned. */}
-      <div className="px-4 flex items-center justify-end gap-2">
+      <div
+        className={cn(
+          "@max-[600px]:col-span-3 @min-[600px]:@max-[880px]:col-span-2 px-4 flex items-center justify-end gap-2",
+          // On a phone's card, a closed request has no buttons here (Message is in the corner), so no empty line.
+          !canAnswer && "@max-[600px]:contents"
+        )}
+      >
         {canAnswer && r.status !== "ACCEPTED" && (
           <Button
             variant="glass"
@@ -187,7 +216,13 @@ function RequestRow({ request: r, config, context, ...actions }: RowProps) {
             className={cn(SMALL_BUTTON, "text-[#f05c5c]")}
           />
         )}
-        <IconButton icon="/icons/menu/message.svg" label={`Message ${r.status === "ACCEPTED" ? config.approvedNoun : "fan"}`} onClick={() => actions.onMessage(r)} />
+        <span className="@max-[600px]:absolute @max-[600px]:top-4 @max-[600px]:right-4 shrink-0 flex">
+          <IconButton
+            icon="/icons/menu/message.svg"
+            label={`Message ${r.status === "ACCEPTED" ? config.approvedNoun : "fan"}`}
+            onClick={() => actions.onMessage(r)}
+          />
+        </span>
       </div>
     </div>
   );
@@ -228,9 +263,9 @@ export default function RequestsTable({
 
   return (
     <div className="flex flex-col">
-      <div className="overflow-x-auto">
-        <div className="min-w-[1072px]">
-          <div className={cn(COLUMNS, "h-10 bg-[#ffffff14]", RULE)}>
+      <div className="@container">
+        <div>
+          <div className={cn(COLUMNS, "h-10 bg-[#ffffff14] @max-[880px]:hidden", RULE)}>
             <div className="pl-4 pr-2 flex items-center">
               <span className={HEAD_TEXT}>Fan</span>
             </div>
@@ -240,7 +275,7 @@ export default function RequestsTable({
             <div className="pl-4 pr-2 flex items-center">
               <span className={HEAD_TEXT}>Game</span>
             </div>
-            <div className={cn("pl-4 flex items-center justify-end", config.ratingInset)}>
+            <div className={cn("pl-4 @max-[1072px]:pl-2 flex items-center justify-end", config.ratingInset)}>
               <span className={HEAD_TEXT}>Rating</span>
             </div>
             <div className="pl-4 pr-2 flex items-center">

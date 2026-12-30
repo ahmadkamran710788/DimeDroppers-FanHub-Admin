@@ -5,6 +5,7 @@ import { Layers, Loader2, Users } from "lucide-react";
 import FilterDropdown from "@/components/common/filter-dropdown";
 import apiCall from "@/utils/api-call";
 import { cn } from "@/utils/cn";
+import { GAME_CARD } from "@/utils/constants/game-card";
 import { routes } from "@/utils/routes";
 import type {
   DivisionTeamsTreeResponse,
@@ -112,7 +113,7 @@ export default function EventGames({ eventId, eventName }: EventGamesProps) {
 
   return (
     <div className="flex flex-col gap-5">
-      <span className="text-white text-3xl font-extrabold font-display uppercase truncate">{eventName || "Event"}</span>
+      <span className="text-white text-3xl font-extrabold font-display uppercase max-lg:wrap-break-word lg:truncate">{eventName || "Event"}</span>
 
       {loading ? (
         <div className="flex justify-center items-center py-12">
@@ -126,6 +127,7 @@ export default function EventGames({ eventId, eventName }: EventGamesProps) {
               <span className="h-11 px-5 rounded-full bg-white/10 flex items-center text-sm text-white/60">No divisions available</span>
             ) : (
               <FilterDropdown
+                fullOnPhone
                 label="Select division"
                 icon={<Layers className="w-5 h-5" strokeWidth={1.5} />}
                 options={divisions.map((d) => ({ label: `${d.name} (${d.teams.length})`, value: d.id }))}
@@ -142,6 +144,7 @@ export default function EventGames({ eventId, eventName }: EventGamesProps) {
                 <span className="h-11 px-5 rounded-full bg-white/10 flex items-center text-sm text-white/60">No teams available</span>
               ) : (
                 <FilterDropdown
+                  fullOnPhone
                   label="Select team"
                   icon={<Users className="w-5 h-5" strokeWidth={1.5} />}
                   options={division.teams.map((t) => ({ label: t.name, value: t.id }))}
@@ -165,8 +168,9 @@ export default function EventGames({ eventId, eventName }: EventGamesProps) {
           ) : (
             <div className="flex flex-col">
               <span className="text-white text-xl font-extrabold font-display uppercase mb-3">{gamesLoading ? `${team.name} Games` : `${team.name} Games (${games.length})`}</span>
-              <div className="overflow-x-auto">
-                <div className="flex items-center border-b border-white/20">
+              {/* With little room each game is a card: the teams and the result, then the time and the place. */}
+              <div className="@container overflow-x-auto">
+                <div className="@max-[640px]:hidden flex items-center border-b border-white/20">
                   {COLUMNS.map(({ label, cls }) => (
                     <div key={label} className={cn("h-10 px-2 bg-white/10 flex items-center", cls)}>
                       <span className="text-white text-xs font-semibold uppercase leading-4">{label}</span>
@@ -181,16 +185,16 @@ export default function EventGames({ eventId, eventName }: EventGamesProps) {
                   <div className="flex justify-center items-center py-12 text-white/40 text-sm">No games available for this team.</div>
                 ) : (
                   games.map((g) => (
-                    <div key={g.id} className="flex items-center border-b border-white/10 text-sm text-white">
-                      <div className={cn("px-2 py-4 flex flex-col gap-0.5 min-w-0", COLUMNS[0].cls)}>
+                    <div key={g.id} className={cn("flex items-center border-b border-white/10 text-sm text-white", GAME_CARD.row)}>
+                      <div className={cn("px-2 py-4 flex flex-col gap-0.5 min-w-0", COLUMNS[0].cls, GAME_CARD.cell)}>
                         <span className="font-semibold break-words">
                           {`${g.home.teamName ?? "TBD"} vs ${g.away.teamName ?? "TBD"}`}
                         </span>
                         {g.division?.name && <span className="text-xs text-white/50">{g.division.name}</span>}
                       </div>
-                      <div className={cn("px-2 py-4", COLUMNS[1].cls)}>{fmtWhen(g.utcTime || g.start)}</div>
-                      <div className={cn("px-2 py-4 break-words text-white/80", COLUMNS[2].cls)}>{g.location ?? "—"}</div>
-                      <div className={cn("px-2 py-4 flex whitespace-nowrap", COLUMNS[3].cls)}>{teamResult(g, teamId)}</div>
+                      <div className={cn("px-2 py-4", COLUMNS[1].cls, GAME_CARD.line)}>{fmtWhen(g.utcTime || g.start)}</div>
+                      <div className={cn("px-2 py-4 break-words text-white/80", COLUMNS[2].cls, GAME_CARD.line)}>{g.location ?? "—"}</div>
+                      <div className={cn("px-2 py-4 flex whitespace-nowrap", COLUMNS[3].cls, GAME_CARD.cell, "@max-[640px]:order-1")}>{teamResult(g, teamId)}</div>
                     </div>
                   ))
                 )}

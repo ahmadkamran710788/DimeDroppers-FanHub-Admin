@@ -132,7 +132,7 @@ export default function MessagesWorkspace({
           paneOpen ? "hidden lg:flex" : "flex"
         )}
       >
-        <div className="shrink-0 flex items-center justify-between gap-4 px-6 pt-6 pb-4">
+        <div className="shrink-0 flex items-center justify-between gap-4 px-4 pt-4 sm:px-6 sm:pt-6 pb-4">
           <h3 className="font-display font-extrabold text-[28px] leading-9 uppercase text-white">Messages</h3>
           <Button
             variant="cta"
@@ -143,7 +143,7 @@ export default function MessagesWorkspace({
             className="cursor-pointer shrink-0 size-10 h-10 px-0"
           />
         </div>
-        <div className="flex-1 min-h-0 overflow-y-auto panel-scroll px-2 pb-2 flex flex-col">
+        <div className="flex-1 min-h-0 overflow-y-auto panel-scroll max-sm:no-scrollbar px-2 pb-2 flex flex-col">
           {loading ? (
             <Loader className="m-auto" />
           ) : conversations.length === 0 ? (
@@ -159,7 +159,7 @@ export default function MessagesWorkspace({
       </div>
 
       {/* The open chat, or the steps of a new message */}
-      <div className={cn("flex-1 min-w-0 min-h-0 flex-col", paneOpen ? "flex" : "hidden lg:flex")}>
+      <div data-pane={paneOpen ? "open" : undefined} className={cn("flex-1 min-w-0 min-h-0 flex-col", paneOpen ? "flex" : "hidden lg:flex")}>
         {pane.kind === "chat" ? (
           !chatId ? (
             <EmptyState
@@ -182,7 +182,7 @@ export default function MessagesWorkspace({
               onBack={noChats ? backToList : () => setView({ kind: "chat" })}
               backClassName={noChats ? "lg:hidden" : undefined}
             />
-            <div className="flex-1 min-h-0 overflow-y-auto panel-scroll [scrollbar-gutter:stable] py-6 pl-6 pr-3 flex flex-col gap-2">
+            <div className="flex-1 min-h-0 overflow-y-auto panel-scroll max-sm:no-scrollbar sm:[scrollbar-gutter:stable] p-4 sm:py-6 sm:pl-6 sm:pr-3 flex flex-col gap-2">
               <TeamPicker onPick={pickTeam} />
             </div>
           </>

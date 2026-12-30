@@ -45,11 +45,14 @@ export default function FanGameCard({
       <div className="overflow-hidden rounded-[12px] bg-white/[0.06] p-4 flex flex-col gap-4">
         <GameMatchup left={left} right={right} dateLabel={dateLabel} timeLabel={timeLabel} sportIcon={sportIcon} />
         <Image src="/icons/game-card-divider.svg" alt="" width={268} height={2} className="w-full h-0.5 -my-px" />
-        {/* The venue's 251px text stays full width and overflows evenly, as in Figma, on 19px lines ("Captions"). */}
+        {/* The venue's 251px text stays full width and overflows evenly, as in Figma, on 19px lines ("Captions").
+            A phone's narrower card (under 267px of room) fits it instead. */}
         {venue && (
-          <div className="flex items-center justify-center gap-1">
-            <Image src="/icons/icon-map-pin.svg" alt="" width={18} height={18} className="size-[18px] shrink-0" />
-            <p className="w-[251px] shrink-0 text-xs leading-[19px] text-white">{venue}</p>
+          <div className="@container">
+            <div className="flex items-center justify-center gap-1">
+              <Image src="/icons/icon-map-pin.svg" alt="" width={18} height={18} className="size-[18px] shrink-0" />
+              <p className="w-[251px] shrink-0 @max-[267px]:w-auto @max-[267px]:min-w-0 @max-[267px]:shrink text-xs leading-[19px] text-white">{venue}</p>
+            </div>
           </div>
         )}
       </div>

@@ -2,6 +2,7 @@
 
 import Button from "@/components/common/button";
 import Modal from "@/components/common/modal";
+import ModalActions from "@/components/common/modal-actions";
 import apiCall from "@/utils/api-call";
 import { routes } from "@/utils/routes";
 import type { ScheduleItem } from "@/utils/types/schedule";
@@ -40,7 +41,7 @@ export default function DeleteGameModal({ game, onClose, onDeleted }: DeleteGame
           <span className="font-semibold">{game?.title ?? "this game"}</span>?
           This action cannot be undone.
         </p>
-        <div className="flex gap-3">
+        <ModalActions>
           <Button label="Cancel" variant="secondary" onClick={onClose} fullWidth />
           <Button
             label={loading ? "Deleting…" : "Delete"}
@@ -49,7 +50,7 @@ export default function DeleteGameModal({ game, onClose, onDeleted }: DeleteGame
             disabled={loading}
             fullWidth
           />
-        </div>
+        </ModalActions>
       </div>
     </Modal>
   );

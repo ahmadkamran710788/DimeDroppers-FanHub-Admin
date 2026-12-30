@@ -17,7 +17,7 @@ export function commandStats(overview: CommandCenterOverview | null): CommandSta
     {
       label: "Followers",
       value: c ? n(c.followers.total) : "—",
-      caption: c ? `+${n(gained)} in the last 30 days` : "— in the last 30 days",
+      caption: c ? `+${n(gained)} in last 30 days` : "— in last 30 days",
       // A gain shows green, as in the design.
       ...(gained > 0 && { captionClassName: "text-success" }),
     },

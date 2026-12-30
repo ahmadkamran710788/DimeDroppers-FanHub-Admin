@@ -5,6 +5,7 @@ import { Mail } from "lucide-react";
 import Button from "@/components/common/button";
 import Input from "@/components/common/input";
 import Modal from "@/components/common/modal";
+import ModalActions from "@/components/common/modal-actions";
 import type { StaffPoolConfig } from "@/components/organization/staff-pool/config";
 import { inviteMemberSchema } from "@/components/organization/staff-pool/schema";
 import apiCall from "@/utils/api-call";
@@ -67,7 +68,7 @@ export default function InviteMemberModal({ config, isOpen, onClose, onInvited }
           icon={<Mail className="w-5 h-5" />}
           error={errors.email}
         />
-        <div className="flex gap-3">
+        <ModalActions>
           <Button label="Cancel" variant="secondary" onClick={handleClose} disabled={loading} fullWidth />
           <Button
             label={loading ? "Sending…" : "Send Invite"}
@@ -76,7 +77,7 @@ export default function InviteMemberModal({ config, isOpen, onClose, onInvited }
             disabled={loading}
             fullWidth
           />
-        </div>
+        </ModalActions>
       </div>
     </Modal>
   );

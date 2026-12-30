@@ -4,10 +4,15 @@ import Loader from "@/components/common/loader";
 import { cn } from "@/utils/cn";
 import { Fragment, type ReactNode } from "react";
 
+// The row menu's column: "Actions", or no title.
+const isMenu = (header: string) => header === "" || header === "Actions";
+
 export interface Column<T> {
   header: string;
   /** Width / alignment utilities, applied to the header cell AND every body cell so they line up. */
   cls?: string;
+  /** The row menu column holds buttons, not just a "⋮": it keeps its width where a stacked table's columns narrow. */
+  keepWidth?: boolean;
   cell: (row: T) => ReactNode;
 }
 
@@ -30,7 +35,39 @@ interface GenericTableProps<T> {
   /** Content shown full-width under a row (e.g. an expanded details panel); return null to show nothing. */
   renderExpanded?: (row: T) => ReactNode;
   className?: string;
+  /**
+   * Where the table is too narrow for its columns, each row becomes a card: the first column on top with the row
+   * menu ("Actions" or an untitled column) beside it, the other columns under it with their names. "wide": under
+   * 800px of room (up to 980px the columns narrow instead of scrolling). "narrow": under 560px.
+   */
+  stacked?: keyof typeof STACK;
 }
+
+// Class names in full, as Tailwind only finds them that way. `after` is the line break under the first column.
+const STACK = {
+  wide: {
+    header: "@max-[800px]:hidden",
+    headerCell: "@max-[980px]:shrink @max-[980px]:min-w-0",
+    row: "@max-[800px]:flex-wrap @max-[800px]:gap-y-3 @max-[800px]:px-2 @max-[800px]:py-4 @max-[800px]:bg-white/[0.04] @max-[800px]:after:content-[''] @max-[800px]:after:basis-full @max-[800px]:after:order-2 @max-[800px]:after:-mt-3",
+    cell: "@max-[800px]:bg-transparent @max-[800px]:px-2 @max-[800px]:py-0",
+    first: "@max-[800px]:order-1 @max-[800px]:flex-1 @max-[800px]:min-w-0",
+    menuWidth: "@max-[980px]:w-[84px]",
+    actions: "@max-[800px]:order-1 @max-[800px]:w-auto",
+    field: "@max-[980px]:shrink @max-[980px]:min-w-0 @max-[800px]:order-3 @max-[800px]:w-1/2 @min-[480px]:@max-[800px]:w-1/3 @min-[600px]:@max-[800px]:w-auto @min-[600px]:@max-[800px]:flex-1 @max-[800px]:flex-col @max-[800px]:items-start @max-[800px]:justify-start @max-[800px]:gap-1",
+    label: "@min-[800px]:hidden",
+  },
+  narrow: {
+    header: "@max-[560px]:hidden",
+    headerCell: "",
+    row: "@max-[560px]:flex-wrap @max-[560px]:gap-y-3 @max-[560px]:px-2 @max-[560px]:py-4 @max-[560px]:bg-white/[0.04] @max-[560px]:after:content-[''] @max-[560px]:after:basis-full @max-[560px]:after:order-2 @max-[560px]:after:-mt-3",
+    cell: "@max-[560px]:bg-transparent @max-[560px]:px-2 @max-[560px]:py-0",
+    first: "@max-[560px]:order-1 @max-[560px]:flex-1 @max-[560px]:min-w-0",
+    menuWidth: "",
+    actions: "@max-[560px]:order-1 @max-[560px]:w-auto",
+    field: "@max-[560px]:order-3 @max-[560px]:w-1/2 @max-[560px]:flex-col @max-[560px]:items-start @max-[560px]:justify-start @max-[560px]:gap-1",
+    label: "@min-[560px]:hidden",
+  },
+};
 
 /**
  * Dark, flexbox-based data table. Column widths are declared once on each `Column`
@@ -48,15 +85,17 @@ export default function GenericTable<T>({
   onRowClick,
   renderExpanded,
   className,
+  stacked,
 }: GenericTableProps<T>) {
+  const stack = stacked && STACK[stacked];
   return (
-    <div className={cn("overflow-x-auto", className)}>
+    <div className={cn("overflow-x-auto", stack && "@container", className)}>
       {/* Header */}
-      <div className={cn("flex items-center border-b border-white/20", headerClassName)}>
-        {columns.map((col) => (
+      <div className={cn("flex items-center border-b border-white/20", headerClassName, stack?.header)}>
+        {columns.map((col, index) => (
           <div
             key={col.header}
-            className={cn("h-10 px-2 bg-white/[0.08] flex items-center gap-1", headerCellClassName, col.cls)}
+            className={cn("h-10 px-2 bg-white/[0.08] flex items-center gap-1", headerCellClassName, col.cls, isMenu(col.header) ? !col.keepWidth && stack?.menuWidth : index > 0 && stack?.headerCell)}
           >
             <span className="text-white text-xs font-semibold uppercase leading-4">
               {col.header}
@@ -77,9 +116,9 @@ export default function GenericTable<T>({
           <Fragment key={getKey(row, index)}>
             <div
               onClick={onRowClick ? () => onRowClick(row) : undefined}
-              className={cn("flex items-stretch border-b border-white/20", onRowClick && "cursor-pointer hover:bg-white/[0.04]")}
+              className={cn("flex items-stretch border-b border-white/20", onRowClick && "cursor-pointer hover:bg-white/[0.04]", stack?.row)}
             >
-              {columns.map((col) => {
+              {columns.map((col, index) => {
                 const content = col.cell(row);
                 return (
                   <div
@@ -87,9 +126,14 @@ export default function GenericTable<T>({
                     className={cn(
                       "px-2 py-4 bg-white/[0.04] flex items-center overflow-hidden text-white text-xs leading-[19px]",
                       cellClassName,
-                      col.cls
+                      col.cls,
+                      stack?.cell,
+                      index === 0 ? stack?.first : isMenu(col.header) ? cn(!col.keepWidth && stack?.menuWidth, stack?.actions) : stack?.field
                     )}
                   >
+                    {stack && index > 0 && !isMenu(col.header) && (
+                      <span className={cn("text-xs leading-4 text-white/60", stack.label)}>{col.header}</span>
+                    )}
                     {typeof content === "string" || typeof content === "number" ? (
                       <span className="truncate">{content}</span>
                     ) : (

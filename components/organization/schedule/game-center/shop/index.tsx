@@ -115,7 +115,7 @@ export default function ShopSection({
   );
 
   return (
-    <div className={cn("px-6 py-8 flex flex-col gap-8", className)}>
+    <div className={cn("px-4 sm:px-6 py-8 flex flex-col gap-8", className)}>
       {!featuredOnly && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -123,9 +123,9 @@ export default function ShopSection({
               <ShoppingBag className="size-11 text-[#C04BF2]" strokeWidth={1.5} />
               Shop
             </h3>
-            <div className="flex items-center gap-3 text-base text-white">
+            <div className="flex items-center gap-3 text-base text-white whitespace-nowrap">
               Presented by
-              <Image src={sponsorLogo} alt={sponsorName} width={150} height={36} className="h-9 w-auto" />
+              <Image src={sponsorLogo} alt={sponsorName} width={150} height={36} className="h-7 sm:h-9 w-auto" />
             </div>
           </div>
 

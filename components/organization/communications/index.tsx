@@ -33,12 +33,15 @@ export default function CommunicationsPage({
   const { conversations, loading, refresh, upsert } = useOrgChatContext();
 
   return (
-    <div className="flex flex-col gap-10">
+    // On phones the card takes what's left of the screen, and all of it once a chat or a new message is open (the top
+    // bar still names the page, and the back arrow brings the title back).
+    <div className="group/page flex flex-col gap-10 max-sm:h-full max-sm:gap-6">
       {/* Figma's 94px heading row, the title block centred in it. */}
-      <PageHeading title={title} description={subtitle || undefined} className="lg:min-h-[94px]" descriptionClassName="max-w-none" />
+      <PageHeading title={title} description={subtitle || undefined} className="max-sm:group-has-data-[pane=open]/page:hidden lg:min-h-[94px]" descriptionClassName="max-w-none" />
 
-      {/* Figma's "Messages card" fills the screen under the heading: 605px tall at 900. */}
-      <div className="h-[calc(100vh-295px)] min-h-[520px] flex rounded-[8px] overflow-hidden bg-[#ffffff0f] isolate">
+      {/* Figma's "Messages card" fills the screen under the heading: 605px tall at 900. On phones an open
+          chat is the screen less the 80px top bar and 16px over and under it, so it scrolls above its message box. */}
+      <div className="h-[calc(100dvh-295px)] min-h-[520px] max-sm:h-auto max-sm:min-h-[340px] max-sm:flex-1 max-sm:has-data-[pane=open]:h-[calc(100dvh-112px)] max-sm:has-data-[pane=open]:flex-none flex rounded-[8px] overflow-hidden bg-[#ffffff0f] isolate">
         <MessagesWorkspace
           // A new chat link starts the workspace over on that conversation.
           key={chatId ?? "list"}

@@ -41,7 +41,7 @@ export default function AthletesTab() {
   return (
     <div className="flex flex-col gap-6">
       {/* Search + filters */}
-      <div className="flex items-center gap-4">
+      <div className="flex max-sm:flex-wrap items-center gap-4">
         <SearchInput
           value={query}
           onChange={(e) => {
@@ -84,7 +84,7 @@ export default function AthletesTab() {
       </div>
 
       <div className="flex flex-col">
-        <GenericTable columns={columns} rows={rows} getKey={(a) => a.id} empty="No athletes match your search." />
+        <GenericTable stacked="narrow" columns={columns} rows={rows} getKey={(a) => a.id} empty="No athletes match your search." />
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-4 border-b border-white/20">
           <span className="text-xs text-white/80">
             Showing {from} to {to} of {filtered.length} athletes

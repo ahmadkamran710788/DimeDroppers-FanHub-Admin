@@ -16,6 +16,7 @@ import TeamCrest from "@/components/organization/teams/team-crest";
 import { sportRowIcon, sportTabIcon } from "@/components/organization/teams/sport-icons";
 import type { Department, DepartmentTeam } from "@/components/organization/teams/use-org-teams";
 import { useSetup } from "@/context/setup";
+import { cn } from "@/utils/cn";
 import { plural } from "@/utils/helper";
 import { routes } from "@/utils/routes";
 
@@ -47,7 +48,7 @@ const STATUS = "Active";
 const menuIcon = (name: string) => <Image src={`/icons/menu/${name}.svg`} alt="" width={16} height={16} className="size-4" />;
 
 // Cells read Small Body, Inter Regular 14/20 (the Sport / Level / Head coach / Athletes columns of Figma's table).
-const Cell = ({ children }: { children: ReactNode }) => <span className="text-sm leading-5 truncate">{children}</span>;
+const Cell = ({ children }: { children: ReactNode }) => <span className="min-w-0 text-sm leading-5 truncate @max-[980px]:whitespace-normal @max-[980px]:wrap-break-word">{children}</span>;
 
 function matches(row: TeamRow, query: string, filters: Filters) {
   const { team, sport } = row;
@@ -118,8 +119,8 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
           {/* Figma: the name Inter Medium 16/24, the line under it Captions 12/19 at 70%. Figma's 79px row draws its
               rule inside the 16px padding, so the text runs 1px into it here. */}
           <div className="flex-1 min-w-0 -mb-px flex flex-col gap-1 text-white">
-            <span className="text-base font-medium leading-6 truncate">{team.name}</span>
-            {subtitle && <span className="text-xs leading-[19px] opacity-70 truncate">{subtitle}</span>}
+            <span className="text-base font-medium leading-6 truncate @max-[980px]:whitespace-normal @max-[980px]:wrap-break-word">{team.name}</span>
+            {subtitle && <span className="text-xs leading-[19px] opacity-70 truncate @max-[980px]:whitespace-normal @max-[980px]:wrap-break-word">{subtitle}</span>}
           </div>
         </div>
       ),
@@ -174,8 +175,9 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
 
   return (
     <>
-      <div className="relative">
+      <div className={cn("relative", sport && "max-lg:pr-10")}>
         <Tabs
+          scroll
           tabs={tabs}
           active={tab}
           onChange={(t) => {
@@ -191,7 +193,6 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
           ])}
           // Figma's "Tab item": a 24px label 10px under the bar's top; closed tabs are #a8a8a8.
           size="item"
-          className="overflow-x-auto overflow-y-hidden no-scrollbar"
         />
         {/* Not in the design: an open sport can be renamed from here. */}
         {sport && (
@@ -205,7 +206,7 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
         )}
       </div>
 
-      <div className="flex items-start gap-6">
+      <div className="flex max-sm:flex-wrap items-start gap-4 sm:gap-6">
         <SearchInput
           value={query}
           onChange={(e) => {
@@ -267,6 +268,7 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
 
       <div className="flex flex-col">
         <GenericTable
+          stacked="wide"
           columns={columns}
           rows={pageRows}
           getKey={(r) => r.team.id}

@@ -145,6 +145,7 @@ export default function TeamsPage() {
               onChange={(id, name) => setPickedEvent(id ? { id, name } : null)}
               allowAll={false}
               selectedName={pickedEvent?.name}
+              fullOnPhone
             />
           ) : !kindUnknown ? (
             // Figma's gradient "Add Team", as wide as its label. Figma also has an "Add Activity" beside it, left out on
@@ -179,8 +180,8 @@ export default function TeamsPage() {
       <div
         className={
           isTournament || kindUnknown
-            ? "rounded-[8px] p-6 flex flex-col gap-6 isolate bg-surface-07"
-            : "rounded-[8px] p-6 flex flex-col gap-6 isolate bg-[#ffffff0f]"
+            ? "rounded-[8px] p-4 sm:p-6 flex flex-col gap-6 isolate bg-surface-07"
+            : "rounded-[8px] p-4 sm:p-6 flex flex-col gap-6 isolate bg-[#ffffff0f]"
         }
       >
         {kindUnknown ? (

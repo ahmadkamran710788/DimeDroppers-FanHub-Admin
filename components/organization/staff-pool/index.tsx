@@ -74,8 +74,8 @@ export default function StaffPoolPage({ config }: StaffPoolPageProps) {
     <div className="flex flex-col gap-6">
       {/* Top bar: description + Add */}
       <div className="flex items-center justify-between gap-4">
-        <p className="text-white/60 text-sm">{config.description}</p>
-        <Button label="Add" variant="cta" icon={<Plus className="w-5 h-5" />} onClick={() => setShowInvite(true)} />
+        <p className="min-w-0 text-white/60 text-sm">{config.description}</p>
+        <Button label="Add" variant="cta" icon={<Plus className="w-5 h-5" />} onClick={() => setShowInvite(true)} className="shrink-0" />
       </div>
 
       {/* Status filter chips */}

@@ -17,14 +17,14 @@ export default function ExternalLinksPage() {
   const copy = PAGE_COPY[isTournament ? "tournament" : "school"];
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-6 sm:gap-10">
       <PageHeading title="External links" description={copy.description} descriptionClassName="max-w-none" />
 
       {/* Figma: the 736px column and the 348px note, 40px apart. At 1440px that is 4px more than the content width,
           and Figma lets the note run past the edge rather than narrow the cards. The breakpoint is in rem (90rem =
           1440px) so Tailwind sorts it after `xl`. */}
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_348px] min-[90rem]:grid-cols-[minmax(736px,1fr)_348px] gap-10 items-start">
-        <div className="min-w-0 flex flex-col gap-10">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_348px] min-[90rem]:grid-cols-[minmax(736px,1fr)_348px] gap-6 sm:gap-10 items-start">
+        <div className="min-w-0 flex flex-col gap-6 sm:gap-10">
           {links.map((link) => (
             <ExternalLinkCard key={link.id} config={link} />
           ))}

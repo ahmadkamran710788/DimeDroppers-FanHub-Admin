@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Button from "@/components/common/button";
 import Modal from "@/components/common/modal";
+import ModalActions from "@/components/common/modal-actions";
 import type { StaffPoolConfig } from "@/components/organization/staff-pool/config";
 import apiCall from "@/utils/api-call";
 import type { StaffPoolMember } from "@/utils/types/staff-pool";
@@ -86,7 +87,7 @@ export default function ConfirmActionModal({ config, target, action, onClose, on
             </>
           )}
         </p>
-        <div className="flex gap-3">
+        <ModalActions>
           <Button label="Cancel" variant="secondary" onClick={handleClose} disabled={loading} fullWidth />
           <Button
             label={loading ? copy.busy : copy.button}
@@ -95,7 +96,7 @@ export default function ConfirmActionModal({ config, target, action, onClose, on
             disabled={loading}
             fullWidth
           />
-        </div>
+        </ModalActions>
       </div>
     </Modal>
   );

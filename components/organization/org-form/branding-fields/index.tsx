@@ -12,7 +12,8 @@ interface BrandingFieldsProps extends FieldGroupProps {
 export default function BrandingFields({ form, setValue, existingLogoUrl, onLogo }: BrandingFieldsProps) {
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+      {/* One a row on phones, where half a row cuts the hex code. */}
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-3 gap-4">
         <ColorPicker label="Primary color" name="primaryColor" value={form.primaryColor} onChange={setValue("primaryColor")} />
         <ColorPicker label="Secondary color" name="secondaryColor" value={form.secondaryColor} onChange={setValue("secondaryColor")} />
         <ColorPicker label="Accent color" name="accentColor" value={form.accentColor} onChange={setValue("accentColor")} />

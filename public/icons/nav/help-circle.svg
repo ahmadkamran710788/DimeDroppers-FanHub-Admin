@@ -1,12 +1,7 @@
-<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="fi:help-circle" clip-path="url(#clip0_0_278)">
-<path id="Vector" d="M20.1667 11C20.1667 16.0626 16.0626 20.1667 11 20.1667C5.93739 20.1667 1.83333 16.0626 1.83333 11C1.83333 5.93739 5.93739 1.83333 11 1.83333C16.0626 1.83333 20.1667 5.93739 20.1667 11Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#A8A8B3"/>
-<path id="Vector_2" d="M11 15.5833H11.0092" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#A8A8B3"/>
-<path id="Vector_3" d="M8.3325 8.25C8.54801 7.63736 8.97339 7.12077 9.53329 6.79171C10.0932 6.46265 10.7515 6.34236 11.3916 6.45215C12.0317 6.56195 12.6122 6.89473 13.0305 7.39157C13.4487 7.8884 13.6776 8.51723 13.6767 9.16667C13.6767 11 10.9267 11.9167 10.9267 11.9167" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#A8A8B3"/>
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="fi:help-circle">
+<path id="Vector" d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#A8A8B3"/>
+<path id="Vector_2" d="M12 17H12.01" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#A8A8B3"/>
+<path id="Vector_3" d="M9.09 9C9.3251 8.33167 9.78915 7.76811 10.4 7.40913C11.0108 7.05016 11.7289 6.91894 12.4272 7.03871C13.1255 7.15849 13.7588 7.52152 14.2151 8.06353C14.6713 8.60553 14.9211 9.29152 14.92 10C14.92 12 11.92 13 11.92 13" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#A8A8B3"/>
 </g>
-<defs>
-<clipPath id="clip0_0_278">
-<rect width="22" height="22" fill="white"/>
-</clipPath>
-</defs>
 </svg>

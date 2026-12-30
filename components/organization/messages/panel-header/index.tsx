@@ -18,7 +18,7 @@ interface PanelHeaderProps {
 // a rule under it.
 export default function PanelHeader({ title, onBack, backLabel = "Back", backClassName, children }: PanelHeaderProps) {
   return (
-    <div className="shrink-0 flex items-center gap-4 p-6 border-b border-[#ffffff14]">
+    <div className="shrink-0 flex items-center gap-4 max-sm:gap-3 p-4 sm:p-6 border-b border-[#ffffff14]">
       {onBack && (
         <Button
           variant="text"
@@ -29,7 +29,7 @@ export default function PanelHeader({ title, onBack, backLabel = "Back", backCla
           className={cn("cursor-pointer size-6 rounded-[4px] hover:opacity-80", backClassName)}
         />
       )}
-      <h3 className="min-w-0 truncate font-display font-extrabold text-[28px] leading-9 uppercase text-white">{title}</h3>
+      <h3 className="min-w-0 truncate max-sm:whitespace-normal max-sm:wrap-break-word font-display font-extrabold text-2xl leading-7 sm:text-[28px] sm:leading-9 uppercase text-white">{title}</h3>
       {children}
     </div>
   );

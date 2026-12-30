@@ -27,8 +27,8 @@ export function athleteColumns(actions?: (a: Athlete) => RowAction[]): Column<At
             </span>
           )}
           <div className="flex flex-col gap-1 min-w-0">
-            <span className="text-sm font-semibold text-white truncate">{a.name}</span>
-            <span className="text-xs text-white/40 truncate">{a.email}</span>
+            <span className="text-sm font-semibold text-white truncate @max-[560px]:whitespace-normal @max-[560px]:wrap-anywhere">{a.name}</span>
+            <span className="text-xs text-white/40 truncate @max-[560px]:whitespace-normal @max-[560px]:wrap-anywhere">{a.email}</span>
           </div>
         </div>
       ),

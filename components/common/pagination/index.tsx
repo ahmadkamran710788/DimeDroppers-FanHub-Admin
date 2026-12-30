@@ -70,12 +70,14 @@ export default function Pagination({ page, pageCount, onChange, summary, classNa
       <div
         className={cn(
           "h-12 flex items-center justify-between gap-4 px-4 bg-white/[0.04] shadow-[inset_0px_-1px_0px_0px_#ffffff33]",
+          // On phones the pages go under the text when both don't fit on a line.
+          "max-sm:h-auto max-sm:min-h-12 max-sm:flex-wrap max-sm:gap-y-2 max-sm:py-3",
           className
         )}
       >
-        <span className="text-xs leading-[19px] text-white">{summary}</span>
+        <span className="text-xs leading-[19px] text-white max-sm:whitespace-nowrap">{summary}</span>
         {pageCount > 1 && (
-          <nav aria-label="Pagination" className="flex items-center gap-2">
+          <nav aria-label="Pagination" className="flex items-center gap-2 max-sm:flex-wrap">
             <Pages page={page} pageCount={pageCount} onChange={onChange} />
           </nav>
         )}
@@ -84,7 +86,7 @@ export default function Pagination({ page, pageCount, onChange, summary, classNa
   }
   if (pageCount <= 1) return null;
   return (
-    <nav aria-label="Pagination" className={cn("flex items-center gap-2", className)}>
+    <nav aria-label="Pagination" className={cn("flex items-center gap-2 max-sm:flex-wrap", className)}>
       <Pages page={page} pageCount={pageCount} onChange={onChange} />
     </nav>
   );

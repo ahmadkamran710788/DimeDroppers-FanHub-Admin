@@ -109,9 +109,9 @@ export default function ProfilePage() {
     ) : (
       <p className="text-base leading-6 text-[#ffffff99]">No social links added.</p>
     ),
-    // Figma "Brand row": the logo, then the three colours, 40px apart.
+    // Figma "Brand row": the logo, then the three colours, 40px apart; two a row on phones.
     branding: (
-      <div className="flex flex-wrap items-start gap-x-10 gap-y-6">
+      <div className="grid grid-cols-2 gap-x-4 sm:flex sm:flex-wrap items-start sm:gap-x-10 gap-y-6">
         <div className="flex flex-col gap-2">
           <span className={BRAND_LABEL}>Team logo</span>
           {logoUrl ? (
@@ -174,7 +174,7 @@ export default function ProfilePage() {
 
           <div className="flex flex-col gap-10 xl:sticky xl:top-0">
             {complete ? (
-              <div className="rounded-[8px] p-6 isolate bg-[#65c16214] flex items-start gap-2">
+              <div className="rounded-[8px] p-4 sm:p-6 isolate bg-[#65c16214] flex items-start gap-2">
                 <Image src="/icons/icon-shield-check-success.svg" alt="" width={40} height={40} className="shrink-0" />
                 <div className="flex-1 min-w-0 flex flex-col gap-2 leading-6">
                   <span className="font-display font-extrabold text-[28px] leading-9 uppercase text-success">Profile complete</span>
@@ -184,7 +184,7 @@ export default function ProfilePage() {
                 </div>
               </div>
             ) : (
-              <div className="rounded-[8px] p-6 isolate bg-[#ffffff14] flex flex-col items-start gap-4">
+              <div className="rounded-[8px] p-4 sm:p-6 isolate bg-[#ffffff14] flex flex-col items-start gap-4">
                 <div className="flex flex-col gap-2 leading-6">
                   <span className="font-display font-extrabold text-[28px] leading-9 uppercase text-white">Finish setting up</span>
                   <span className="text-base text-white">A few setup steps are still open before fans see your Fan Hub.</span>
@@ -192,7 +192,7 @@ export default function ProfilePage() {
                 <Button variant="cta" label="Continue setup" onClick={() => router.push(getResumeStep())} />
               </div>
             )}
-            <PreviewCard form={form} logoUrl={logoUrl} title="Fan Hub preview" showDetails={false} titleClassName="leading-9" />
+            <PreviewCard form={form} logoUrl={logoUrl} title="Fan Hub preview" showDetails={false} className="p-4 sm:p-6" titleClassName="leading-9" sportClassName="font-normal leading-5" />
           </div>
         </div>
       )}

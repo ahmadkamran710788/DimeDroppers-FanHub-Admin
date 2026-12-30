@@ -64,7 +64,7 @@ export default function GroupForm({ team, initialAudience, selected, onCreated }
         e.preventDefault();
         void submit();
       }}
-      className="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col gap-5"
+      className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 flex flex-col gap-5"
     >
       <Input
         label="Title"
@@ -104,7 +104,7 @@ export default function GroupForm({ team, initialAudience, selected, onCreated }
         error={errors.body}
       />
 
-      <Button type="submit" variant="cta" label={saving ? "Creating…" : "Create Group"} disabled={saving} fullWidth />
+      <Button type="submit" variant="cta" label={saving ? "Creating…" : "Create Group"} disabled={saving} fullWidth className="shrink-0" />
     </form>
   );
 }

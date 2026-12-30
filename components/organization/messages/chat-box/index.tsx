@@ -65,7 +65,7 @@ function MessageContent({ message: m }: { message: OrgChatMessage }) {
               height={160}
               // Presigned S3 URLs, valid for an hour; no remote image host is configured.
               unoptimized
-              className="w-60 h-40 rounded-xl object-cover bg-black/30"
+              className="w-60 max-w-full h-40 rounded-xl object-cover bg-black/30"
             />
           </a>
         ) : (
@@ -76,7 +76,7 @@ function MessageContent({ message: m }: { message: OrgChatMessage }) {
             className="flex items-center gap-2 underline underline-offset-2"
           >
             <Paperclip className="size-4 shrink-0" strokeWidth={2} />
-            <span className="truncate">{m.attachmentFileName ?? "Attachment"}</span>
+            <span className="min-w-0 truncate max-sm:whitespace-normal max-sm:wrap-anywhere">{m.attachmentFileName ?? "Attachment"}</span>
           </a>
         ))}
       {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
@@ -192,7 +192,7 @@ export default function ChatBox({ conversation, onBack, onActivity }: ChatBoxPro
   return (
     <div className="flex-1 min-h-0 flex flex-col">
       {/* Conversation header */}
-      <div className="shrink-0 flex items-center gap-3 px-6 py-4 border-b border-[#ffffff14]">
+      <div className="shrink-0 flex items-center gap-3 px-4 py-3 sm:px-6 sm:py-4 border-b border-[#ffffff14]">
         <button
           type="button"
           onClick={onBack}
@@ -209,7 +209,7 @@ export default function ChatBox({ conversation, onBack, onActivity }: ChatBoxPro
       </div>
 
       {/* Messages: pinned to the bottom while they fit, scrolling once they don't. */}
-      <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto panel-scroll p-6 flex flex-col">
+      <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto panel-scroll max-sm:no-scrollbar p-4 sm:p-6 flex flex-col">
         {loading ? (
           <Loader className="m-auto" />
         ) : messages.length === 0 ? (
@@ -236,7 +236,7 @@ export default function ChatBox({ conversation, onBack, onActivity }: ChatBoxPro
                   <div className="self-end max-w-[80%] flex flex-col items-end gap-1">
                     <div
                       className={cn(
-                        "px-4 py-2 rounded-[16px] rounded-br-[4px] text-base leading-6 text-white flex flex-col gap-2",
+                        "max-w-full px-4 py-2 rounded-[16px] rounded-br-[4px] text-base leading-6 text-white flex flex-col gap-2",
                         m.pending && "opacity-70"
                       )}
                       style={{ backgroundImage: "var(--gradient-cta-button)", backgroundSize: "100% 100%" }}
@@ -248,9 +248,9 @@ export default function ChatBox({ conversation, onBack, onActivity }: ChatBoxPro
                 ) : (
                   <div className="self-start max-w-[80%] flex flex-col items-start gap-1">
                     {isGroup && m.sender && (
-                      <span className="text-xs font-semibold leading-[19px] text-[#ffffff99]">{m.sender.name}</span>
+                      <span className="max-w-full wrap-break-word text-xs font-semibold leading-[19px] text-[#ffffff99]">{m.sender.name}</span>
                     )}
-                    <div className="px-4 py-2 rounded-[16px] rounded-bl-[4px] bg-[#ffffff14] text-base leading-6 text-white flex flex-col gap-2">
+                    <div className="max-w-full px-4 py-2 rounded-[16px] rounded-bl-[4px] bg-[#ffffff14] text-base leading-6 text-white flex flex-col gap-2">
                       <MessageContent message={m} />
                     </div>
                     <span className="text-xs leading-[19px] text-[#ffffff80]">{formatTime(m.createdAt)}</span>
@@ -268,7 +268,7 @@ export default function ChatBox({ conversation, onBack, onActivity }: ChatBoxPro
           e.preventDefault();
           void send();
         }}
-        className="shrink-0 flex items-end gap-4 px-6 py-4 border-t border-[#ffffff14]"
+        className="shrink-0 flex items-end gap-4 max-sm:gap-3 px-4 py-3 sm:px-6 sm:py-4 border-t border-[#ffffff14]"
       >
         <textarea
           value={draft}

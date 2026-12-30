@@ -16,5 +16,6 @@ const CHIP: Record<LinkStatus, { label: string; color: string; text: string }> =
 // The state of one external link at the end of its card header (External Links 6.1–6.3).
 export default function StatusChip({ status }: { status: LinkStatus }) {
   const chip = CHIP[status];
-  return <StatusPill label={chip.label} color={chip.color} textClassName={chip.text} />;
+  // On phones the card header is a column: the chip keeps its own width there.
+  return <StatusPill label={chip.label} color={chip.color} textClassName={chip.text} className="max-sm:self-start" />;
 }
