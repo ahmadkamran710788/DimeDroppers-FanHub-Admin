@@ -8,18 +8,20 @@ import ModalActions from "@/components/common/modal-actions";
 import PhoneInput from "@/components/common/phone-input";
 import Select from "@/components/common/select";
 import { addParentSchema, editParentSchema } from "@/components/organization/teams/team-details/parent-modal/schema";
+import { RELATIONSHIP_OPTIONS } from "@/components/organization/teams/team-details/roster-options";
 import type { RosterParent, RosterPlayer } from "@/components/organization/teams/team-details/use-team-players";
 import apiCall from "@/utils/api-call";
 import { routes } from "@/utils/routes";
 import { validateAndSetErrors } from "@/utils/validation";
 
-const INITIAL = { playerId: "", firstName: "", lastName: "", email: "", phone: "" };
+const INITIAL = { playerId: "", firstName: "", lastName: "", relationship: "", email: "", phone: "" };
 type Form = typeof INITIAL;
 
 const formFor = (p: RosterParent): Form => ({
   playerId: p.playerId,
   firstName: p.firstName,
   lastName: p.lastName,
+  relationship: p.relationship ?? "",
   email: p.email,
   phone: p.phone,
 });
@@ -40,7 +42,7 @@ interface ParentModalProps {
 }
 
 // Popup for inviting a parent of a school team player: adds the parent under the player (name, phone),
-// then emails the invitation. Editing changes the name, email and phone.
+// then emails the invitation. Editing changes the name, relationship, email and phone.
 export default function ParentModal({ onClose, teamId, players, parent, onSaved }: ParentModalProps) {
   const [form, setForm] = useState<Form>(() => (parent ? formFor(parent) : INITIAL));
   const [saving, setSaving] = useState(false);
@@ -64,7 +66,12 @@ export default function ParentModal({ onClose, teamId, players, parent, onSaved 
     const result = await apiCall<{ data: { id: string } | { id: string }[] }>({
       endpoint: routes.api.rosterSchoolPlayerParents(teamId, form.playerId),
       method: "POST",
-      data: { firstName: form.firstName.trim(), ...(lastName && { lastName }), ...(form.phone && { phone: form.phone }) },
+      data: {
+        firstName: form.firstName.trim(),
+        ...(lastName && { lastName }),
+        ...(form.phone && { phone: form.phone }),
+        ...(form.relationship && { relationship: form.relationship }),
+      },
     });
     // The API wraps the new parent in an array (data[0]); the doc shows a bare object, so take either.
     const body = result.success ? result.data?.data : undefined;
@@ -93,7 +100,7 @@ export default function ParentModal({ onClose, teamId, players, parent, onSaved 
     if (!(await validateAndSetErrors(editParentSchema, form, setErrors))) return;
     const before = formFor(p);
     const changes: Record<string, string | null> = {};
-    for (const key of ["firstName", "lastName", "email", "phone"] as const) {
+    for (const key of ["firstName", "lastName", "relationship", "email", "phone"] as const) {
       const value = form[key].trim();
       if (value === before[key].trim()) continue;
       // The API can change an email but not clear it.
@@ -161,6 +168,15 @@ export default function ParentModal({ onClose, teamId, players, parent, onSaved 
             error={errors.lastName}
           />
         </div>
+        <Select
+          label="Relationship (Optional)"
+          name="parentRelationship"
+          value={form.relationship}
+          onChange={(e) => update("relationship", e.target.value)}
+          options={RELATIONSHIP_OPTIONS}
+          placeholder="Select relationship"
+          error={errors.relationship}
+        />
         <Input
           label={parent ? "Email (Optional)" : "Email"}
           name="parentEmail"

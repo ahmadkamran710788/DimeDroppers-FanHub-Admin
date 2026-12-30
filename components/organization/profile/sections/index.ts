@@ -24,7 +24,7 @@ export const SECTIONS: Record<SectionKey, SectionDef> = {
     slug: "organization",
     description: "These details show on your Fan Hub header and profile.",
     info: "Fans see the new name on your Fan Hub right after you save. Your teams, games and followers stay the same.",
-    fields: ["organizationName", "organizationType", "eventType", "teamName"],
+    fields: ["organizationName", "organizationType", "eventType", "teamName", "nickName"],
   },
   sportLevel: {
     title: "Sport & level",

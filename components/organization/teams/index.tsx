@@ -17,6 +17,7 @@ import { useSelectedEvent } from "@/context/selected-event";
 import TournamentTeams, { type TournamentFocus } from "@/components/organization/teams/tournament-teams";
 import type { TournamentTotals } from "@/utils/types/exposure-event";
 import {
+  commonSeason,
   useOrgTeams,
   type Department,
 } from "@/components/organization/teams/use-org-teams";
@@ -119,7 +120,12 @@ export default function TeamsPage() {
       value: String(count),
       caption: loading ? "—" : `Across ${departments.length} ${departments.length === 1 ? "activity" : "activities"}`,
     },
-    { label: "Active Teams", value: String(count), caption: savedSchool?.season || "—" },
+    {
+      label: "Active Teams",
+      value: String(count),
+      // The season most teams share (the school's on a server without team seasons).
+      caption: loading ? "—" : commonSeason(departments.flatMap((d) => d.teams), savedSchool?.season) || "—",
+    },
     { label: "Total Athletes", value: rosterTotal("athleteCount"), caption: "Rostered players" },
     { label: "Coaches & Staff", value: rosterTotal("staffCount"), caption: "Across all teams" },
   ];
@@ -193,7 +199,8 @@ export default function TeamsPage() {
             departments={departments}
             loading={loading}
             onRenameSport={(sport) => setSportEditing({ sport })}
-            onEditTeam={(team) => router.push(routes.ui.editTeam(team.id))}
+            onEditTeam={(team) => router.push(routes.ui.editTeam(team.id, "teams"))}
+            onTeamDeleted={reload}
           />
         )}
       </div>

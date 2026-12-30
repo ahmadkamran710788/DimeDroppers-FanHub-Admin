@@ -6,9 +6,10 @@ import Input from "@/components/common/input";
 import SectionCard from "@/components/common/section-card";
 import Select from "@/components/common/select";
 import WizardFooter from "@/components/common/wizard-footer";
+import DeleteTeamModal from "@/components/organization/teams/delete-team-modal";
 import { editTeamPageSchema } from "@/components/organization/teams/edit-team/schema";
 import FormPage, { FIELD_HINT, FIELD_LABEL } from "@/components/common/form-page";
-import { TEAM_GENDER_OPTIONS, TEAM_LEVEL_OPTIONS, withCurrent } from "@/components/organization/teams/team-options";
+import { TEAM_GENDER_OPTIONS, TEAM_LEVEL_OPTIONS, TEAM_SEASON_OPTIONS, withCurrent } from "@/components/organization/teams/team-options";
 import { findTeam, useOrgTeams, type Department, type DepartmentTeam } from "@/components/organization/teams/use-org-teams";
 import { useSetup } from "@/context/setup";
 import apiCall from "@/utils/api-call";
@@ -19,35 +20,48 @@ interface EditTeamFormProps {
   team: DepartmentTeam;
   sport: string;
   departments: Department[];
+  // Opened from the Teams list: go back there instead of the team's page.
+  fromTeams: boolean;
 }
 
 // The form, mounted once the team is loaded so it starts from the team's values.
-function EditTeamForm({ team, sport, departments }: EditTeamFormProps) {
+function EditTeamForm({ team, sport, departments, fromTeams }: EditTeamFormProps) {
   const router = useRouter();
   const { savedSchool } = useSetup();
-  const initial = { name: team.name, sport, gender: team.gender ?? "", level: team.level ?? "" };
+  const initial = {
+    name: team.name,
+    shortName: team.shortName ?? "",
+    sport,
+    gender: team.gender ?? "",
+    level: team.level ?? "",
+    season: team.season ?? "",
+  };
   const [form, setForm] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
-  const detailsHref = routes.ui.teamDetails(team.id);
-  const season = savedSchool?.season ?? "";
+  const [deleting, setDeleting] = useState(false);
+  // Back, Cancel and Save return to where the page was opened from.
+  const backHref = fromTeams ? routes.ui.teams : routes.ui.teamDetails(team.id);
+  const backLabel = fromTeams ? "Back to Teams" : `Back to ${team.name}`;
 
   const update = (key: keyof typeof initial, value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     if (errors[key]) setErrors((prev) => ({ ...prev, [key]: "" }));
   };
 
-  // Sends only what changed (PATCH /fanhub/org/teams/:id takes name, sport, level and gender); a cleared gender
-  // is sent as null. apiCall toasts a refusal, e.g. 409 "A team with this name already exists in this sport".
+  // Sends only what changed (PATCH /fanhub/org/teams/:id takes name, shortName, sport, level, gender and season); a
+  // cleared short name, gender or season is sent as null. apiCall toasts a refusal, e.g. 409 "A team with this name already exists in this sport".
   const save = async () => {
     if (!(await validateAndSetErrors(editTeamPageSchema, form, setErrors))) return;
     const changes = {
       ...(form.name.trim() !== initial.name && { name: form.name.trim() }),
+      ...(form.shortName.trim() !== initial.shortName && { shortName: form.shortName.trim() || null }),
       ...(form.sport !== initial.sport && { sport: form.sport }),
       ...(form.level !== initial.level && { level: form.level }),
       ...(form.gender !== initial.gender && { gender: form.gender || null }),
+      ...(form.season.trim() !== initial.season && { season: form.season.trim() || null }),
     };
-    if (Object.keys(changes).length === 0) return router.push(detailsHref);
+    if (Object.keys(changes).length === 0) return router.push(backHref);
     setSaving(true);
     const result = await apiCall({
       endpoint: routes.api.orgTeam(team.id),
@@ -57,12 +71,12 @@ function EditTeamForm({ team, sport, departments }: EditTeamFormProps) {
       successMessage: "Team updated",
     });
     setSaving(false);
-    if (result.success) router.push(detailsHref);
+    if (result.success) router.push(backHref);
   };
 
   return (
     <FormPage
-      back={{ href: detailsHref, label: `Back to ${team.name}` }}
+      back={{ href: backHref, label: backLabel }}
       title="Edit team"
       description={[team.name, savedSchool?.teamName || savedSchool?.name].filter(Boolean).join(" · ")}
       info={{
@@ -71,14 +85,13 @@ function EditTeamForm({ team, sport, departments }: EditTeamFormProps) {
       }}
       footer={
         <WizardFooter
-          onBack={() => router.push(detailsHref)}
+          onBack={() => router.push(backHref)}
           backLabel="Cancel"
           // Figma's Cancel: 24px either side of the label (101px).
           backClassName="px-6"
-          // No delete endpoint for teams yet.
           destructiveLabel="Delete Team"
-          onDestructive={() => {}}
-          destructiveDisabled
+          onDestructive={() => setDeleting(true)}
+          destructiveDisabled={saving}
           primaryLabel={saving ? "Saving…" : "Save Changes"}
           onPrimary={() => void save()}
           primaryDisabled={saving}
@@ -95,14 +108,13 @@ function EditTeamForm({ team, sport, departments }: EditTeamFormProps) {
           error={errors.name}
           labelClassName={FIELD_LABEL}
         />
-        {/* Not saved by the API yet. */}
         <Input
           label="Short name"
           name="shortName"
-          value=""
-          onChange={() => {}}
+          value={form.shortName}
+          onChange={(e) => update("shortName", e.target.value)}
           placeholder="TLAM"
-          disabled
+          error={errors.shortName}
           hint="Shown on scoreboards and game cards"
           hintClassName={FIELD_HINT}
           labelClassName={FIELD_LABEL}
@@ -139,26 +151,30 @@ function EditTeamForm({ team, sport, departments }: EditTeamFormProps) {
             error={errors.level}
             labelClassName={FIELD_LABEL}
           />
-          {/* Teams have no season of their own yet: the school's, not changeable. */}
           <Select
             label="Season"
             name="season"
             required
-            value={season}
-            onChange={() => {}}
-            options={season ? [{ label: season, value: season }] : []}
+            value={form.season}
+            onChange={(e) => update("season", e.target.value)}
+            options={withCurrent(TEAM_SEASON_OPTIONS, initial.season)}
             placeholder="Select season"
-            disabled
+            error={errors.season}
             labelClassName={FIELD_LABEL}
           />
         </div>
       </SectionCard>
+      <DeleteTeamModal
+        team={deleting ? team : null}
+        onClose={() => setDeleting(false)}
+        onDeleted={() => router.push(routes.ui.teams)}
+      />
     </FormPage>
   );
 }
 
 // Edit team (Figma 3.7) as a full page.
-export default function EditTeamPage({ teamId }: { teamId: string }) {
+export default function EditTeamPage({ teamId, fromTeams = false }: { teamId: string; fromTeams?: boolean }) {
   const { departments, loading } = useOrgTeams();
   const found = findTeam(departments, teamId);
   if (!found) {
@@ -166,5 +182,5 @@ export default function EditTeamPage({ teamId }: { teamId: string }) {
       <p className="py-16 text-center text-sm text-white/60">{loading ? "Loading team…" : "This team could not be found."}</p>
     );
   }
-  return <EditTeamForm team={found.team} sport={found.department.name} departments={departments} />;
+  return <EditTeamForm team={found.team} sport={found.department.name} departments={departments} fromTeams={fromTeams} />;
 }

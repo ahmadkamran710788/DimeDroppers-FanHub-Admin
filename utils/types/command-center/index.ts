@@ -46,6 +46,24 @@ export interface LiveGameState {
   viewers: number;
 }
 
+// Where a live game is played: its location, or "<School> (Home)" for a home game with none; null when there's
+// nothing to show (an away or tournament game with no location).
+export interface LiveGameVenue {
+  name: string;
+  // The game's Court / Field, or null.
+  court: string | null;
+}
+
+// The organisation's own team in a school game; null for a tournament game. id and name are null when the
+// game isn't linked to a team (gender, level and sport then come from the game).
+export interface LiveGameOwnTeam {
+  id: string | null;
+  name: string | null;
+  gender: string | null;
+  level: string | null;
+  sport: string | null;
+}
+
 // A row of GET /fanhub/org/command-center/live-games.
 export interface LiveGame {
   id: string;
@@ -57,6 +75,9 @@ export interface LiveGame {
   matchStatus: string | null;
   home: LiveGameSide | null;
   away: LiveGameSide | null;
+  // Optional until every server sends them (backend items 1.3 / 1.4).
+  venue?: LiveGameVenue | null;
+  team?: LiveGameOwnTeam | null;
   live: LiveGameState;
 }
 

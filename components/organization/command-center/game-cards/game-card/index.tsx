@@ -6,8 +6,9 @@ import { useSetup } from "@/context/setup";
 import { cn } from "@/utils/cn";
 import { schoolInitials } from "@/utils/helper";
 import { routes } from "@/utils/routes";
-import type { LiveGame, LiveGameSide } from "@/utils/types/command-center";
+import type { LiveGame, LiveGameOwnTeam, LiveGameSide, LiveGameVenue } from "@/utils/types/command-center";
 import { isSchoolSide } from "@/components/organization/command-center/school-side";
+import { withCourt } from "@/components/organization/schedule/game-venue";
 
 const ORDINALS = ["1st", "2nd", "3rd"];
 const ordinal = (n: number) => ORDINALS[n - 1] ?? `${n}th`;
@@ -89,13 +90,22 @@ function TeamColumn({ side, points, away }: { side: LiveGameSide | null; points:
   );
 }
 
+// "Twin Lakes Academy Middle School (Main Gym)": the venue with its court, when the API sends one.
+const venueLabel = (venue?: LiveGameVenue | null) => (venue ? withCourt(venue.name, venue.court) : "");
+
+// "Boys Freshman · Basketball": the organisation's team, as much of it as the API has.
+const teamLabel = (team?: LiveGameOwnTeam | null) =>
+  team ? [[team.gender, team.level].filter(Boolean).join(" "), team.sport].filter(Boolean).join(" · ") : "";
+
 // Figma "Game card · Live": both teams with their scores, the Live tag with the clock and period between
 // them, and the venue and team under a line, in a 2px ring fading from
-// white 50% to 15% (drawn over the fill, so it is part of the 18px padding). Opens the game's recap. The venue and the team's level and
-// sport aren't in the API yet, so "—" for both.
+// white 50% to 15% (drawn over the fill, so it is part of the 18px padding). Opens the game's recap. Venue reads
+// "Twin Lakes Academy Middle School (Main Gym)" and the team "Boys Freshman · Basketball"; "—" when the API has neither.
 export default function GameCard({ game }: { game: LiveGame }) {
   const ended = game.matchStatus === "final" || !!game.live.endedAt;
   const [time, period] = gameTime(game.live);
+  const venue = venueLabel(game.venue);
+  const teamLine = teamLabel(game.team);
 
   return (
     <Link
@@ -115,9 +125,11 @@ export default function GameCard({ game }: { game: LiveGame }) {
       <div className="pt-4 border-t border-[#ffffff1a] flex flex-col items-center gap-2">
         <div className="w-full flex items-center gap-1">
           <Image src="/icons/icon-map-pin-18.svg" alt="" width={18} height={18} className="shrink-0" />
-          <span className="flex-1 min-w-0 text-sm leading-[19px] text-white/80 truncate">—</span>
+          <span className="flex-1 min-w-0 text-sm leading-[19px] text-white/80 truncate" title={venue}>
+            {venue || "—"}
+          </span>
         </div>
-        <span className="text-sm leading-[19px] text-white/60 whitespace-nowrap">—</span>
+        <span className="max-w-full text-sm leading-[19px] text-white/60 truncate">{teamLine || "—"}</span>
       </div>
     </Link>
   );

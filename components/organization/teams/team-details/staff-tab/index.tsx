@@ -7,10 +7,10 @@ import Button from "@/components/common/button";
 import ConfirmModal from "@/components/common/confirm-modal";
 import type { Column } from "@/components/common/generic-table";
 import RowActionsMenu, { type RowAction } from "@/components/common/row-actions-menu";
-import AddStaffModal from "@/components/organization/teams/team-details/add-staff-modal";
 import { ACTIONS_COL, PERSON_COL, Text } from "@/components/organization/teams/team-details/columns";
 import PeopleList, { type PeopleFilter } from "@/components/organization/teams/team-details/people-list";
 import PersonCell from "@/components/organization/teams/team-details/person-cell";
+import { accessLabel, removeStaffMessage } from "@/components/organization/teams/team-details/staff-roles";
 import TeamStatusPill from "@/components/organization/teams/team-details/team-status-pill";
 import type { TeamStaffMember } from "@/components/organization/teams/team-details/use-team-staff";
 import apiCall from "@/utils/api-call";
@@ -38,17 +38,13 @@ interface StaffTabProps {
   reload: () => void;
 }
 
-// The Staff tab: the team's coaches with Invite / Withdraw / Edit / Remove on each row.
+// The Staff tab: the team's staff with Invite / Withdraw / Edit / Remove on each row.
 export default function StaffTab({ teamId, staff, loading, reload }: StaffTabProps) {
   const router = useRouter();
-  const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState<TeamStaffMember | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
 
-  const openForm = (member: TeamStaffMember | null) => {
-    setEditing(member);
-    setFormOpen(true);
-  };
+  // Edit staff member is a full page, like Add staff member.
+  const openForm = (member: TeamStaffMember) => router.push(routes.ui.editTeamStaff(teamId, member.id));
 
   // apiCall toasts failures (e.g. 409 already invited) itself.
   const invite = async (s: TeamStaffMember) => {
@@ -87,12 +83,12 @@ export default function StaffTab({ teamId, staff, loading, reload }: StaffTabPro
       { label: "Remove", variant: "destructive", onSelect: () => setConfirm({ kind: "remove", member: s }) },
     ];
     return [
-      // Figma 3.5: Staff member, Role (152), Access (88), Status (96), Actions (64). Access levels aren't in the
-      // roster API yet.
+      // Figma 3.5: Staff member, Role (152), Access (88), Status (96), Actions (64). Access is what the two
+      // switches allow; "—" on a server that doesn't send them yet.
       { header: "Staff member", cls: PERSON_COL, cell: (s) => <PersonCell name={s.name} subtitle={s.email} size="lg" avatarUrl={s.avatarUrl} /> },
       { header: "Phone", cls: "w-[176px] shrink-0", cell: (s) => <Text>{s.phone || "—"}</Text> },
       { header: "Role", cls: "w-[184px] shrink-0", cell: (s) => <Text>{s.role}</Text> },
-      { header: "Access", cls: "w-[128px] shrink-0", cell: () => <Text>—</Text> },
+      { header: "Access", cls: "w-[128px] shrink-0", cell: (s) => <Text>{accessLabel(s.access) ?? "—"}</Text> },
       { header: "Status", cls: "w-[120px] shrink-0", cell: (s) => <TeamStatusPill label={s.status} /> },
       {
         header: "Actions",
@@ -102,7 +98,7 @@ export default function StaffTab({ teamId, staff, loading, reload }: StaffTabPro
     ];
     // invite/openForm only close over stable setters and props that `reload` covers.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reload]);
+  }, [reload, teamId]);
 
   const confirmMember = confirm?.member;
 
@@ -126,20 +122,6 @@ export default function StaffTab({ teamId, staff, loading, reload }: StaffTabPro
         }
       />
 
-      {/* Mounted per open so an edit starts from the entry it was opened for. */}
-      {formOpen && (
-        <AddStaffModal
-          isOpen
-          onClose={() => setFormOpen(false)}
-          teamId={teamId}
-          member={editing}
-          onSaved={(name) => {
-            reload();
-            toast.success(editing ? `${name} updated` : `${name} added to staff`);
-          }}
-        />
-      )}
-
       <ConfirmModal
         isOpen={!!confirm}
         onClose={() => setConfirm(null)}
@@ -147,11 +129,9 @@ export default function StaffTab({ teamId, staff, loading, reload }: StaffTabPro
         message={
           confirm?.kind === "withdraw"
             ? `${confirmMember?.name} will no longer be able to accept the invitation. You can invite them again later.`
-            : confirmMember?.invitationStatus === "ACTIVE"
-              ? `${confirmMember.name} will be removed from the staff and lose coach access to this team in the Fan Hub app.`
-              : `${confirmMember?.name} will be removed from the staff${
-                  confirmMember && isPending(confirmMember) ? " and their pending invitation withdrawn" : ""
-                }.`
+            : confirmMember
+              ? removeStaffMessage(confirmMember)
+              : ""
         }
         confirmLabel={confirm?.kind === "withdraw" ? "Withdraw" : "Remove"}
         busyLabel={confirm?.kind === "withdraw" ? "Withdrawing…" : "Removing…"}

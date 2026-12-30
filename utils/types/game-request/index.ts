@@ -21,6 +21,9 @@ export interface GameRequest {
     id: string;
     title: string;
     opponent: string | null;
+    // The opponent's logo (a signed link that lasts an hour; don't keep it); null when there is none. On a tournament
+    // game it is the tournament (host organisation) logo. Missing on a server before 29 Dec 2026.
+    opponentLogoUrl?: string | null;
     sport: string | null;
     gender: string | null;
     level: string | null;

@@ -25,7 +25,7 @@ import { useTeamGames } from "@/components/organization/teams/team-details/use-t
 import { keepTabInUrl, SCHOOL_TEAM_TABS, type SchoolTeamTab } from "@/components/organization/teams/team-tabs";
 import { useTeamPlayers, type RosterParent, type RosterPlayer } from "@/components/organization/teams/team-details/use-team-players";
 import { useTeamStaff } from "@/components/organization/teams/team-details/use-team-staff";
-import { useOrgTeams } from "@/components/organization/teams/use-org-teams";
+import { headCoachNames, teamSeason, useOrgTeams } from "@/components/organization/teams/use-org-teams";
 import apiCall from "@/utils/api-call";
 import { FALLBACK_CREST } from "@/utils/constants/fallback-crest";
 import { routes } from "@/utils/routes";
@@ -46,8 +46,8 @@ function relationOf(f: TeamFollower, parents: RosterParent[], players: RosterPla
   return kids.length ? `Parent · ${kids.join(", ")}` : "Parent";
 }
 
-// Figma 3.6 Followers: the follower, their relation to the team, alerts (not in the API yet) and status, and
-// Remove follower in the row menu.
+// Figma 3.6 Followers: the follower, their relation to the team, alerts (On / Off from the fan's own settings; "—"
+// on a server that doesn't send them) and status, and Remove follower in the row menu.
 const followerColumns = (
   parents: RosterParent[],
   players: RosterPlayer[],
@@ -55,7 +55,11 @@ const followerColumns = (
 ): Column<TeamFollower>[] => [
   { header: "Follower", cls: PERSON_COL, cell: (f) => <PersonCell name={f.name} subtitle={f.email} size="lg" avatarUrl={f.avatarUrl} /> },
   { header: "Relation", cls: "w-[237px] shrink-0", cell: (f) => <Text>{relationOf(f, parents, players)}</Text> },
-  { header: "Alerts", cls: "w-[137px] shrink-0", cell: () => <Text>—</Text> },
+  {
+    header: "Alerts",
+    cls: "w-[137px] shrink-0",
+    cell: (f) => <Text>{f.alertsEnabled === null ? "—" : f.alertsEnabled ? "On" : "Off"}</Text>,
+  },
   { header: "Status", cls: "w-[150px] shrink-0", cell: () => <TeamStatusPill label="Active" /> },
   {
     header: "Actions",
@@ -133,11 +137,15 @@ export default function TeamDetailsPage({ teamId, initialTab = "Schedule" }: Tea
     );
   }
 
-  const headCoach = staff.find((s) => s.role === "Head Coach")?.name ?? "—";
+  // A team may have several head coaches. The staff list is fresh after an edit here; the departments list
+  // stands in while it loads.
+  const staffHeadCoaches = staff.filter((s) => s.roleValue === "HEAD_COACH").map((s) => s.name);
+  const headCoach = (staffHeadCoaches.length > 0 ? staffHeadCoaches.join(", ") : headCoachNames(apiTeam)) ?? "—";
   const level = apiTeam.level ?? null;
-  const season = savedSchool?.season ?? null;
+  const season = teamSeason(apiTeam, savedSchool?.season);
   // Figma's meta line: the sport (with its icon), level, season and head coach, 16px apart.
-  const meta = [level, season, `Head coach: ${headCoach}`].filter((m): m is string => !!m);
+  const headCoachLine = `${staffHeadCoaches.length > 1 ? "Head coaches" : "Head coach"}: ${headCoach}`;
+  const meta = [level, season, headCoachLine].filter((m): m is string => !!m);
   const logoUrl = apiTeam.logoUrl || savedSchool?.logoUrl || null;
   const sportIcon = sportRowIcon(team.sport);
 
@@ -174,7 +182,8 @@ export default function TeamDetailsPage({ teamId, initialTab = "Schedule" }: Tea
                 {team.sport}
               </span>
               {meta.map((m) => (
-                <span key={m} className="min-w-0 sm:whitespace-nowrap">
+                // Several head coaches can make a long line; it wraps on every screen, the rest stay on one line from sm.
+                <span key={m} className={m === headCoachLine ? "min-w-0" : "min-w-0 sm:whitespace-nowrap"}>
                   {m}
                 </span>
               ))}

@@ -29,7 +29,6 @@ export default function LocationCard({ form, errors, onChange }: LocationCardPro
           error={errors.location}
           labelClassName="text-white"
         />
-        {/* Not saved yet: the schedule API has no court field (backend to add). It shows in the preview. */}
         <Input
           label="Court / Field"
           optional
@@ -37,6 +36,7 @@ export default function LocationCard({ form, errors, onChange }: LocationCardPro
           value={form.court}
           onChange={(e) => onChange("court", e.target.value)}
           placeholder="Court 1"
+          error={errors.court}
           labelClassName="text-white"
         />
       </div>

@@ -8,6 +8,7 @@ import RowActionsMenu, { type RowAction } from "@/components/common/row-actions-
 import InvitePlayerModal from "@/components/organization/teams/invite-player-modal";
 import { ACTIONS_COL, PERSON_COL, Text } from "@/components/organization/teams/team-details/columns";
 import ParentModal from "@/components/organization/teams/team-details/parent-modal";
+import { RELATIONSHIP_LABEL } from "@/components/organization/teams/team-details/roster-options";
 import PeopleList, { type PeopleFilter } from "@/components/organization/teams/team-details/people-list";
 import PersonCell from "@/components/organization/teams/team-details/person-cell";
 import TeamStatusPill from "@/components/organization/teams/team-details/team-status-pill";
@@ -17,7 +18,10 @@ import { routes } from "@/utils/routes";
 
 type Confirm = { kind: "withdraw" | "remove"; parent: RosterParent };
 
-const search = (p: RosterParent) => [p.name, p.email, p.player];
+// "Mother of #14 Ravi Trainer", or just the player when the relationship isn't set.
+const playerLine = (p: RosterParent) => (p.relationship ? `${RELATIONSHIP_LABEL[p.relationship]} of ${p.player}` : p.player);
+
+const search = (p: RosterParent) => [p.name, p.email, p.player, p.relationship ? RELATIONSHIP_LABEL[p.relationship] : ""];
 
 const PARENT_FILTERS: PeopleFilter<RosterParent>[] = [
   { label: "Player", value: (p) => p.player },
@@ -79,7 +83,7 @@ export default function ParentsTab({ teamId, rows, players, loading, reload }: P
     return [
       // Not in the design: laid out like the Staff tab (Figma 3.5), Player and Phone in its Role / Access places.
       { header: "Parent", cls: PERSON_COL, cell: (p) => <PersonCell name={p.name} subtitle={p.email} size="lg" avatarUrl={p.avatarUrl} /> },
-      { header: "Player", cls: "w-[216px] shrink-0", cell: (p) => <Text>{p.player}</Text> },
+      { header: "Player", cls: "w-[216px] shrink-0", cell: (p) => <Text>{playerLine(p)}</Text> },
       { header: "Phone", cls: "w-[192px] shrink-0", cell: (p) => <Text>{p.phone || "—"}</Text> },
       { header: "Status", cls: "w-[168px] shrink-0", cell: (p) => <TeamStatusPill label={p.status} /> },
       {

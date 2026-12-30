@@ -10,13 +10,11 @@ import FilterDropdown from "@/components/common/filter-dropdown";
 import Loader from "@/components/common/loader";
 import type { RowAction } from "@/components/common/row-actions-menu";
 import ViewSwitcher, { type ListView } from "@/components/common/view-switcher";
-import { DEMO_LIVE_GAME } from "@/components/organization/command-center/game-cards/demo-game";
 import GameCard from "@/components/organization/command-center/game-cards/game-card";
 import { liveGameRow, scheduleGameRow, type GameRowData } from "@/components/organization/command-center/game-rows";
 import GamesTable from "@/components/organization/command-center/games-table";
 import UpcomingCard from "@/components/organization/command-center/upcoming-card";
 import { useUpcomingGames } from "@/components/organization/command-center/use-upcoming-games";
-import { config } from "@/config";
 import { useSetup } from "@/context/setup";
 import { backendFetch } from "@/utils/api-call";
 import { cn } from "@/utils/cn";
@@ -63,14 +61,8 @@ export default function GameCards({ eventId = "", isSchool = false }: GameCardsP
     queryFn: () => fetchLiveGames(eventId),
     refetchInterval: POLL_MS,
   });
-  // TEMPORARY: the sample game leads the list in `next dev` only (see demo-game).
-  // The school plays it at home, so it reads like a real game.
-  const demo: LiveGame = {
-    ...DEMO_LIVE_GAME,
-    home: { id: null, name: savedSchool?.name ?? "Wildcats", logoUrl: savedSchool?.logoUrl ?? null },
-  };
-  const liveGames: LiveGame[] = [...(config.isDev ? [demo] : []), ...(data?.games ?? [])];
-  const liveTotal = isPending ? null : (data?.total ?? 0) + (config.isDev ? 1 : 0);
+  const liveGames: LiveGame[] = data?.games ?? [];
+  const liveTotal = isPending ? null : (data?.total ?? 0);
   const upcoming = useUpcomingGames(isSchool);
 
   const showUpcoming = isSchool && filter === "upcoming";
@@ -131,9 +123,10 @@ export default function GameCards({ eventId = "", isSchool = false }: GameCardsP
         ))}
       </div>
     ) : (
-      // Figma: three cards a row, 24px apart, from 1440px (90rem) as with the stat tiles; fewer below, so a team's
-      // name and a three-digit score fit side by side.
-      <div className="grid grid-cols-1 md:grid-cols-2 min-[90rem]:grid-cols-3 gap-6">
+      // Figma: 341px cards (238px tall), 24px apart, three a row at 1440px. A card never grows past 341px, so it keeps
+      // the design's box shape on wide screens: two a row from tablets, three from 1360px (316px at 1366), and from
+      // 1800px as many 341px cards as fit (four at 1920, six at 2560). Phones keep one full-width card.
+      <div className="grid grid-cols-1 md:grid-cols-[repeat(2,minmax(0,341px))] min-[85rem]:grid-cols-[repeat(3,minmax(0,341px))] min-[112.5rem]:grid-cols-[repeat(auto-fill,minmax(300px,341px))] gap-6">
         {liveGames.map((game) => (
           <GameCard key={game.id} game={game} />
         ))}

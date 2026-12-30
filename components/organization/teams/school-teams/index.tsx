@@ -12,9 +12,10 @@ import SearchInput from "@/components/common/search-input";
 import Select from "@/components/common/select";
 import StatusPill from "@/components/common/status-pill";
 import Tabs from "@/components/common/tabs";
+import DeleteTeamModal from "@/components/organization/teams/delete-team-modal";
 import TeamCrest from "@/components/organization/teams/team-crest";
 import { sportRowIcon, sportTabIcon } from "@/components/organization/teams/sport-icons";
-import type { Department, DepartmentTeam } from "@/components/organization/teams/use-org-teams";
+import { headCoachNames, teamSeason, type Department, type DepartmentTeam } from "@/components/organization/teams/use-org-teams";
 import { useSetup } from "@/context/setup";
 import { cn } from "@/utils/cn";
 import { plural } from "@/utils/helper";
@@ -32,10 +33,11 @@ interface TeamRow {
 interface Filters {
   gender: string;
   level: string;
+  season: string;
   status: string;
 }
 
-const NO_FILTERS: Filters = { gender: "", level: "", status: "" };
+const NO_FILTERS: Filters = { gender: "", level: "", season: "", status: "" };
 
 const GENDERS = ["Boys", "Girls", "Coed"];
 
@@ -50,13 +52,14 @@ const menuIcon = (name: string) => <Image src={`/icons/menu/${name}.svg`} alt=""
 // Cells read Small Body, Inter Regular 14/20 (the Sport / Level / Head coach / Athletes columns of Figma's table).
 const Cell = ({ children }: { children: ReactNode }) => <span className="min-w-0 text-sm leading-5 truncate @max-[980px]:whitespace-normal @max-[980px]:wrap-break-word">{children}</span>;
 
-function matches(row: TeamRow, query: string, filters: Filters) {
+function matches(row: TeamRow, query: string, filters: Filters, schoolSeason?: string | null) {
   const { team, sport } = row;
   if (filters.gender && team.gender !== filters.gender) return false;
   if (filters.level && team.level !== filters.level) return false;
+  if (filters.season && teamSeason(team, schoolSeason) !== filters.season) return false;
   if (filters.status && filters.status !== STATUS) return false;
   if (!query) return true;
-  return [team.name, sport.name, team.level ?? "", team.gender ?? "", team.headCoach?.name ?? ""].some((v) =>
+  return [team.name, sport.name, team.level ?? "", team.gender ?? "", headCoachNames(team) ?? ""].some((v) =>
     v.toLowerCase().includes(query)
   );
 }
@@ -66,11 +69,13 @@ interface SchoolTeamsProps {
   loading: boolean;
   onEditTeam: (team: DepartmentTeam, sport: Department) => void;
   onRenameSport: (sport: Department) => void;
+  // After a team is deleted, so the list and the stat tiles refetch.
+  onTeamDeleted: () => void;
 }
 
 // Figma "3.1 Teams": sport tabs, search + Filters, the teams table and its "Showing x to y" bar. Opening a row
-// shows the team; its menu edits it (duplicating and deleting teams aren't in the API yet).
-export default function SchoolTeams({ departments, loading, onEditTeam, onRenameSport }: SchoolTeamsProps) {
+// shows the team; its menu edits, duplicates or deletes it.
+export default function SchoolTeams({ departments, loading, onEditTeam, onRenameSport, onTeamDeleted }: SchoolTeamsProps) {
   const router = useRouter();
   const { savedSchool } = useSetup();
   const [tab, setTab] = useState<string>(ALL);
@@ -79,6 +84,8 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [draft, setDraft] = useState<Filters>(NO_FILTERS);
   const [page, setPage] = useState(1);
+  const [deleting, setDeleting] = useState<DepartmentTeam | null>(null);
+  const schoolSeason = savedSchool?.season;
 
   const rows = useMemo(
     () => departments.flatMap((sport) => sport.teams.map((team) => ({ team, sport }))),
@@ -89,11 +96,16 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
     () => [...new Set(rows.map((r) => r.team.level).filter((l): l is string => !!l))].sort(),
     [rows]
   );
+  // The teams' own seasons (the school's on a server without them), for the Season filter.
+  const seasons = useMemo(
+    () => [...new Set(rows.map((r) => teamSeason(r.team, schoolSeason)).filter((v): v is string => !!v))].sort(),
+    [rows, schoolSeason]
+  );
 
   const q = query.trim().toLowerCase();
   const inTab = sport ? rows.filter((r) => r.sport.id === sport.id) : rows;
-  const shown = inTab.filter((r) => matches(r, q, filters));
-  const draftCount = inTab.filter((r) => matches(r, q, draft)).length;
+  const shown = inTab.filter((r) => matches(r, q, filters, schoolSeason));
+  const draftCount = inTab.filter((r) => matches(r, q, draft, schoolSeason)).length;
 
   const pageCount = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
   const current = Math.min(page, pageCount);
@@ -101,8 +113,9 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
   const from = shown.length === 0 ? 0 : (current - 1) * PAGE_SIZE + 1;
   const to = Math.min(current * PAGE_SIZE, shown.length);
 
-  // "Twin Lakes Tigers · Winter 2026": the school's team name (its name if it has none), then its season.
-  const subtitle = [savedSchool?.teamName || savedSchool?.name, savedSchool?.season].filter(Boolean).join(" · ");
+  // "Twin Lakes Tigers · Winter 2026": the school's team name (its name if it has none), then the team's season.
+  const schoolName = savedSchool?.teamName || savedSchool?.name;
+  const subtitleOf = (team: DepartmentTeam) => [schoolName, teamSeason(team, schoolSeason)].filter(Boolean).join(" · ");
   const activeFilters = Object.values(filters).filter(Boolean).length;
 
   const setDraftField = (key: keyof Filters) => (e: React.ChangeEvent<HTMLSelectElement>) =>
@@ -113,17 +126,20 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
       header: "Team",
       // Figma's columns add up to 1076px in a 1072px table, so Team takes what is left (348px at 1440).
       cls: "flex-1 min-w-[240px] pl-4 pr-2",
-      cell: ({ team }) => (
-        <div className="flex-1 min-w-0 flex items-center gap-2">
-          <TeamCrest logoUrl={team.logoUrl} />
-          {/* Figma: the name Inter Medium 16/24, the line under it Captions 12/19 at 70%. Figma's 79px row draws its
-              rule inside the 16px padding, so the text runs 1px into it here. */}
-          <div className="flex-1 min-w-0 -mb-px flex flex-col gap-1 text-white">
-            <span className="text-base font-medium leading-6 truncate @max-[980px]:whitespace-normal @max-[980px]:wrap-break-word">{team.name}</span>
-            {subtitle && <span className="text-xs leading-[19px] opacity-70 truncate @max-[980px]:whitespace-normal @max-[980px]:wrap-break-word">{subtitle}</span>}
+      cell: ({ team }) => {
+        const subtitle = subtitleOf(team);
+        return (
+          <div className="flex-1 min-w-0 flex items-center gap-2">
+            <TeamCrest logoUrl={team.logoUrl} />
+            {/* Figma: the name Inter Medium 16/24, the line under it Captions 12/19 at 70%. Figma's 79px row draws its
+                rule inside the 16px padding, so the text runs 1px into it here. */}
+            <div className="flex-1 min-w-0 -mb-px flex flex-col gap-1 text-white">
+              <span className="text-base font-medium leading-6 truncate @max-[980px]:whitespace-normal @max-[980px]:wrap-break-word">{team.name}</span>
+              {subtitle && <span className="text-xs leading-[19px] opacity-70 truncate @max-[980px]:whitespace-normal @max-[980px]:wrap-break-word">{subtitle}</span>}
+            </div>
           </div>
-        </div>
-      ),
+        );
+      },
     },
     {
       header: "Sport",
@@ -139,7 +155,7 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
     {
       header: "Head coach",
       cls: "w-38 shrink-0",
-      cell: ({ team }) => <Cell>{team.headCoach?.name || "—"}</Cell>,
+      cell: ({ team }) => <Cell>{headCoachNames(team) || "—"}</Cell>,
     },
     // Figma: right-aligned, 24px short of the Status column.
     {
@@ -163,7 +179,7 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
             items={[
               { label: "Edit team", icon: menuIcon("edit"), onSelect: () => onEditTeam(row.team, row.sport) },
               { label: "Duplicate team", icon: menuIcon("copy"), onSelect: () => router.push(routes.ui.duplicateTeam(row.team.id)) },
-              { label: "Delete team", icon: menuIcon("trash"), onSelect: () => {}, variant: "destructive", disabled: true },
+              { label: "Delete team", icon: menuIcon("trash"), onSelect: () => setDeleting(row.team), variant: "destructive" },
             ]}
           />
         </div>
@@ -241,15 +257,13 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
             onChange={setDraftField("level")}
             options={[{ label: "All levels", value: "" }, ...levels.map((l) => ({ label: l, value: l }))]}
           />
-          {/* Teams have no season in the API yet: the school's season, not changeable. */}
           <Select
             label="Season"
             labelClassName={FILTER_LABEL}
             name="filter-season"
-            value=""
-            onChange={() => {}}
-            options={[{ label: savedSchool?.season || "All seasons", value: "" }]}
-            disabled
+            value={draft.season}
+            onChange={setDraftField("season")}
+            options={[{ label: "All seasons", value: "" }, ...seasons.map((v) => ({ label: v, value: v }))]}
           />
           <Select
             label="Status"
@@ -288,6 +302,8 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
           />
         )}
       </div>
+
+      <DeleteTeamModal team={deleting} onClose={() => setDeleting(null)} onDeleted={onTeamDeleted} />
     </>
   );
 }

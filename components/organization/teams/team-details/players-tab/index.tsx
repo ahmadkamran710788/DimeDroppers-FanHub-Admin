@@ -7,11 +7,11 @@ import ConfirmModal from "@/components/common/confirm-modal";
 import type { Column } from "@/components/common/generic-table";
 import RowActionsMenu, { type RowAction } from "@/components/common/row-actions-menu";
 import InvitePlayerModal from "@/components/organization/teams/invite-player-modal";
-import AddPlayerModal from "@/components/organization/teams/team-details/add-player-modal";
 import { ACTIONS_COL, PERSON_COL, Text } from "@/components/organization/teams/team-details/columns";
 import PeopleList, { type PeopleFilter } from "@/components/organization/teams/team-details/people-list";
 import PersonCell from "@/components/organization/teams/team-details/person-cell";
 import TeamStatusPill from "@/components/organization/teams/team-details/team-status-pill";
+import { gradeLabel, removePlayerMessage } from "@/components/organization/teams/team-details/roster-options";
 import type { RosterPlayer } from "@/components/organization/teams/team-details/use-team-players";
 import apiCall from "@/utils/api-call";
 import { routes } from "@/utils/routes";
@@ -42,8 +42,6 @@ interface PlayersTabProps {
 // The Players tab of a school team: Add Player, and Invite / Withdraw Invite / Edit / Remove on each row.
 export default function PlayersTab({ teamId, players, loading, reload }: PlayersTabProps) {
   const router = useRouter();
-  const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState<RosterPlayer | null>(null);
   const [inviting, setInviting] = useState<RosterPlayer | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
 
@@ -67,19 +65,18 @@ export default function PlayersTab({ teamId, players, loading, reload }: Players
         ? [{ label: p.invitationStatus === "NONE" ? "Invite" : "Invite Again", onSelect: () => setInviting(p) }]
         : []),
       ...(isPending(p) ? [{ label: "Withdraw Invite", onSelect: () => setConfirm({ kind: "withdraw", player: p }) }] : []),
-      {
-        label: "Edit",
-        onSelect: () => {
-          setEditing(p);
-          setFormOpen(true);
-        },
-      },
+      // Edit player is a full page, like Add player.
+      { label: "Edit", onSelect: () => router.push(routes.ui.editTeamPlayer(teamId, p.id)) },
       { label: "Remove", variant: "destructive", onSelect: () => setConfirm({ kind: "remove", player: p }) },
     ];
     // Figma 3.4: Player, # (56), Position (152), Parents (88), Status (96), Actions (64).
     return [
-      // Figma's line under the name is the player's grade, which the roster API doesn't return yet.
-      { header: "Player", cls: PERSON_COL, cell: (p) => <PersonCell name={p.name} subtitle={null} size="lg" avatarUrl={p.avatarUrl} /> },
+      // Figma's line under the name is the player's grade ("9th Grade"), none when it isn't set.
+      {
+        header: "Player",
+        cls: PERSON_COL,
+        cell: (p) => <PersonCell name={p.name} subtitle={gradeLabel(p.grade)} size="lg" avatarUrl={p.avatarUrl} />,
+      },
       { header: "#", cls: "w-[87px] shrink-0", cell: (p) => <Text>{p.number || "—"}</Text> },
       { header: "Position", cls: "w-[237px] shrink-0", cell: (p) => <Text>{p.position || "—"}</Text> },
       { header: "Parents", cls: "w-[137px] shrink-0 justify-end pr-8", cell: (p) => <Text>{p.parentCount}</Text> },
@@ -90,7 +87,7 @@ export default function PlayersTab({ teamId, players, loading, reload }: Players
         cell: (p) => <RowActionsMenu items={actionsFor(p)} ariaLabel={`Actions for ${p.name}`} />,
       },
     ];
-  }, []);
+  }, [router, teamId]);
 
   const confirmPlayer = confirm?.player;
 
@@ -114,10 +111,6 @@ export default function PlayersTab({ teamId, players, loading, reload }: Players
         }
       />
 
-      {/* Mounted per open so an edit starts from the player it was opened for. */}
-      {formOpen && (
-        <AddPlayerModal isOpen onClose={() => setFormOpen(false)} teamId={teamId} player={editing} onSaved={reload} />
-      )}
       {inviting && (
         <InvitePlayerModal
           onClose={() => setInviting(null)}
@@ -135,11 +128,9 @@ export default function PlayersTab({ teamId, players, loading, reload }: Players
         message={
           confirm?.kind === "withdraw"
             ? `${confirmPlayer?.name} will no longer be able to accept the invitation. You can invite them again later.`
-            : confirmPlayer?.invitationStatus === "ACTIVE"
-              ? `${confirmPlayer.name} will be removed from the roster and lose player access to this team in the Fan Hub app.`
-              : `${confirmPlayer?.name} will be removed from the roster${
-                  confirmPlayer && isPending(confirmPlayer) ? " and their pending invitation withdrawn" : ""
-                }.`
+            : confirmPlayer
+              ? removePlayerMessage(confirmPlayer)
+              : ""
         }
         confirmLabel={confirm?.kind === "withdraw" ? "Withdraw" : "Remove"}
         busyLabel={confirm?.kind === "withdraw" ? "Withdrawing…" : "Removing…"}

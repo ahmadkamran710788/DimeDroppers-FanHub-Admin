@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { INVITATION_LABEL, type InvitationStatus } from "@/components/organization/teams/team-details/invitation-status";
+import type { ParentRelationship } from "@/components/organization/teams/team-details/roster-options";
 import apiCall from "@/utils/api-call";
 import { routes } from "@/utils/routes";
 
@@ -17,6 +18,8 @@ interface ParentEntry {
   lastName: string | null;
   email: string | null;
   phone: string | null;
+  // Mother / Father / Guardian / Other; null when not set (or on a server without backend item 3.9).
+  relationship?: ParentRelationship | null;
   // Their Fan Hub account once they've joined; avatarUrl is its profile picture.
   fan?: FanAccount | null;
   invitationStatus: InvitationStatus;
@@ -30,6 +33,9 @@ interface PlayerEntry {
   number: string | null;
   position: string | null;
   photoUrl: string | null;
+  // 6 to 12, and the graduation year; null when not set (missing on a server without backend item 3.8).
+  grade?: number | null;
+  classOf?: number | null;
   email: string | null;
   phone: string | null;
   onRoster: boolean;
@@ -50,6 +56,8 @@ export interface RosterPlayer {
   avatarUrl: string | null;
   number: string;
   position: string;
+  grade: number | null;
+  classOf: number | null;
   parentCount: number;
   status: string;
   invitationStatus: InvitationStatus;
@@ -64,6 +72,7 @@ export interface RosterParent {
   lastName: string;
   email: string;
   phone: string;
+  relationship: ParentRelationship | null;
   // The player this parent belongs to, e.g. "#14 Ravi Trainer".
   player: string;
   // Their Fan Hub profile picture.
@@ -102,6 +111,8 @@ export function useTeamPlayers(schoolTeamId: string) {
           avatarUrl: p.photoUrl || p.fan?.avatarUrl || null,
           number: p.number ?? "",
           position: p.position ?? "",
+          grade: p.grade ?? null,
+          classOf: p.classOf ?? null,
           parentCount: p.parents.length,
           status: INVITATION_LABEL[p.invitationStatus] ?? p.invitationStatus,
           invitationStatus: p.invitationStatus,
@@ -117,6 +128,7 @@ export function useTeamPlayers(schoolTeamId: string) {
             lastName: parent.lastName ?? "",
             email: parent.email ?? "",
             phone: parent.phone ?? "",
+            relationship: parent.relationship ?? null,
             player: [p.number && `#${p.number}`, fullName(p.firstName, p.lastName)].filter(Boolean).join(" "),
             avatarUrl: parent.fan?.avatarUrl || null,
             status: INVITATION_LABEL[parent.invitationStatus] ?? parent.invitationStatus,

@@ -26,7 +26,7 @@ import { useOrgTeams } from "@/components/organization/teams/use-org-teams";
 import { orgKindOf, useAuth } from "@/context/auth";
 import { useSelectedEvent } from "@/context/selected-event";
 import { useSetup } from "@/context/setup";
-import apiCall from "@/utils/api-call";
+import apiCall, { backendFetch } from "@/utils/api-call";
 import { cn } from "@/utils/cn";
 import { SCHEDULE_SEASON_FILTERS } from "@/utils/constants/schedule";
 import { routes } from "@/utils/routes";
@@ -159,7 +159,9 @@ export default function SchedulePage() {
   const [counts, setCounts] = useState<Partial<Record<GamesTab, number>>>({});
   const [summary, setSummary] = useState<ScheduleSummary | null>(null);
   const [venues, setVenues] = useState<string[]>([]);
-  // The refreshKey the venues were read for (null: not yet, or the read failed).
+  // The seasons the games use, from filter-options; null keeps the fixed Fall / Winter / Spring / Summer.
+  const [seasons, setSeasons] = useState<string[] | null>(null);
+  // The refreshKey the filter options were read for (null: not yet, or the read failed).
   const venuesFor = useRef<number | null>(null);
   const [nextGame, setNextGame] = useState<ScheduleItem | null>(null);
   const [draftCount, setDraftCount] = useState<{ key: string; count: number } | null>(null);
@@ -238,12 +240,27 @@ export default function SchedulePage() {
     };
   }, [isTournament, refreshKey]);
 
-  // The Venue filter's choices, from the season's games: read when the filters first open (and again after a game
-  // changes), not with the page, as it's the page's largest read.
+  // The Season and Venue filters' choices: read when the filters first open (and again after a game changes).
+  // GET /schedules/filter-options lists every season and venue the games use; a server without it (404, before the
+  // backend change is deployed) falls back to the venues of the first 100 games and the fixed seasons.
   const loadVenues = () => {
     if (venuesFor.current === refreshKey) return;
     const key = refreshKey;
     venuesFor.current = key;
+    void backendFetch(routes.api.scheduleFilterOptions)
+      .then(async (res) => {
+        type Options = { data?: { seasons?: string[]; venues?: string[] }[] };
+        const body = res.ok ? ((await res.json().catch(() => null)) as Options | null) : null;
+        const options = body?.data?.[0];
+        if (venuesFor.current !== key) return;
+        if (!options) return loadVenuesFromGames(key);
+        setSeasons(options.seasons ?? []);
+        setVenues(options.venues ?? []);
+      })
+      .catch(() => loadVenuesFromGames(key));
+  };
+
+  const loadVenuesFromGames = (key: number) => {
     apiCall<ScheduleListResponse>({
       endpoint: routes.api.listSchedules,
       method: "GET",
@@ -325,7 +342,10 @@ export default function SchedulePage() {
     { label: "All teams", value: "" },
     ...teams.map((t) => ({ label: t.level && t.level !== "—" ? `${t.name} · ${t.level}` : t.name, value: t.id })),
   ];
-  const seasonOptions = [{ label: "All seasons", value: "" }, ...SCHEDULE_SEASON_FILTERS];
+  const seasonOptions = [
+    { label: "All seasons", value: "" },
+    ...(seasons ? seasons.map((v) => ({ label: v, value: v })) : SCHEDULE_SEASON_FILTERS),
+  ];
   const venueOptions = [{ label: "All venues", value: "" }, ...venues.map((v) => ({ label: v, value: v }))];
   const setDraftField = (key: keyof GameFilters) => (e: React.ChangeEvent<HTMLSelectElement>) =>
     setDraft((d) => ({ ...d, [key]: e.target.value }));

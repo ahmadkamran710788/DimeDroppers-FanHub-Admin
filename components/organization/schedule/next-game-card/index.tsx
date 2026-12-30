@@ -2,6 +2,7 @@
 
 import FanGameCard from "@/components/organization/schedule/fan-game-card";
 import { venueTime } from "@/components/organization/schedule/game-date";
+import { withCourt } from "@/components/organization/schedule/game-venue";
 import { schoolCardSide } from "@/components/organization/schedule/school-card-name";
 import SideCard from "@/components/organization/schedule/side-card";
 import { sportRowIcon } from "@/components/organization/teams/sport-icons";
@@ -35,7 +36,7 @@ export default function NextGameCard({ game }: { game: ScheduleItem | null }) {
         }}
         dateLabel={nextGameDate(game.start)}
         timeLabel={venueTime(game)}
-        venue={game.location}
+        venue={withCourt(game.location, game.court) || null}
         sportIcon={game.sports ? sportRowIcon(game.sports) : undefined}
       />
     </SideCard>

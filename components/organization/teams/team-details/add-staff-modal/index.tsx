@@ -1,39 +1,48 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Check, ClipboardList, UserStar } from "lucide-react";
+import { Calculator, Check, ClipboardList, UserStar, Video } from "lucide-react";
 import Button from "@/components/common/button";
 import Input from "@/components/common/input";
 import Modal from "@/components/common/modal";
 import ModalActions from "@/components/common/modal-actions";
 import PhoneInput from "@/components/common/phone-input";
+import Toggle from "@/components/common/toggle";
 import { addStaffSchema, editImportedStaffSchema } from "@/components/organization/teams/team-details/add-staff-modal/schema";
-import type { StaffRole, TeamStaffMember } from "@/components/organization/teams/team-details/use-team-staff";
+import {
+  ACCESS_SWITCHES,
+  ROLE_ACCESS,
+  ROLE_TITLE,
+  accessFor,
+  isStaffRole,
+  type AccessKey,
+  type AccessOverrides,
+  type StaffRole,
+} from "@/components/organization/teams/team-details/staff-roles";
+import type { TeamStaffMember } from "@/components/organization/teams/team-details/use-team-staff";
 import apiCall from "@/utils/api-call";
 import { routes } from "@/utils/routes";
 import { cn } from "@/utils/cn";
 import { validateAndSetErrors } from "@/utils/validation";
 
-export type CoachRole = "Head Coach" | "Assistant Coach";
-
-const ROLE_VALUE: Record<CoachRole, StaffRole> = { "Head Coach": "HEAD_COACH", "Assistant Coach": "ASSISTANT_COACH" };
-const ROLE_LABEL: Partial<Record<StaffRole, CoachRole>> = { HEAD_COACH: "Head Coach", ASSISTANT_COACH: "Assistant Coach" };
-
-const ROLES: { role: CoachRole; description: string; icon: ReactNode }[] = [
-  { role: "Head Coach", description: "Leads the team and its staff.", icon: <UserStar className="size-6" strokeWidth={1.75} /> },
+const ICON = "size-6";
+const ROLES: { role: StaffRole; description: string; icon: ReactNode }[] = [
+  { role: "HEAD_COACH", description: "Leads the team and its staff.", icon: <UserStar className={ICON} strokeWidth={1.75} /> },
   {
-    role: "Assistant Coach",
+    role: "ASSISTANT_COACH",
     description: "Supports the head coach at practices and games.",
-    icon: <ClipboardList className="size-6" strokeWidth={1.75} />,
+    icon: <ClipboardList className={ICON} strokeWidth={1.75} />,
   },
+  { role: "SCOREKEEPER", description: "Keeps the official score at games.", icon: <Calculator className={ICON} strokeWidth={1.75} /> },
+  { role: "VIDEOGRAPHER", description: "Films the team's games.", icon: <Video className={ICON} strokeWidth={1.75} /> },
 ];
 
-const INITIAL = { role: "" as CoachRole | "", name: "", email: "", phone: "" };
+const INITIAL = { role: "" as StaffRole | "", name: "", email: "", phone: "" };
 type Form = typeof INITIAL;
 
 // The edit form starts from the entry; an imported title (role OTHER) leaves no role picked.
 const formFor = (m: TeamStaffMember): Form => ({
-  role: ROLE_LABEL[m.roleValue] ?? "",
+  role: isStaffRole(m.roleValue) ? m.roleValue : "",
   name: m.name,
   email: m.email,
   phone: m.phone,
@@ -49,20 +58,25 @@ const LABEL = "text-midnight-navy";
 interface AddStaffModalProps {
   isOpen: boolean;
   onClose: () => void;
-  // The team the coach joins (its schoolTeamId).
+  // The team they join (its schoolTeamId).
   teamId: string;
   // Set to edit this entry instead of adding a new one.
   member?: TeamStaffMember | null;
-  // Called after the coach is saved, so the staff list can reload.
+  // Called after the staff member is saved, so the staff list can reload.
   onSaved: (name: string) => void;
 }
 
-// Popup for adding a coach (pick head or assistant coach, then their details), or editing one.
+// Popup for adding a staff member (pick a role, then their details and access), or editing one.
 export default function AddStaffModal({ isOpen, onClose, teamId, member, onSaved }: AddStaffModalProps) {
   // Mount it per open (the Staff tab does) so an edit starts from the entry it was opened for.
   const [form, setForm] = useState<Form>(() => (member ? formFor(member) : INITIAL));
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // The switches changed here; the others show the saved access, or the role's default once the role changes.
+  const [overrides, setOverrides] = useState<AccessOverrides>({});
+  const savedAccess = member ? (member.access ?? ROLE_ACCESS[member.roleValue]) : undefined;
+  const roleChanged = !!member && !!form.role && form.role !== member.roleValue;
+  const access = accessFor(form.role || (member?.roleValue ?? ""), overrides, roleChanged ? undefined : savedAccess);
   // The invitation is keyed by the email, so the API refuses to change it while one is
   // pending or the coach is on the team.
   const emailLocked =
@@ -75,6 +89,7 @@ export default function AddStaffModal({ isOpen, onClose, teamId, member, onSaved
 
   const close = () => {
     setForm(INITIAL);
+    setOverrides({});
     setErrors({});
     onClose();
   };
@@ -86,8 +101,15 @@ export default function AddStaffModal({ isOpen, onClose, teamId, member, onSaved
     const before = formFor(m);
     const { firstName, lastName } = splitName(form.name);
     const email = form.email.trim();
+    // A switch is sent when it now differs from what is saved, or with a new role so it stays as set.
+    const accessChanges = Object.fromEntries(
+      (Object.keys(overrides) as AccessKey[])
+        .filter((key) => roleChanged || overrides[key] !== savedAccess?.[key])
+        .map((key) => [key, overrides[key]])
+    );
     const changes: Record<string, unknown> = {
-      ...(form.role && form.role !== before.role && { role: ROLE_VALUE[form.role] }),
+      ...(form.role && form.role !== before.role && { role: form.role }),
+      ...accessChanges,
       ...(form.name.trim() !== before.name && { firstName, lastName }),
       ...(email.toLowerCase() !== before.email.toLowerCase() && { email }),
       ...(form.phone !== before.phone && { phone: form.phone || null }),
@@ -109,21 +131,21 @@ export default function AddStaffModal({ isOpen, onClose, teamId, member, onSaved
   const save = async () => {
     if (member) return saveEdit(member);
     if (!(await validateAndSetErrors(addStaffSchema, form, setErrors))) return;
-    const role = form.role as CoachRole;
     const { firstName, lastName } = splitName(form.name);
     setSaving(true);
-    // Adds the coach to the staff list only; inviting them to Fan Hub is a separate step.
+    // Adds them to the staff list only; inviting them to Fan Hub is a separate step.
     // Errors (e.g. someone with this email is already on the staff) are toasted by apiCall.
     const result = await apiCall({
       endpoint: routes.api.rosterStaff,
       method: "POST",
       data: {
         schoolTeamId: teamId,
-        role: ROLE_VALUE[role],
+        role: form.role,
         firstName,
         ...(lastName && { lastName }),
         email: form.email.trim(),
         ...(form.phone && { phone: form.phone }),
+        ...overrides,
       },
     });
     setSaving(false);
@@ -137,7 +159,8 @@ export default function AddStaffModal({ isOpen, onClose, teamId, member, onSaved
       isOpen={isOpen}
       onClose={close}
       title={member ? "Edit Staff" : "Add Staff"}
-      className="max-w-[min(560px,calc(100vw-2rem))] items-stretch"
+      // Scrolls inside on short screens (four role cards and the access switches make it tall).
+      className="max-w-[min(560px,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] overflow-y-auto items-stretch"
     >
       <div className="w-full flex flex-col gap-5">
         {/* Role */}
@@ -166,7 +189,9 @@ export default function AddStaffModal({ isOpen, onClose, teamId, member, onSaved
                     </span>
                   )}
                   <span className="size-10 rounded-full bg-[#F5F6F8] text-steel-blue flex items-center justify-center">{icon}</span>
-                  <span className="text-base font-semibold text-midnight-navy">{member ? role : `Add ${role}`}</span>
+                  <span className="text-base font-semibold text-midnight-navy">
+                    {member ? ROLE_TITLE[role] : `Add ${ROLE_TITLE[role]}`}
+                  </span>
                   <span className="text-sm text-midnight-navy/60">{description}</span>
                 </button>
               );
@@ -214,6 +239,21 @@ export default function AddStaffModal({ isOpen, onClose, teamId, member, onSaved
           error={errors.phone}
           labelClassName={LABEL}
         />
+
+        {/* Access */}
+        <div className="flex flex-col gap-3">
+          <span className="text-base font-medium text-midnight-navy">Access</span>
+          {ACCESS_SWITCHES.map(({ key, label }) => (
+            <Toggle
+              key={key}
+              label={label}
+              labelPosition="right"
+              labelClassName="text-midnight-navy"
+              checked={access[key]}
+              onChange={(on) => setOverrides((prev) => ({ ...prev, [key]: on }))}
+            />
+          ))}
+        </div>
       </div>
       <ModalActions>
         <Button label="Cancel" variant="secondary" onClick={close} fullWidth />

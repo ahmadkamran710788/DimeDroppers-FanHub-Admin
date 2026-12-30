@@ -12,7 +12,7 @@ import Input from "@/components/common/input";
 import SectionCard from "@/components/common/section-card";
 import Select from "@/components/common/select";
 import WizardFooter from "@/components/common/wizard-footer";
-import { TEAM_GENDER_OPTIONS, TEAM_LEVEL_OPTIONS, withCurrent } from "@/components/organization/teams/team-options";
+import { TEAM_GENDER_OPTIONS, TEAM_LEVEL_OPTIONS, TEAM_SEASON_OPTIONS, withCurrent } from "@/components/organization/teams/team-options";
 import { findTeam, useOrgTeams, type Department, type DepartmentTeam } from "@/components/organization/teams/use-org-teams";
 import AthletesTab from "@/components/organization/teams/add-team/athletes-tab";
 import { sportRowIcon } from "@/components/organization/teams/sport-icons";
@@ -32,6 +32,7 @@ const INITIAL_FORM = {
   level: "",
   sport: "",
   gender: "",
+  season: "",
 };
 type Form = typeof INITIAL_FORM;
 
@@ -48,11 +49,11 @@ interface AddTeamFormProps {
   source?: DuplicateSource;
 }
 
-// A copy starts from the original's name, activity, level and gender. The name gets " (Copy)": the backend refuses
+// A copy starts from the original's name, activity, level, gender and season. The name gets " (Copy)": the backend refuses
 // a second team with the same name in one sport.
 const formFrom = (source?: DuplicateSource): Form =>
   source
-    ? { teamName: `${source.team.name} (Copy)`, sport: source.sport, level: source.team.level ?? "", gender: source.team.gender ?? "" }
+    ? { teamName: `${source.team.name} (Copy)`, sport: source.sport, level: source.team.level ?? "", gender: source.team.gender ?? "", season: source.team.season ?? "" }
     : INITIAL_FORM;
 
 function AddTeamForm({ departments, source }: AddTeamFormProps) {
@@ -80,7 +81,13 @@ function AddTeamForm({ departments, source }: AddTeamFormProps) {
     const result = await apiCall({
       endpoint: routes.api.orgTeams,
       method: "POST",
-      data: { sport: form.sport, name: form.teamName.trim(), level: form.level, gender: form.gender },
+      data: {
+        sport: form.sport,
+        name: form.teamName.trim(),
+        level: form.level,
+        gender: form.gender,
+        ...(form.season && { season: form.season }),
+      },
       showSuccessToast: true,
       successMessage: "Team created",
     });
@@ -94,6 +101,7 @@ function AddTeamForm({ departments, source }: AddTeamFormProps) {
   const sportOptions = departments.map((d) => ({ label: d.name, value: d.name }));
   const levelOptions = withCurrent(TEAM_LEVEL_OPTIONS, source?.team.level);
   const genderOptions = withCurrent(TEAM_GENDER_OPTIONS, source?.team.gender);
+  const seasonOptions = withCurrent(TEAM_SEASON_OPTIONS, source?.team.season);
 
   // The summary follows the form as it's filled in; the school name only stands in until a team name is typed.
   const summaryTitle = form.teamName.trim() || savedSchool?.name || "Your Team";
@@ -118,7 +126,7 @@ function AddTeamForm({ departments, source }: AddTeamFormProps) {
           </h2>
           <p className="text-base text-white/80">
             {source
-              ? `A copy of ${source.team.name}. Check the name, level and gender, then create the new team.`
+              ? `A copy of ${source.team.name}. Check the name, level, gender and season, then create the new team.`
               : "Create a new team and add team details, assign staff, and configure team settings."}
           </p>
         </div>
@@ -169,6 +177,7 @@ function AddTeamForm({ departments, source }: AddTeamFormProps) {
                   <Select label="Level" name="level" value={form.level} onChange={set("level")} options={levelOptions} placeholder="Select level" error={errors.level} labelClassName={LABEL} />
                   <Select label="Activity" name="sport" value={form.sport} onChange={set("sport")} options={sportOptions} placeholder={departments.length ? "Select activity" : "Add an activity on the Teams page first"} icon={<Image src={activityIcon} alt="" width={20} height={20} className="w-5 h-5 invert" />} error={errors.sport} labelClassName={LABEL} />
                   <Select label="Gender" name="gender" value={form.gender} onChange={set("gender")} options={genderOptions} placeholder="Select gender" icon={<Mars className="w-5 h-5" />} error={errors.gender} labelClassName={LABEL} />
+                  <Select label="Season" name="season" value={form.season} onChange={set("season")} options={seasonOptions} placeholder="Select season" labelClassName={LABEL} />
                 </div>
               </div>
             ) : tab === "Athletes" ? (

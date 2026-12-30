@@ -1,8 +1,9 @@
 import * as yup from "yup";
 
-// Limits from the schedule API (title / opponent 300, location 500 characters).
+// Limits from the schedule API (title / opponent 300, location 500, court 100 characters).
 const TITLE_MAX = 300;
 const LOCATION_MAX = 500;
+const COURT_MAX = 100;
 
 // Required as marked in the design: Title, Opponent, Date, Start time (unless all-day) and Venue.
 export const gameFormSchema = yup.object({
@@ -35,4 +36,5 @@ export const gameFormSchema = yup.object({
     .trim()
     .required("Venue is required")
     .max(LOCATION_MAX, `Keep it under ${LOCATION_MAX} characters`),
+  court: yup.string().trim().max(COURT_MAX, `Keep it under ${COURT_MAX} characters`),
 });

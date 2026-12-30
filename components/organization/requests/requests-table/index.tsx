@@ -4,8 +4,8 @@ import Image from "next/image";
 import Button from "@/components/common/button";
 import DateBadge from "@/components/common/date-badge";
 import Loader from "@/components/common/loader";
-import OrgCrest from "@/components/common/org-crest";
 import Pagination from "@/components/common/pagination";
+import TeamAvatar from "@/components/common/team-avatar";
 import ContactAvatar from "@/components/organization/messages/contact-avatar";
 import type { GameRequestConfig } from "@/components/organization/requests/config";
 import type { RequestContext } from "@/components/organization/requests/use-request-context";
@@ -158,9 +158,10 @@ function RequestRow({ request: r, config, context, ...actions }: RowProps) {
       <div className="px-4 @max-[880px]:pr-0 flex items-center justify-center @max-[880px]:justify-start">
         {day ? <DateBadge day={day.day} month={day.month} weekday={day.weekday} /> : <span className="text-sm text-white/40">—</span>}
       </div>
-      {/* GAME: the crest, "vs Sparks" and "1:00 PM · Girls Basketball". */}
+      {/* GAME: the opponent's logo, "vs Sparks" and "1:00 PM · Girls Basketball". With no opponent logo it shows their
+          initials, never the school's own logo (that put our crest on the opponent's side). */}
       <div className="@max-[600px]:col-span-2 min-w-0 pl-4 @max-[880px]:pl-2 pr-2 flex items-center gap-3">
-        <OrgCrest size={32} logoUrl={r.school.logoUrl} className="border-0" />
+        <TeamAvatar name={r.game.opponent || r.game.title} logo={r.game.opponentLogoUrl} size={32} className="size-8" />
         <div className="min-w-0 flex flex-col gap-1">
           <p className={cn("text-base font-medium leading-6 text-white truncate", WRAP)}>{r.game.opponent ? `vs ${r.game.opponent}` : r.game.title}</p>
           <p className={cn(SMALL, "truncate", WRAP)}>{[venueTime(r.game), team].filter(Boolean).join(" · ")}</p>
