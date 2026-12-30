@@ -33,7 +33,7 @@ const TAB_STATUS: Record<Tab, PackageActivationStatus | undefined> = {
 };
 
 // Figma 1492:13733 at its 1072px table: Sponsor 304 (the rest when wider), Package 328, Event 216, Value 112, Status 112.
-const COLUMNS = "grid grid-cols-[minmax(304px,1fr)_328px_216px_112px_112px]";
+const COLUMNS = "grid grid-cols-[minmax(304px,1fr)_328px_216px_112px_112px] @max-[1072px]:grid-cols-[minmax(0,304fr)_minmax(0,328fr)_minmax(0,216fr)_minmax(min-content,112fr)_minmax(min-content,112fr)]";
 
 // Figma's chips: Active green with navy text, Expired and Cancelled a 12% white with white text at 70%.
 const STATUS_CHIP: Record<PackageActivationStatus, { fill: string; text: string }> = {
@@ -194,8 +194,8 @@ export default function SponsorshipsList() {
           />
         ) : (
           <div className="flex flex-col">
-            <div className="overflow-x-auto">
-              <div className={cn(COLUMNS, "min-w-[1072px]")}>
+            <div className="overflow-x-auto" data-stack="wide">
+              <div className={COLUMNS} data-table>
                 <HeadCell className="pl-4">Sponsor</HeadCell>
                 <HeadCell>Package</HeadCell>
                 <HeadCell>Event</HeadCell>
@@ -210,18 +210,18 @@ export default function SponsorshipsList() {
                     const name = sponsorName(a, brand);
                     const chip = STATUS_CHIP[a.status];
                     return (
-                      <div key={a.id} className={cn("col-span-full grid grid-cols-subgrid items-center py-4 bg-[#ffffff0a]", RULE)}>
-                        <div className="min-w-0 pl-4 pr-2 flex items-center gap-2">
+                      <div key={a.id} data-row className={cn("col-span-full grid grid-cols-subgrid items-center py-4 bg-[#ffffff0a]", RULE)}>
+                        <div data-main className="min-w-0 pl-4 pr-2 flex items-center gap-2">
                           <SponsorLogo name={name} src={brand?.logoUrl} />
                           <p className={cn(TITLE, "flex-1 min-w-0 break-words")}>{name}</p>
                         </div>
-                        <div className="min-w-0 px-2 flex flex-col gap-1 break-words">
+                        <div data-label="Package" data-wide className="min-w-0 px-2 flex flex-col gap-1 break-words">
                           <p className={TITLE}>{a.packageName}</p>
                           <p className={SUB}>{packageLine(a)}</p>
                         </div>
-                        <p className={cn(BODY, "min-w-0 px-2 break-words")}>{a.event?.name ?? "Season"}</p>
-                        <p className={cn(BODY, "min-w-0 pl-2 pr-8 text-right")}>{formatCents(a.totalCents, a.currency)}</p>
-                        <div className="pl-2 pr-4 flex">
+                        <p data-label="Event" data-wide className={cn(BODY, "min-w-0 px-2 break-words")}>{a.event?.name ?? "Season"}</p>
+                        <p data-label="Value" className={cn(BODY, "min-w-0 pl-2 pr-8 text-right whitespace-nowrap")}>{formatCents(a.totalCents, a.currency)}</p>
+                        <div data-label="Status" className="pl-2 pr-4 flex">
                           <StatusPill label={statusLabel(a.status)} color={chip.fill} textClassName={chip.text} />
                         </div>
                       </div>

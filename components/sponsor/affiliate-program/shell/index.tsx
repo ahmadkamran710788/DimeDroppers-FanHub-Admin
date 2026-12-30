@@ -53,14 +53,7 @@ export default function AffiliateShell({ children }: { children: React.ReactNode
             <BillingNotice billing={billing} program={overview.program} />
           )}
           <AgreementDialog mode="accept" isOpen={overview.agreement.needsAcceptance} />
-          <div className="overflow-x-auto -mx-1 px-1">
-            <Tabs
-              tabs={TAB_LABELS}
-              active={tab}
-              onChange={open}
-              className="min-w-max"
-            />
-          </div>
+          <Tabs tabs={TAB_LABELS} active={tab} onChange={open} />
           {children}
         </>
       )}

@@ -70,8 +70,8 @@ export default function SponsorshipSummary({ activeCount, breakdown, topSponsors
         ) : (
           <>
             {topSponsors.map((s) => (
-              <div key={s.id} className="flex items-center gap-4">
-                <div className="flex-1 min-w-0 flex items-center gap-2">
+              <div key={s.id} className="flex items-center gap-4 max-sm:flex-wrap max-sm:justify-end max-sm:gap-y-1">
+                <div className="max-sm:basis-full flex-1 min-w-0 flex items-center gap-2">
                   <SponsorLogo name={s.name} src={s.logoUrl} />
                   <p className="flex-1 min-w-0 text-base font-medium leading-6 break-words">{s.name}</p>
                 </div>

@@ -10,6 +10,7 @@ import HiddenFileInput from "@/components/common/hidden-file-input";
 import Input from "@/components/common/input";
 import Loader from "@/components/common/loader";
 import Modal from "@/components/common/modal";
+import ModalActions from "@/components/common/modal-actions";
 import LoadProblem from "@/components/sponsor/load-problem";
 import LogoPreview from "@/components/sponsor/logo-preview";
 import { isSquareLogo, logoAccept } from "@/components/sponsor/data";
@@ -309,10 +310,10 @@ function RenameModal({ asset, max, logos, onClose }: RenameModalProps) {
           error={errors.name}
           labelClassName="text-midnight-navy"
         />
-        <div className="flex gap-3">
+        <ModalActions>
           <Button label="Cancel" variant="secondary" onClick={onClose} fullWidth />
           <Button label={saving ? "Saving…" : "Save"} variant="cta" disabled={saving} onClick={save} fullWidth />
-        </div>
+        </ModalActions>
       </div>
     </Modal>
   );

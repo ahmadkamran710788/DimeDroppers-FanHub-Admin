@@ -12,7 +12,7 @@ import { cn } from "@/utils/cn";
 
 // Photo + fan, status, what it means, date, actions. The photo and the note share any width over the minimum; narrower,
 // the table scrolls sideways.
-const COLUMNS = "grid grid-cols-[minmax(240px,1fr)_136px_minmax(260px,1.4fr)_128px_72px] min-w-[836px]";
+const COLUMNS = "grid grid-cols-[minmax(220px,1fr)_136px_minmax(244px,1.4fr)_128px_72px] min-w-[800px]";
 const RULE = "shadow-[inset_0px_-1px_0px_0px_#ffffff33]";
 const HEAD = "py-3 px-2 text-xs font-medium leading-4 uppercase text-[#ffffffb3] whitespace-nowrap";
 
@@ -51,9 +51,9 @@ function Thumb({ photo }: { photo: ModeratedPhoto }) {
 // the wall can still be taken off it; nothing here brings one back.
 export default function PhotosTable({ photos, loading, error, filtered, onRemove }: PhotosTableProps) {
   return (
-    <div className="overflow-x-auto">
-      <div className={COLUMNS}>
-        <div className={cn("col-span-full grid grid-cols-subgrid h-10 bg-[#ffffff14]", RULE)}>
+    <div className="overflow-x-auto" data-stack="wide">
+      <div className={COLUMNS} data-table>
+        <div data-head className={cn("col-span-full grid grid-cols-subgrid h-10 bg-[#ffffff14]", RULE)}>
           <span className={cn(HEAD, "pl-4")}>Photo</span>
           <span className={HEAD}>Status</span>
           <span className={HEAD}>What it means</span>
@@ -83,8 +83,8 @@ export default function PhotosTable({ photos, loading, error, filtered, onRemove
           photos.map((photo) => {
             const status = PHOTO_STATUS[photo.status];
             return (
-              <div key={photo.id} className={cn("col-span-full grid grid-cols-subgrid items-center bg-[#ffffff0a]", RULE)}>
-                <div className="min-w-0 pl-4 pr-2 py-3 flex items-center gap-3">
+              <div key={photo.id} data-row className={cn("col-span-full grid grid-cols-subgrid items-center bg-[#ffffff0a]", RULE)}>
+                <div data-main className="min-w-0 pl-4 pr-2 py-3 flex items-center gap-3">
                   <Thumb photo={photo} />
                   <div className="min-w-0 flex flex-col gap-1">
                     <span className="text-base font-semibold leading-6 text-white truncate">{photo.fanName}</span>
@@ -93,13 +93,18 @@ export default function PhotosTable({ photos, loading, error, filtered, onRemove
                     </span>
                   </div>
                 </div>
-                <span className="px-2 py-3 flex">
+                <span data-label="Status" className="px-2 py-3 flex">
                   <StatusPill label={status.label} color={status.color} textClassName={status.text} />
                 </span>
-                <div className="min-w-0 px-2 py-3 flex flex-col items-start gap-1.5">
+                <div data-label="What it means" data-wide className="min-w-0 px-2 py-3 flex flex-col items-start gap-1.5">
                   {photo.reason && (
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <StatusPill label={photo.reason.label} color={photo.reason.color} textClassName={photo.reason.text} />
+                      <StatusPill
+                        label={photo.reason.label}
+                        color={photo.reason.color}
+                        className="@max-[800px]:h-auto @max-[800px]:min-h-6 @max-[800px]:max-w-full @max-[800px]:py-1 @max-[800px]:rounded-xl"
+                        textClassName={cn(photo.reason.text, "@max-[800px]:whitespace-normal")}
+                      />
                       {photo.reportCount > 0 && (
                         <span className="text-xs leading-4 text-[#ffffff99] whitespace-nowrap">
                           {photo.reportCount} {photo.reportCount === 1 ? "report" : "reports"}
@@ -109,8 +114,8 @@ export default function PhotosTable({ photos, loading, error, filtered, onRemove
                   )}
                   <span className="text-sm leading-5 text-[#ffffffcc]">{status.note}</span>
                 </div>
-                <span className="px-2 py-3 text-sm leading-5 text-white whitespace-nowrap">{fmtDate(photo.date)}</span>
-                <div className="pl-2 pr-4 py-3 flex justify-end">
+                <span data-label="Posted" className="px-2 py-3 text-sm leading-5 text-white whitespace-nowrap">{fmtDate(photo.date)}</span>
+                <div data-menu className="pl-2 pr-4 py-3 flex justify-end">
                   {photo.onWall ? (
                     <RowActionsMenu
                       ariaLabel={`Actions for the photo by ${photo.fanName}`}

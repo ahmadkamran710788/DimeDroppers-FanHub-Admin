@@ -6,10 +6,11 @@ import { cn } from "@/utils/cn";
 
 export const RULE = "shadow-[inset_0px_-1px_0px_0px_#ffffff33]";
 
-// A header cell: Inter Medium 12/16 white capitals on an 8% fill.
+// A header cell: Inter Medium 12/16 white capitals on an 8% fill. data-head: hidden where the rows become cards
+// (globals.css).
 export function HeadCell({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("h-10 flex items-center bg-[#ffffff14] px-2", RULE, className)}>
+    <div data-head className={cn("h-10 flex items-center bg-[#ffffff14] px-2", RULE, className)}>
       <span className="text-xs font-medium leading-4 uppercase text-white whitespace-nowrap">{children}</span>
     </div>
   );

@@ -64,7 +64,7 @@ export default function OrgMerchants() {
           }}
           placeholder="Search merchants"
           aria-label="Search merchants"
-          className="flex-1 min-w-[200px] max-w-[360px]"
+          className="flex-1 min-w-[min(200px,100%)] max-w-[360px]"
         />
       </div>
 

@@ -69,6 +69,8 @@ body {
   background: #000000;
   color: #ffffff;
   font-family: var(--font-inter), Inter, sans-serif;
+  /* A word longer than its line (an email, a web address) breaks instead of running out of its card. */
+  overflow-wrap: break-word;
 }
 
 /* Teams stat cards (<ViewTransition> classes): a card that leaves fades and shrinks away, one that
@@ -284,4 +286,159 @@ body {
   background-size: 100% 100%;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   pointer-events: none;
+}
+
+/* Wide tables on small screens: where the table has less room than its columns need, each row becomes a card, with
+   the main cell on top, the row menu beside it, and the other cells under them with their column's name. Marked with
+   data attributes: data-stack="wide" (cards under 800px of room) or "narrow" (under 560px) on the box round the
+   table, data-table on the table, data-head on its header (row or cells), data-row on each row, and on each cell
+   data-main, data-menu, data-blank (hidden on a card) or data-label="Column name" (with data-wide to take a full
+   line). */
+[data-stack] {
+  container: stack / inline-size;
+}
+@container stack (width < 800px) {
+  [data-stack="wide"] [data-table] {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  [data-stack="wide"] [data-table] > [data-head] {
+    display: none;
+  }
+  [data-stack="wide"] [data-table] > [data-row] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    row-gap: 12px;
+    min-height: 0;
+    padding: 16px 8px;
+  }
+  /* The line break between the main cell and the others. */
+  [data-stack="wide"] [data-table] > [data-row]::after {
+    content: "";
+    order: 2;
+    flex: 0 0 100%;
+    margin-top: -12px;
+  }
+  [data-stack="wide"] [data-table] > [data-row] > * {
+    order: 3;
+    flex: 0 1 50%;
+    width: auto;
+    /* A value wider than its half goes on a line of its own. */
+    min-width: auto;
+    max-width: 100%;
+    padding: 0 8px;
+  }
+  [data-stack="wide"] [data-table] > [data-row] > :is(:empty, [data-blank]) {
+    display: none;
+  }
+  [data-stack="wide"] [data-table] > [data-row] > [data-main] {
+    order: 0;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  [data-stack="wide"] [data-table] > [data-row] > [data-menu] {
+    order: 1;
+    flex: 0 0 auto;
+  }
+  [data-stack="wide"] [data-table] > [data-row] > [data-label] {
+    position: relative;
+    justify-content: flex-start;
+    padding-top: 20px;
+    text-align: left;
+  }
+  [data-stack="wide"] [data-table] > [data-row] > [data-label]::before {
+    content: attr(data-label);
+    position: absolute;
+    top: 0;
+    left: 8px;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 16px;
+    white-space: nowrap;
+    color: #ffffff99;
+  }
+  [data-stack="wide"] [data-table] > [data-row] > [data-wide] {
+    flex-basis: 100%;
+  }
+  [data-stack="wide"] [data-table] > [data-row] .truncate {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+@container stack (480px <= width < 800px) {
+  [data-stack="wide"] [data-table] > [data-row] > [data-label]:not([data-wide]) {
+    flex-basis: 33.33%;
+  }
+}
+@container stack (width < 560px) {
+  [data-stack="narrow"] [data-table] {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  [data-stack="narrow"] [data-table] > [data-head] {
+    display: none;
+  }
+  [data-stack="narrow"] [data-table] > [data-row] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    row-gap: 12px;
+    min-height: 0;
+    padding: 16px 8px;
+  }
+  /* The line break between the main cell and the others. */
+  [data-stack="narrow"] [data-table] > [data-row]::after {
+    content: "";
+    order: 2;
+    flex: 0 0 100%;
+    margin-top: -12px;
+  }
+  [data-stack="narrow"] [data-table] > [data-row] > * {
+    order: 3;
+    flex: 0 1 50%;
+    width: auto;
+    /* A value wider than its half goes on a line of its own. */
+    min-width: auto;
+    max-width: 100%;
+    padding: 0 8px;
+  }
+  [data-stack="narrow"] [data-table] > [data-row] > :is(:empty, [data-blank]) {
+    display: none;
+  }
+  [data-stack="narrow"] [data-table] > [data-row] > [data-main] {
+    order: 0;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  [data-stack="narrow"] [data-table] > [data-row] > [data-menu] {
+    order: 1;
+    flex: 0 0 auto;
+  }
+  [data-stack="narrow"] [data-table] > [data-row] > [data-label] {
+    position: relative;
+    justify-content: flex-start;
+    padding-top: 20px;
+    text-align: left;
+  }
+  [data-stack="narrow"] [data-table] > [data-row] > [data-label]::before {
+    content: attr(data-label);
+    position: absolute;
+    top: 0;
+    left: 8px;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 16px;
+    white-space: nowrap;
+    color: #ffffff99;
+  }
+  [data-stack="narrow"] [data-table] > [data-row] > [data-wide] {
+    flex-basis: 100%;
+  }
+  [data-stack="narrow"] [data-table] > [data-row] .truncate {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
 }

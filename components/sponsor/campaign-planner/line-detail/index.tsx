@@ -47,6 +47,7 @@ export default function LineDetail({ id, line, radiusMiles }: LineDetailProps) {
   return (
     <div
       id={id}
+      data-wide
       className="col-span-full rounded-[10px] border border-[#262626] bg-[#141414] p-4 grid gap-5 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"
     >
       {line.facts.length > 0 && (

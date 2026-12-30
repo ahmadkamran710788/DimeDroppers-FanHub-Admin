@@ -140,6 +140,7 @@ export default function PackagesPreview() {
       }}
       clearable={false}
       align="right"
+      fullOnPhone
     />
   );
 

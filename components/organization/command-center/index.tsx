@@ -54,12 +54,15 @@ export default function CommandCenterPage() {
         descriptionClassName="mt-2 text-[#c9c9d1]"
         actions={
           kind === "tournament" && (
-            <EventSelect
-              value={eventId}
-              onChange={(id, name) => setEvent(id ? { id, name } : null)}
-              allowAll={false}
-              selectedName={event?.name}
-            />
+            // A long event name leaves room for the title beside it.
+            <div className="shrink-0 max-w-full sm:max-w-[60%]">
+              <EventSelect
+                value={eventId}
+                onChange={(id, name) => setEvent(id ? { id, name } : null)}
+                allowAll={false}
+                selectedName={event?.name}
+              />
+            </div>
           )
         }
       />

@@ -69,8 +69,10 @@ function FilledLogo({ name, logoUrl }: Pick<GameMatchupSide, "name" | "logoUrl">
 }
 
 function Side({ side, align, list, large }: { side: GameMatchupSide; align: "left" | "right"; list: boolean; large: boolean }) {
+  // These rows shrink with a card under 322px.
+  const shrinks = large || list;
   return (
-    <div className={cn("relative w-[108px] shrink-0 flex flex-col items-center gap-3", align === "left" && "-mr-0.5", large && "@max-[322px]:w-[78px] @max-[322px]:mr-0 @max-[322px]:gap-1", !large && !list && "@max-[267px]:w-[66px] @max-[267px]:mr-0 @max-[267px]:gap-1")}>
+    <div className={cn("relative w-[108px] shrink-0 flex flex-col items-center gap-3", align === "left" && "-mr-0.5", shrinks && "@max-[322px]:w-[78px] @max-[322px]:mr-0 @max-[322px]:gap-1", !large && !list && "@max-[267px]:w-[66px] @max-[267px]:mr-0 @max-[267px]:gap-1")}>
       {list && align === "right" ? (
         // Figma "Opponent logo": the logo fills its 48px circle, no ring.
         <TeamAvatar name={side.name} logo={side.logoUrl} size={48} className="size-12" />
@@ -89,6 +91,7 @@ function Side({ side, align, list, large }: { side: GameMatchupSide; align: "lef
             "text-center text-white",
             large ? "text-sm leading-4" : "text-xs leading-4",
             list ? "w-[106px] truncate" : "w-[80px] line-clamp-2 break-words",
+            list && "@max-[322px]:w-[78px] @max-[322px]:mt-1 @max-[322px]:whitespace-normal @max-[322px]:wrap-break-word @max-[322px]:hyphens-auto",
             large && "@max-[322px]:w-[78px] @max-[322px]:mt-1 @max-[322px]:text-xs max-md:whitespace-normal max-md:wrap-break-word max-md:hyphens-auto",
             !large && !list && "@max-[267px]:w-[66px] @max-[267px]:mt-1 @max-[267px]:line-clamp-none @max-[267px]:hyphens-auto",
             align === "left" ? "font-bold" : "font-medium"
@@ -104,7 +107,7 @@ function Side({ side, align, list, large }: { side: GameMatchupSide; align: "lef
             "absolute top-[23px] -translate-x-1/2 font-bold text-white whitespace-nowrap",
             large ? "text-sm leading-4" : "text-xs leading-4",
             align === "left" ? (large ? "left-[98px]" : "left-[98.5px]") : large ? "left-[9px]" : "left-[9.5px]",
-            large && "@max-[322px]:static @max-[322px]:translate-x-0",
+            shrinks && "@max-[322px]:static @max-[322px]:translate-x-0",
             !large && !list && "@max-[267px]:static @max-[267px]:translate-x-0"
           )}
         >
@@ -118,7 +121,7 @@ function Side({ side, align, list, large }: { side: GameMatchupSide; align: "lef
 // The Fan Hub game card's matchup row: both crests with (H)/(A), the sport icon, a date chip and the start time.
 // Figma lays the three columns out on a fixed 322px row centred in the card, so the crests sit at the same spots at
 // any card width (the row runs past a narrow card's padding, clipped by the card).
-// The `large` row instead shrinks with a card under 322px (phones): narrower sides, with (H)/(A) under the name. The
+// The `large` and `list` rows instead shrink with a card under 322px (phones): narrower sides, with (H)/(A) under the name. The
 // plain card's does so only under 267px of room, less than Figma's narrowest card gives it (268px).
 export default function GameMatchup({
   left,
@@ -130,14 +133,15 @@ export default function GameMatchup({
   large = false,
 }: GameMatchupProps) {
   const list = variant === "list";
+  const shrinks = large || list;
   return (
-    <div className={cn("flex justify-center", (large || !list) && "@container")}>
-      <div className={cn("w-[322px] shrink-0 flex items-start justify-between", large && "@max-[322px]:w-full", !large && !list && "@max-[267px]:w-full")}>
+    <div className="flex justify-center @container">
+      <div className={cn("w-[322px] shrink-0 flex items-start justify-between", shrinks && "@max-[322px]:w-full", !large && !list && "@max-[267px]:w-full")}>
         <Side side={left} align="left" list={list} large={large} />
         <div
           className={cn(
             "w-[110px] shrink-0 -mr-0.5 flex flex-col items-center gap-2",
-            large && "@max-[322px]:w-auto @max-[322px]:mr-0",
+            shrinks && "@max-[322px]:w-auto @max-[322px]:mr-0",
             !large && !list && "@max-[267px]:w-auto @max-[267px]:mr-0"
           )}
         >
@@ -150,7 +154,7 @@ export default function GameMatchup({
           >
             {dateLabel}
           </span>
-          <span className="text-base font-semibold leading-6 text-center text-white whitespace-nowrap">{timeLabel}</span>
+          <span className={cn("text-base font-semibold leading-6 text-center text-white whitespace-nowrap", list && "@max-[322px]:text-sm @max-[322px]:leading-6")}>{timeLabel}</span>
         </div>
         <Side side={right} align="right" list={list} large={large} />
       </div>

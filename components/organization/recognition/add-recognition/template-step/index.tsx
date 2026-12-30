@@ -66,7 +66,7 @@ function TemplateText({ name, description, tag }: { name: string; description: s
 }
 
 // A clickable card is a <button>, which centres text by default; Figma's cards are left-aligned.
-const OPTION = "flex-1 min-w-[260px] rounded-[8px] bg-[#ffffff0a] p-4 flex flex-col gap-4 text-left";
+const OPTION = "flex-1 min-w-[min(260px,100%)] rounded-[8px] bg-[#ffffff0a] p-4 flex flex-col gap-4 text-left";
 
 // Step 2 of Add Recognition (Figma 14.3b): the templates for who is recognized, each shown as a sample the way fans
 // see it. Players pick Game or Profile. A donor or a sponsor sees their thank-you template only: Fan Hub posts

@@ -47,7 +47,7 @@ const PILL = "shrink-0 self-start text-[11px] leading-none text-white px-2.5 py-
 // A read-only "Value $5" / "Size 3 x 6 ft" pair.
 function Detail({ label, value }: { label: string; value: string }) {
   return (
-    <span className="flex items-baseline gap-2 whitespace-nowrap">
+    <span className="flex items-baseline gap-2 whitespace-nowrap @max-[400px]:whitespace-normal">
       <span className="text-[11px] text-white/60">{label}</span>
       <span className="text-xs font-semibold text-white">{value}</span>
     </span>
@@ -108,17 +108,18 @@ export default function InventoryRow({
   const rowError = errors?.value ?? errors?.assetCategory ?? errors?.maxSponsors;
 
   return (
-    <div {...drag} className={cn("flex flex-col gap-3 transition-opacity", dragging && "opacity-50")}>
-      <div className="flex items-start gap-4">
+    <div {...drag} className={cn("@container flex flex-col gap-3 transition-opacity", dragging && "opacity-50")}>
+      {/* In a narrow card the pills and the value go on a line of their own, under the text. */}
+      <div className="flex items-start gap-4 @max-[400px]:flex-wrap @max-[400px]:gap-y-2">
         <Toggle size="sm" ariaLabel={`Show ${slot.name} to sponsors`} checked={slot.enabled} onChange={onToggle} className="shrink-0 mt-0.5" />
         <span className="flex flex-col gap-1 flex-1 min-w-0">
           <span className="text-sm font-semibold text-white leading-5 break-words">{slot.name}</span>
           {slot.description && <span className="text-xs text-white/70 leading-4 break-words">{slot.description}</span>}
           {layout === "stacked" && hasPills && <span className="flex flex-wrap gap-1 mt-1">{pills}</span>}
         </span>
-        {layout === "wide" && hasPills && <span className="flex gap-1 mt-0.5">{pills}</span>}
+        {layout === "wide" && hasPills && <span className="flex gap-1 mt-0.5 @max-[400px]:order-1 @max-[400px]:basis-full @max-[400px]:pl-14">{pills}</span>}
         {showValue && (
-          <span className="shrink-0 flex flex-wrap justify-end items-baseline gap-x-4 gap-y-1 mt-0.5">
+          <span className="shrink-0 flex flex-wrap justify-end items-baseline gap-x-4 gap-y-1 mt-0.5 @max-[400px]:order-1 @max-[400px]:basis-full @max-[400px]:justify-start @max-[400px]:pl-14">
             {categoryLabel && <Detail label="Category" value={categoryLabel} />}
             <Detail label="Value" value={formatMoney(slot.savedValue)} />
             {slot.size && <Detail label="Size" value={slot.size} />}

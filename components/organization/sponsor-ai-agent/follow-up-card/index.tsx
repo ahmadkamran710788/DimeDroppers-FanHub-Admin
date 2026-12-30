@@ -102,7 +102,7 @@ export default function FollowUpCard({ draft, onEdit, onReject, onApprove }: Fol
             />
             {draft.event?.name && <span className={CHIP}>{draft.event.name}</span>}
           </div>
-          <p className="text-sm text-white/60">{to}</p>
+          <p className="text-sm text-white/60 wrap-anywhere">{to}</p>
           {business.fitReasons.length > 0 && (
             <ul aria-label="Why it fits" className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/50 list-disc pl-4">
               {business.fitReasons.slice(0, 3).map((reason) => (
@@ -211,7 +211,7 @@ export default function FollowUpCard({ draft, onEdit, onReject, onApprove }: Fol
             />
           </div>
           {draft.recommendation && <p className="text-xs text-white/60">{draft.recommendation.reason}</p>}
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {draft.packages.map((p) => (
               <PackageCard key={p.tier} pkg={toSponsorPackage(p)} recommended={p.recommended} slotLimit={4} />
             ))}
@@ -228,7 +228,7 @@ export default function FollowUpCard({ draft, onEdit, onReject, onApprove }: Fol
               : "border-success/40 bg-[#1d3a1e]/60 text-[#a3e3a5]"
           )}
         >
-          <span className="flex-1 min-w-[220px]">
+          <span className="flex-1 min-w-[min(220px,100%)]">
             {draft.threadStatus === "STOPPED"
               ? "Stopped: they said they’re not interested, you stopped it, they unsubscribed, the address bounced or it was reported as spam."
               : draft.threadStatus === "REPLIED"

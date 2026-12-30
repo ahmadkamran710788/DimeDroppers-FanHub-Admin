@@ -28,19 +28,19 @@ export default function PurchaseRow({ purchase }: { purchase: CardPurchase }) {
   const hasCommission = commission.accruedCents !== 0 || commission.reversedCents !== 0;
 
   return (
-    <div className={cn(GRID, "px-3 py-3 rounded-[10px] border border-[#262626] bg-[#0b0b0b] text-sm")}>
-      <span>{dateTimeLabel(purchase.purchaseAt)}</span>
+    <div data-row className={cn(GRID, "px-3 py-3 rounded-[10px] border border-[#262626] bg-[#0b0b0b] text-sm")}>
+      <span data-label="Date" data-wide>{dateTimeLabel(purchase.purchaseAt)}</span>
 
-      <span className="min-w-0 break-words">{purchase.store ? storeLine(purchase.store) : "—"}</span>
+      <span data-main className="min-w-0 break-words @max-[800px]:font-semibold">{purchase.store ? storeLine(purchase.store) : "—"}</span>
 
-      <span className="text-right">
+      <span data-label="Amount" className="text-right">
         <span className="font-semibold">{formatCents(purchase.amountCents, currency)}</span>
         {purchase.refundedCents > 0 && (
           <span className={cn(SUB, "text-[#ff9a9a]")}>−{formatCents(purchase.refundedCents, currency)} refunded</span>
         )}
       </span>
 
-      <span className="min-w-0">
+      <span data-label="Status" data-wide className="min-w-0">
         <StatusBadge
           label={purchase.statusLabel}
           tone={PURCHASE_TONE[purchase.status] ?? "grey"}
@@ -54,12 +54,12 @@ export default function PurchaseRow({ purchase }: { purchase: CardPurchase }) {
         )}
       </span>
 
-      <span className="min-w-0 break-words">
+      <span data-label="Offer" data-wide className="min-w-0 break-words">
         {purchase.offer?.title ?? "—"}
         {purchase.organization?.name && <span className={SUB}>{purchase.organization.name}</span>}
       </span>
 
-      <span className="text-right">
+      <span data-label="Commission" className="text-right">
         {hasCommission ? (
           <>
             <span className="font-semibold">{formatCents(commission.netCents, currency)}</span>
@@ -73,7 +73,7 @@ export default function PurchaseRow({ purchase }: { purchase: CardPurchase }) {
         )}
       </span>
 
-      <span className="min-w-0">
+      <span data-label="Cashback" data-wide className="min-w-0">
         {cashback ? (
           <>
             <span className="flex flex-wrap items-center gap-2">

@@ -69,7 +69,7 @@ export default function BrandProfile() {
         labelClassName={SECTION_LABEL}
         inputClassName={INPUT}
       />
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-3">
         <Input
           label="WEBSITE"
           name="brand-website"

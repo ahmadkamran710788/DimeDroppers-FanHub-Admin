@@ -104,7 +104,7 @@ export default function PackageCard({
       )}
     >
       <div className="flex flex-col gap-1">
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex max-sm:flex-wrap items-start justify-between gap-2">
           <h4 className="font-display font-extrabold text-xl uppercase leading-tight">
             {pkg.name}
           </h4>

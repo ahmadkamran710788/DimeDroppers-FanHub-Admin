@@ -16,7 +16,7 @@ export const ENGAGEMENT_PAGE_SIZE = 10;
 
 // Figma's columns: Campaign 266, Status, Multiplier 140, Participation and Visibility share what is left with
 // Status, Actions 73.
-const COLUMNS = "grid grid-cols-[266px_minmax(0,1fr)_140px_minmax(0,1fr)_minmax(0,1fr)_73px]";
+const COLUMNS = "grid grid-cols-[266px_minmax(0,1fr)_140px_minmax(0,1fr)_minmax(0,1fr)_73px] @max-[1072px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_116px_minmax(0,1fr)_minmax(0,1fr)_66px]";
 // The header and each row sit on a 1px bottom rule (Figma's inset shadow).
 const RULE = "shadow-[inset_0px_-1px_0px_0px_#ffffff33]";
 const HEAD = ["Campaign", "Status", "Multiplier", "Participation Settings", "Visibility Settings", "Actions"];
@@ -97,12 +97,12 @@ export default function SettingsTable({ rows, icon, liveLabel = "since", onSave,
   };
 
   return (
-    <div className="overflow-x-auto">
-      <div className="min-w-[1072px]">
-        <div className={cn(COLUMNS, "h-10 bg-[#ffffff14]", RULE)}>
+    <div className="overflow-x-auto" data-stack="wide">
+      <div data-table>
+        <div data-head className={cn(COLUMNS, "h-10 bg-[#ffffff14]", RULE)}>
           {HEAD.map((h) => (
             <div key={h} className="px-2 flex items-center">
-              <span className="text-xs font-medium leading-4 uppercase text-white whitespace-nowrap">{h}</span>
+              <span className="text-xs font-medium leading-4 uppercase text-white whitespace-nowrap @max-[1072px]:whitespace-normal">{h}</span>
             </div>
           ))}
         </div>
@@ -115,19 +115,19 @@ export default function SettingsTable({ rows, icon, liveLabel = "since", onSave,
           <p className="py-12 text-center text-sm text-white/40">Nothing to show.</p>
         ) : (
           types.map((t) => (
-            <div key={t.id} className={cn(COLUMNS, "min-h-[101px] bg-[#ffffff0a] text-xs text-white", RULE)}>
-              <div className="min-w-0 px-2 py-4 flex items-center gap-2">
+            <div key={t.id} data-row className={cn(COLUMNS, "min-h-[101px] bg-[#ffffff0a] text-xs text-white", RULE)}>
+              <div data-main className="min-w-0 px-2 py-4 flex items-center gap-2">
                 {icon && (
                   <span className="size-10 shrink-0 rounded-full bg-[#ffffff26] flex items-center justify-center">{icon(t)}</span>
                 )}
                 <div className="flex-1 min-w-0 flex flex-col gap-1">
                   <p className="font-medium leading-4">{t.name}</p>
                   {/* Beside an icon Figma wraps the description at 182px. */}
-                  <p className={cn("leading-[19px] text-white/40", icon && "max-w-[182px]")}>{t.description}</p>
+                  <p className={cn("leading-[19px] text-white/40", icon && "max-w-[182px] @max-[800px]:max-w-none")}>{t.description}</p>
                 </div>
               </div>
 
-              <div className="min-w-0 px-2 py-4 flex flex-col items-start justify-center gap-2">
+              <div data-label="Status" className="min-w-0 px-2 py-4 flex flex-col items-start justify-center gap-2">
                 <Toggle
                   label={t.active ? "Active" : "Inactive"}
                   checked={t.active}
@@ -137,7 +137,7 @@ export default function SettingsTable({ rows, icon, liveLabel = "since", onSave,
                   labelClassName="text-xs font-medium leading-4"
                   disabled={t.statusLocked}
                 />
-                <p className="h-6 flex items-center gap-1 leading-[19px] whitespace-nowrap">
+                <p className="h-6 flex items-center gap-1 leading-[19px] whitespace-nowrap @max-[1072px]:h-auto @max-[1072px]:min-h-6 @max-[1072px]:flex-wrap @max-[1072px]:gap-y-0 @max-[1072px]:whitespace-normal">
                   {t.active ? (
                     <>
                       <span className="flex items-center gap-1 text-success">
@@ -153,7 +153,7 @@ export default function SettingsTable({ rows, icon, liveLabel = "since", onSave,
                 </p>
               </div>
 
-              <div className="min-w-0 px-2 py-4 flex flex-col items-start justify-center gap-2">
+              <div data-label="Multiplier" className="min-w-0 px-2 py-4 flex flex-col items-start justify-center gap-2">
                 <CheckOption
                   label="Multiplier"
                   checked={t.multiplier}
@@ -164,11 +164,11 @@ export default function SettingsTable({ rows, icon, liveLabel = "since", onSave,
                 {t.multiplierNote ? (
                   <span className="min-h-6 leading-[19px] text-white/50">{t.multiplierNote}</span>
                 ) : (
-                  <span aria-hidden className="h-6" />
+                  <span aria-hidden className="h-6 @max-[800px]:hidden" />
                 )}
               </div>
 
-              <div className="min-w-0 px-2 py-4 flex flex-col items-start justify-center gap-1">
+              <div data-label="Participation settings" data-wide className="min-w-0 px-2 py-4 flex flex-col items-start justify-center gap-1">
                 {t.thresholdNote ? (
                   <>
                     <p className="font-medium leading-4">N/A</p>
@@ -196,7 +196,7 @@ export default function SettingsTable({ rows, icon, liveLabel = "since", onSave,
                 )}
               </div>
 
-              <div className="min-w-0 px-2 py-4 flex flex-col items-start justify-center gap-1">
+              <div data-label="Visibility settings" data-wide className="min-w-0 px-2 py-4 flex flex-col items-start justify-center gap-1">
                 <CheckOption
                   label={t.visibilityLabel}
                   checked={t.visibility}
@@ -206,7 +206,7 @@ export default function SettingsTable({ rows, icon, liveLabel = "since", onSave,
                 <p className="leading-[19px]">{t.visibilityHint}</p>
               </div>
 
-              <div className="px-2 py-4 flex items-center justify-center">
+              <div data-menu className="px-2 py-4 flex items-center justify-center">
                 <Button
                   variant="glass"
                   icon={<Image src="/icons/icon-settings.svg" alt="" width={24} height={24} className="size-6" />}

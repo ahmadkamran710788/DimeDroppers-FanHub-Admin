@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import Button from "@/components/common/button";
 import Loader from "@/components/common/loader";
 import Modal from "@/components/common/modal";
+import ModalActions from "@/components/common/modal-actions";
 import { useStripeElement } from "@/components/sponsor/stripe-element/use-stripe-element";
 import { confirmCheckout, outcomeOf, type CheckoutOutcome } from "@/components/sponsor/checkout/settle-checkout";
 import { formatCents } from "@/components/sponsor/sponsor-api";
@@ -98,7 +99,7 @@ export default function CheckoutPaymentModal({
               ? `Your sponsorships are held for you until ${fmtTime(checkout.expiresAt)}. They go live once paid.`
               : "Your sponsorships go live once paid."}
           </p>
-          <div className="flex gap-3">
+          <ModalActions>
             <Button label={closeLabel} variant="secondary" onClick={handleClose} disabled={paying} fullWidth />
             <Button
               label={paying ? "Paying…" : `Pay ${formatCents(checkout.amountCents, checkout.currency)}`}
@@ -107,7 +108,7 @@ export default function CheckoutPaymentModal({
               disabled={!ready || paying}
               fullWidth
             />
-          </div>
+          </ModalActions>
         </div>
       )}
     </Modal>

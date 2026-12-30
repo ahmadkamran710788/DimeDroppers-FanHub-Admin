@@ -88,7 +88,7 @@ export default function BrandingStep({
                   <Button variant="text" size="sm" label="Remove" onClick={onRemoveLogo} className="text-[#c9b8ff] hover:text-white" />
                 )}
               </div>
-              <span className="text-[13px] text-[#a8a8a8] truncate">{logo ? logo.file.name : logoRuleText(logoRules)}</span>
+              <span className="text-[13px] text-[#a8a8a8] sm:truncate max-sm:wrap-anywhere">{logo ? logo.file.name : logoRuleText(logoRules)}</span>
             </div>
             <HiddenFileInput ref={fileRef} accept={logoRules.types.join(",")} onFiles={([file]) => onLogo(file)} />
           </div>

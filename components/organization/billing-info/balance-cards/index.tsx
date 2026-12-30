@@ -33,7 +33,7 @@ export default function BalanceCards({ balance, holdDays, withdrawEnabled, withd
       <h3 id="balance-title" className={SECTION_HEADING}>
         Earnings
       </h3>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-3">
         {cards.map((c) => (
           <div key={c.label} className={cn(PANEL, "flex flex-col gap-2 p-4 sm:p-5", c.strong && "border-[#4338ca]")}>
             <span className="text-[13px] text-[#a1a1aa]">{c.label}</span>

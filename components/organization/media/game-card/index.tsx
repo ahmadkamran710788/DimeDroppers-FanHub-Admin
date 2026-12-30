@@ -45,7 +45,7 @@ export default function GameCard({ game: listed, selected, onSelect }: GameCardP
         // Figma: the open game is 114px with a 2px white stroke drawn inside its 16px padding; the others are 112px,
         // 12px top and bottom.
         selected
-          ? "h-[114px] p-[14px] rounded-[12px] border-2 border-white bg-[#ffffff0f]"
+          ? "h-[114px] max-sm:h-auto max-sm:min-h-[114px] p-[14px] rounded-[12px] border-2 border-white bg-[#ffffff0f]"
           : "px-4 py-3 rounded-[8px] bg-[#ffffff08] hover:bg-[#ffffff0f]"
       )}
     >

@@ -155,7 +155,7 @@ export default function TournamentFundraising() {
           </h2>
           <p className="text-base leading-[26px]">Raise money for your events&apos; teams and track every donation.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="min-w-0 flex flex-wrap items-center gap-4">
           <EventSelect
             value={eventId}
             onChange={(id, name) => setEvent(id ? { id, name } : null)}
@@ -198,6 +198,7 @@ export default function TournamentFundraising() {
         ) : tab === "Donations" ? (
           <div className="flex flex-col">
             <GenericTable
+              stacked="wide"
               columns={donationColumns}
               rows={view?.donations.items ?? []}
               getKey={(d) => d.id}

@@ -27,7 +27,7 @@ export default function FundedNeedCard({ funded, selected, onSelect }: FundedNee
         <OrgMonogram logoUrl={funded.organization.logoUrl} size="sm" />
         <span className="min-w-0 flex flex-col gap-0.5">
           <span className="text-base font-semibold break-words">{funded.need.title}</span>
-          <span className="text-[13px] text-[#bdbdbd] truncate">{funded.organization.name}</span>
+          <span className="text-[13px] text-[#bdbdbd] sm:truncate">{funded.organization.name}</span>
         </span>
       </span>
       <span className="mt-3 pt-3 border-t border-[#262626] flex justify-between items-baseline gap-3">

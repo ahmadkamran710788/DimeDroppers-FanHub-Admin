@@ -96,7 +96,7 @@ export default function Transactions({ needId, allowedCategories }: Transactions
                     {[formatInstantDate(a.occurredAt), categoryLabel(a.merchantCategory)].filter(Boolean).join(" · ")}
                   </span>
                 </div>
-                <div className="flex shrink-0 flex-col items-end gap-0.5 text-right">
+                <div className="flex max-sm:max-w-[45%] shrink-0 flex-col items-end gap-0.5 text-right">
                   <span className={cn("font-semibold", kind.amount)}>{amountText(a)}</span>
                   <span className={cn("text-xs", kind.text)}>{statusText(a)}</span>
                 </div>

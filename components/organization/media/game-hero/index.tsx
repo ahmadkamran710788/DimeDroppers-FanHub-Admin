@@ -10,7 +10,7 @@ function Team({ team }: { team: MediaTeam }) {
   return (
     <div className="flex flex-col items-center gap-3 min-w-0 text-center">
       <TeamAvatar name={team.name} logo={team.logo} size={80} className="size-16 sm:size-20" />
-      <span className="max-w-[200px] text-base sm:text-lg leading-6 font-semibold text-white">{team.name}</span>
+      <span className="max-w-full sm:max-w-[200px] text-sm leading-5 sm:text-lg sm:leading-6 font-semibold text-white">{team.name}</span>
     </div>
   );
 }
@@ -29,17 +29,17 @@ export default function GameHero({ game: listed }: { game: MediaGame }) {
         {fullDate(game.start)}
       </span>
 
-      <div className="relative grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 px-4 sm:px-8 pt-14 pb-6 sm:py-16">
+      <div className="relative grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4 px-3 sm:px-8 pt-14 pb-6 sm:py-16">
         <Team team={game.home} />
         <div className="flex flex-col items-center gap-3">
           <span className="h-9 px-3.5 rounded-[8px] flex items-center bg-[#0B1424]/80 text-[15px] text-white whitespace-nowrap">
             {label}
           </span>
-          <span className="font-display font-extrabold text-[44px] sm:text-[64px] leading-none text-white whitespace-nowrap">
+          <span className="font-display font-extrabold text-[32px] min-[430px]:text-[44px] sm:text-[64px] leading-none text-white whitespace-nowrap">
             {hasScore ? (
               <>
                 {game.homeScore}
-                <span className="mx-4 sm:mx-8">-</span>
+                <span className="mx-2 min-[430px]:mx-4 sm:mx-8">-</span>
                 {game.awayScore}
               </>
             ) : (

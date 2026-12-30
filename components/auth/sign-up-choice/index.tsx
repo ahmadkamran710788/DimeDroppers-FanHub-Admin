@@ -38,7 +38,7 @@ export default function SignUpChoice() {
         <p className="text-[#a1a1aa]">How will you use Dime Fan Hub?</p>
       </div>
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))] gap-4">
         {CHOICES.map((choice) => (
           <ChoiceCard key={choice.href} choice={choice} />
         ))}
@@ -46,7 +46,7 @@ export default function SignUpChoice() {
 
       <p className="text-center text-[#d4d4d8]">
         Already have an account?{" "}
-        <Link href={routes.ui.signIn} className={AUTH_LINK}>
+        <Link href={routes.ui.signIn} className={`${AUTH_LINK} whitespace-nowrap`}>
           Sign in
         </Link>
       </p>

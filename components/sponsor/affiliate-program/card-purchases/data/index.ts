@@ -42,7 +42,7 @@ export const BILLING_HOLDS: ReadonlySet<CashbackHoldReason> = new Set([
 export const ORGANIZATION_SKIPS: ReadonlySet<string> = new Set(["NO_ACTIVE_ORGANIZATION"]);
 
 export const COLUMNS = ["DATE", "STORE", "AMOUNT", "STATUS", "OFFER", "COMMISSION", "CASHBACK"];
-export const GRID = "grid grid-cols-[1.1fr_1.2fr_0.8fr_1.1fr_1.3fr_0.8fr_1.2fr] gap-3 items-start";
+export const GRID = "grid grid-cols-[1.1fr_1.2fr_0.8fr_1.1fr_1.3fr_0.8fr_1.2fr] gap-3 items-start @max-[1040px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,1.1fr)_minmax(0,1.3fr)_minmax(0,0.9fr)_minmax(0,1.2fr)] @max-[800px]:gap-x-0";
 
 // A yyyy-mm-dd day's start or end in the viewer's time zone, as an ISO instant. The API reads a bare date as
 // midnight UTC, which would leave out the last day's purchases.

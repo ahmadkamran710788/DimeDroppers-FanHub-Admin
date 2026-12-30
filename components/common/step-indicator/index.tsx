@@ -18,21 +18,21 @@ interface StepIndicatorProps {
 }
 
 // Figma "Stepper": pills share the row (16px gaps round each 50px rule); each holds a 40px 20%-white circle with
-// the number and the title, 8px apart, inside 8px padding.
+// the number and the title, 8px apart, inside 8px padding. On phones only the step in progress shows its title; the others are their number.
 function PillSteps({ steps, current, className }: Omit<StepIndicatorProps, "variant">) {
   return (
-    <ol className={cn("flex items-center gap-4", className)}>
+    <ol className={cn("flex items-center gap-4 max-md:gap-2", className)}>
       {steps.map((step, i) => (
         <Fragment key={step.title}>
-          {i > 0 && <li aria-hidden className="w-[50px] h-0.5 shrink-0 bg-white/20" />}
+          {i > 0 && <li aria-hidden className="w-[50px] h-0.5 shrink-0 bg-white/20 max-md:w-auto max-md:flex-1 max-md:min-w-1" />}
           <li
             aria-current={i === current ? "step" : undefined}
-            className={cn("flex-1 min-w-0 p-2 rounded-[49px] flex items-center gap-2", i <= current ? "bg-steel-blue" : "bg-[#ffffff33]")}
+            className={cn("flex-1 min-w-0 p-2 rounded-[49px] flex items-center gap-2 max-md:flex-none max-md:p-1", i <= current ? "bg-steel-blue" : "bg-[#ffffff33]")}
           >
-            <span className="size-10 shrink-0 rounded-full bg-white/20 flex items-center justify-center text-base font-semibold leading-6 text-white">
+            <span className="size-10 max-md:size-8 shrink-0 rounded-full bg-white/20 flex items-center justify-center text-base font-semibold leading-6 text-white">
               {i + 1}
             </span>
-            <span className="min-w-0 truncate text-base font-semibold leading-6 text-white">{step.title}</span>
+            <span className={cn("min-w-0 truncate text-base font-semibold leading-6 text-white", i === current ? "max-md:pr-2" : "max-md:hidden")}>{step.title}</span>
           </li>
         </Fragment>
       ))}

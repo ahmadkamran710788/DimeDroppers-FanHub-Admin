@@ -25,7 +25,7 @@ const PAGE_SIZE = 10;
 
 // Figma 1375:13252 at its 1072px table: Team 296 (the rest when wider), Sport 136, Level 120, Head coach 128,
 // Athletes 88, Fundraising 112, Campaigns 112, Actions 80.
-const COLUMNS = "grid grid-cols-[minmax(296px,1fr)_136px_120px_128px_88px_112px_112px_80px]";
+const COLUMNS = "grid grid-cols-[minmax(296px,1fr)_136px_120px_128px_88px_112px_112px_80px] @max-[1072px]:grid-cols-[minmax(0,260fr)_minmax(0,136fr)_minmax(0,104fr)_minmax(min-content,104fr)_minmax(min-content,80fr)_minmax(min-content,104fr)_minmax(min-content,112fr)_minmax(min-content,72fr)]";
 
 const GENDERS = ["Boys", "Girls", "Coed"];
 const FILTER_LABEL = "text-white leading-6";
@@ -97,7 +97,7 @@ export default function FundraisingTeams({ departments, campaignsByTeam, loading
 
   return (
     <>
-      <div className="flex items-start gap-6">
+      <div className="flex max-sm:flex-wrap items-start gap-6 max-sm:gap-4">
         <SearchInput
           value={query}
           onChange={(e) => {
@@ -105,7 +105,7 @@ export default function FundraisingTeams({ departments, campaignsByTeam, loading
             setPage(1);
           }}
           aria-label="Search teams"
-          className="flex-1 min-w-0"
+          className="flex-1 min-w-0 max-sm:basis-full"
         />
         <FiltersPopover
           activeCount={Object.values(filters).filter(Boolean).length}
@@ -150,8 +150,8 @@ export default function FundraisingTeams({ departments, campaignsByTeam, loading
       </div>
 
       <div className="flex flex-col">
-        <div className="overflow-x-auto">
-          <div className={cn(COLUMNS, "min-w-[1072px]")}>
+        <div className="overflow-x-auto" data-stack="wide">
+          <div className={COLUMNS} data-table>
             <HeadCell className="pl-12">Team</HeadCell>
             <HeadCell>Sport</HeadCell>
             <HeadCell>Level</HeadCell>
@@ -175,9 +175,9 @@ export default function FundraisingTeams({ departments, campaignsByTeam, loading
                 const count = r.campaigns.length;
                 return (
                   <Fragment key={r.team.id}>
-                    <div className={cn("col-span-full grid grid-cols-subgrid items-center py-4 bg-[#ffffff0a]", RULE)}>
+                    <div data-row className={cn("col-span-full grid grid-cols-subgrid items-center py-4 bg-[#ffffff0a]", RULE)}>
                       {/* TEAM: the toggle only when the team has campaigns; otherwise the name lines up after its space. */}
-                      <div className={cn("min-w-0 pr-2 flex items-center gap-2", count ? "pl-4" : "pl-12")}>
+                      <div data-main className={cn("min-w-0 pr-2 flex items-center gap-2", count ? "pl-4" : "pl-12")}>
                         {count > 0 && (
                           <ExpandToggle
                             expanded={expanded}
@@ -189,33 +189,33 @@ export default function FundraisingTeams({ departments, campaignsByTeam, loading
                         <span className="min-w-0 text-base font-medium leading-6 text-white truncate">{r.team.name}</span>
                       </div>
                       {/* SPORT */}
-                      <div className="min-w-0 px-2 flex items-center gap-1">
+                      <div data-label="Sport" className="min-w-0 px-2 flex items-center gap-1">
                         <Image src={sportRowIcon(r.sport.name)} alt="" width={24} height={24} className="size-6 shrink-0" />
                         <span className={cn(BODY, "truncate")}>{r.sport.name}</span>
                       </div>
                       {/* LEVEL */}
-                      <div className="min-w-0 px-2">
+                      <div data-label="Level" className="min-w-0 px-2">
                         <p className={cn(BODY, "truncate")}>{r.team.level ?? "—"}</p>
                       </div>
                       {/* HEAD COACH and ATHLETES: not in the teams API yet. */}
-                      <div className="min-w-0 px-2">
+                      <div data-label="Head coach" className="min-w-0 px-2">
                         <p className={BODY}>—</p>
                       </div>
-                      <div className="pl-2 pr-4 flex justify-end">
+                      <div data-label="Athletes" className="pl-2 pr-4 flex justify-end">
                         <p className={BODY}>—</p>
                       </div>
                       {/* FUNDRAISING: Active while one of its campaigns takes donations. */}
-                      <div className="px-2 flex">
+                      <div data-label="Fundraising" className="px-2 flex">
                         <FundraisingChip active={r.active} />
                       </div>
                       {/* CAMPAIGNS */}
-                      <div className="min-w-0 px-2">
+                      <div data-label="Campaigns" className="min-w-0 px-2">
                         <p className={cn(BODY, "whitespace-nowrap", !count && "opacity-50")}>
                           {count ? plural(count, "campaign") : "No campaigns"}
                         </p>
                       </div>
                       {/* ACTIONS */}
-                      <div className="pl-2 pr-4 flex justify-end">
+                      <div data-menu className="pl-2 pr-4 flex justify-end">
                         <RowActionsMenu
                           ariaLabel={`Actions for ${r.team.name}`}
                           className="aria-expanded:border-white aria-expanded:bg-[#ffffff1f]"

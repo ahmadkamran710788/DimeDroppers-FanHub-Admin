@@ -146,6 +146,7 @@ export default function EventTeamsTable({ eventId }: { eventId: string }) {
     {
       header: "",
       cls: "w-[150px] shrink-0 py-3 justify-end",
+      keepWidth: true,
       cell: (t) => (
         // The row click opens the campaigns; the wrapper keeps this click from reaching it.
         <span onClick={(e) => e.stopPropagation()}>
@@ -193,6 +194,7 @@ export default function EventTeamsTable({ eventId }: { eventId: string }) {
         <p className="py-12 text-center text-sm text-error">{current.error}</p>
       ) : (
         <GenericTable
+          stacked="wide"
           columns={columns}
           rows={rows}
           getKey={(t) => t.id}

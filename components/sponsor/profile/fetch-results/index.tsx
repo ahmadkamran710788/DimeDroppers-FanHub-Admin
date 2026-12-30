@@ -66,7 +66,6 @@ export default function FetchResults({ result, brandName }: FetchResultsProps) {
         onChange={setTab}
         labels={Object.fromEntries(blocks.map((b) => [b.area.key, b.area.label]))}
         counts={Object.fromEntries(blocks.map((b) => [b.area.key, b.locationCount]))}
-        className="flex-wrap gap-y-3"
       />
       <p className="text-sm text-[#a8a8a8]">
         {area.error

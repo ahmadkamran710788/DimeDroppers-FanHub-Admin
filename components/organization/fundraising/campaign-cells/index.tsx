@@ -46,7 +46,7 @@ export function ProgressBar({ percent, className }: { percent: number; className
 // The bar and its percentage, right-aligned in the Progress column.
 export function ProgressCell({ campaign, barClassName }: { campaign: Campaign; barClassName: string }) {
   return (
-    <div className="flex items-center justify-end gap-2">
+    <div className="flex items-center justify-end gap-2 @max-[800px]:justify-start">
       <ProgressBar percent={campaign.progressPercent} className={barClassName} />
       <span className={cn(BODY, "whitespace-nowrap text-right")}>{`${campaign.progressPercent}%`}</span>
     </div>
@@ -56,7 +56,7 @@ export function ProgressCell({ campaign, barClassName }: { campaign: Campaign; b
 // "$210" over "3 donations", right-aligned.
 export function RaisedCell({ campaign }: { campaign: Campaign }) {
   return (
-    <div className="min-w-0 flex flex-col items-end gap-1 text-right">
+    <div className="min-w-0 flex flex-col items-end gap-1 text-right @max-[800px]:items-start @max-[800px]:text-left">
       <span className={BODY}>{formatMoney(campaign.currentAmount)}</span>
       <span className={SUB}>{plural(campaign.donationCount, "donation")}</span>
     </div>

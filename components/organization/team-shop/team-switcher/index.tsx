@@ -64,7 +64,7 @@ export default function TeamSwitcher({ teams, value, onChange, className }: Team
       >
         <Crest src={crest} size={40} />
         <span className="min-w-0 flex flex-col">
-          <span className="text-base font-semibold leading-6 text-white truncate">{team.name}</span>
+          <span className="text-base font-semibold leading-6 text-white sm:truncate">{team.name}</span>
           <span className="text-xs leading-[19px] text-[#ffffff99] truncate">{`Coach ${team.headCoach}`}</span>
         </span>
         <Image

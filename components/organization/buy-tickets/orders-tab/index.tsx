@@ -42,7 +42,7 @@ const FILTER_LABEL = "text-white leading-6";
 
 // Figma 10.2 at its 1072px table: Buyer 236, Tickets 448, Total 120, Status 120, Date 148. Buyer and Tickets share any
 // other width in that ratio; narrower, they shrink to their minimums and then the table scrolls sideways.
-const COLUMNS = "grid grid-cols-[minmax(180px,236fr)_minmax(240px,448fr)_120px_120px_148px] min-w-[808px]";
+const COLUMNS = "grid grid-cols-[minmax(180px,236fr)_minmax(232px,448fr)_120px_120px_148px] min-w-[800px]";
 const RULE = "shadow-[inset_0px_-1px_0px_0px_#ffffff33]";
 const HEAD = "py-3 px-2 text-xs font-medium leading-4 uppercase text-[#ffffffb3] whitespace-nowrap";
 
@@ -158,9 +158,9 @@ export default function OrdersTab({ campaigns }: OrdersTabProps) {
       </div>
 
       <div className="flex flex-col">
-        <div className="overflow-x-auto">
-          <div className={COLUMNS}>
-            <div className={cn("col-span-full grid grid-cols-subgrid h-10 bg-[#ffffff14]", RULE)}>
+        <div className="overflow-x-auto" data-stack="wide">
+          <div className={COLUMNS} data-table>
+            <div data-head className={cn("col-span-full grid grid-cols-subgrid h-10 bg-[#ffffff14]", RULE)}>
               <span className={cn(HEAD, "pl-4")}>Buyer</span>
               <span className={HEAD}>Tickets</span>
               <span className={HEAD}>Total</span>
@@ -184,6 +184,7 @@ export default function OrdersTab({ campaigns }: OrdersTabProps) {
                   <button
                     key={o.id}
                     type="button"
+                    data-row
                     onClick={() => setOpen(o)}
                     aria-label={`Order details for ${o.holderName || "Guest"}`}
                     className={cn(
@@ -192,12 +193,12 @@ export default function OrdersTab({ campaigns }: OrdersTabProps) {
                     )}
                   >
                     {/* BUYER */}
-                    <span className="min-w-0 pl-4 pr-2 py-4 flex flex-col gap-1">
+                    <span data-main className="min-w-0 pl-4 pr-2 py-4 flex flex-col gap-1">
                       <span className="text-base font-semibold leading-6 text-white truncate">{o.holderName || "Guest"}</span>
                       <span className="text-xs leading-[19px] text-[#ffffff99] truncate">{o.holderEmail || "—"}</span>
                     </span>
                     {/* TICKETS */}
-                    <span className="min-w-0 px-2 py-4 flex flex-col gap-1 text-sm leading-5">
+                    <span data-label="Tickets" data-wide className="min-w-0 px-2 py-4 flex flex-col gap-1 text-sm leading-5">
                       {o.lines.length === 0 && <span className="text-white">—</span>}
                       {o.lines.slice(0, LINES_SHOWN).map((l) => (
                         <span key={l.id} className="text-white truncate" title={lineText(l)}>
@@ -209,7 +210,7 @@ export default function OrdersTab({ campaigns }: OrdersTabProps) {
                       )}
                     </span>
                     {/* TOTAL */}
-                    <span className="px-2 py-4 flex flex-col gap-1">
+                    <span data-label="Total" className="px-2 py-4 flex flex-col gap-1">
                       <span className="text-base font-semibold leading-6 text-white whitespace-nowrap">{formatMoney(o.total)}</span>
                       {o.dimesDiscount > 0 && (
                         <span className="text-xs leading-[19px] text-[#ffffff99] whitespace-nowrap">
@@ -218,11 +219,11 @@ export default function OrdersTab({ campaigns }: OrdersTabProps) {
                       )}
                     </span>
                     {/* STATUS */}
-                    <span className="px-2 py-4 flex">
+                    <span data-label="Status" className="px-2 py-4 flex">
                       <StatusPill label={chip.label} color={chip.color} textClassName={chip.text} />
                     </span>
                     {/* DATE */}
-                    <span className="pl-2 pr-4 py-4 text-right text-sm leading-5 text-white whitespace-nowrap">
+                    <span data-label="Date" className="pl-2 pr-4 py-4 text-right text-sm leading-5 text-white whitespace-nowrap">
                       {fmtDate(o.paidAt ?? o.createdAt)}
                     </span>
                   </button>

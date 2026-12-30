@@ -4,6 +4,7 @@ import { useState } from "react";
 import Button from "@/components/common/button";
 import Input from "@/components/common/input";
 import Modal from "@/components/common/modal";
+import ModalActions from "@/components/common/modal-actions";
 import Select from "@/components/common/select";
 import { editTeamSchema } from "@/components/organization/teams/edit-team-modal/schema";
 import { TEAM_GENDER_OPTIONS, TEAM_LEVEL_OPTIONS, withCurrent } from "@/components/organization/teams/team-options";
@@ -97,10 +98,10 @@ export default function EditTeamModal({ team, sport, departments, onClose, onSav
           />
         </div>
       </div>
-      <div className="w-full flex gap-3">
+      <ModalActions>
         <Button label="Cancel" variant="secondary" onClick={onClose} fullWidth />
         <Button label={saving ? "Saving…" : "Save Changes"} variant="cta" onClick={save} disabled={saving} fullWidth />
-      </div>
+      </ModalActions>
     </Modal>
   );
 }

@@ -190,7 +190,7 @@ function LogoPicker({ kind, brandName, logos, disabled, onPick }: LogoPickerProp
 
       {kind.missing ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-[10px] border border-[#854d0e] bg-[#2b1d05] px-[14px] py-3">
-          <span className="flex-1 min-w-[200px] text-[13px] text-[#fcd34d]">
+          <span className="flex-1 min-w-[min(200px,100%)] text-[13px] text-[#fcd34d]">
             Upload your {kind.label.toLowerCase()} first. Fans see {kind.meanwhile} here until you do.
           </span>
           <Button
@@ -235,8 +235,8 @@ function LogoPicker({ kind, brandName, logos, disabled, onPick }: LogoPickerProp
                   imageClassName="p-0.5"
                 />
                 <span className="flex flex-col items-start gap-px min-w-0">
-                  <span className="truncate max-w-[180px]">{option.name}</span>
-                  {option.sub && <span className="text-[11px] text-[#a8a8a8] truncate max-w-[180px]">{option.sub}</span>}
+                  <span className="truncate max-w-[180px] max-sm:max-w-[150px]">{option.name}</span>
+                  {option.sub && <span className="text-[11px] text-[#a8a8a8] truncate max-w-[180px] max-sm:max-w-[150px]">{option.sub}</span>}
                 </span>
               </button>
             );

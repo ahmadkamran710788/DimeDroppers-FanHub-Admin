@@ -26,7 +26,7 @@ export default function CardSetup({ verification, tracking, readOnly, onEdit }: 
       : verification.label;
 
   return (
-    <div className="basis-full flex flex-col gap-2.5 border-t border-[#262626] pt-3">
+    <div className="basis-full min-w-0 flex flex-col gap-2.5 border-t border-[#262626] pt-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <StatusBadge
           label={label}

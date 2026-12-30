@@ -146,9 +146,10 @@ export default function ReviewStep({
               className="h-[38px] px-[14px] rounded-[8px] border border-[#4f46e5] bg-[#13122b] text-[#e0e7ff] text-sm font-medium backdrop-blur-none hover:bg-[#1d1b40]"
             />
           </div>
-          <dl className="grid grid-cols-[minmax(110px,200px)_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+          {/* On phones each label sits over its value. */}
+          <dl className="grid grid-cols-1 sm:grid-cols-[minmax(110px,200px)_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
             {group.rows.map((row) => (
-              <div key={row.label} className="contents">
+              <div key={row.label} className="min-w-0 sm:contents">
                 <dt className="text-[#a1a1aa]">{row.label}</dt>
                 <dd className="m-0 text-white break-words">{row.value || "—"}</dd>
               </div>

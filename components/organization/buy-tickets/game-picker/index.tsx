@@ -72,8 +72,8 @@ export function GameRow({ game, name, details, checked, onToggle }: GameRowProps
     <button type="button" onClick={onToggle} disabled={!!reason} className={PICKER_ROW}>
       <Checkbox variant="light" checked={checked} className={cn(reason && "opacity-40")} />
       <span className={cn("flex-1 min-w-0 flex flex-col gap-1", reason && "opacity-60")}>
-        <span className="text-base font-semibold leading-6 text-white truncate">{name}</span>
-        <span className="text-xs leading-[19px] text-[#ffffff99] truncate">{details}</span>
+        <span className="text-base font-semibold leading-6 text-white sm:truncate">{name}</span>
+        <span className="text-xs leading-[19px] text-[#ffffff99] sm:truncate">{details}</span>
       </span>
       {reason && <StatusPill label={reason} color="bg-[#ffffff1a]" textClassName="text-[#cccccc]" className="max-w-[45%]" />}
       {!reason && game.ended && <StatusPill label="Ended" color="bg-[#ffffff1a]" textClassName="text-[#cccccc]" />}

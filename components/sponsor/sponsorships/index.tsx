@@ -71,7 +71,7 @@ function SponsorshipTabs({ tabs, tier, initialTab }: SponsorshipTabsProps) {
 
   return (
     <div className="flex flex-col gap-8">
-      <Tabs tabs={tabs} active={tab} onChange={open} labels={TAB_LABELS} badges={badges} className="flex-wrap" />
+      <Tabs tabs={tabs} active={tab} onChange={open} labels={TAB_LABELS} badges={badges} />
       {tabs.map((t) =>
         opened.has(t) ? (
           <div key={t} role="tabpanel" aria-label={`${TAB_LABELS[t]} (${badges[t].toLowerCase()})`} hidden={t !== tab}>

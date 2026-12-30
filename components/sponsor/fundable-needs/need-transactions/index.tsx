@@ -72,7 +72,7 @@ export default function NeedTransactions({ needId, allowedCategories, refresh }:
     slug ? (allowedCategories.find((c) => c.stripeCategory === slug)?.label ?? humanizeSlug(slug)) : null;
 
   return (
-    <div className={cn(CARD, "rounded-[8px] px-[22px] pt-[22px] pb-2 text-white")}>
+    <div className={cn(CARD, "rounded-[8px] px-[22px] max-sm:px-4 pt-[22px] pb-2 text-white")}>
       <div className="flex flex-wrap justify-between items-baseline gap-3 pb-3">
         <h3 className="font-display font-black text-xl lg:text-[28px] uppercase leading-tight">Transactions</h3>
         {report && (
@@ -101,7 +101,7 @@ export default function NeedTransactions({ needId, allowedCategories, refresh }:
           {report && report.refunds.length > 0 && (
             <ul className="border-t border-[#222]">
               {report.refunds.map((refund, i) => (
-                <li key={refund.id ?? i} className="flex gap-[14px] items-center py-4">
+                <li key={refund.id ?? i} className="flex gap-[14px] max-sm:gap-2.5 items-center py-4">
                   <span aria-hidden="true" className="size-2.5 flex-none rounded-full bg-[#b48cff]" />
                   <div className="flex-auto min-w-0">
                     <div className="text-base font-semibold">Unused funds refunded to you</div>
@@ -111,7 +111,7 @@ export default function NeedTransactions({ needId, allowedCategories, refresh }:
                         .join(" · ")}
                     </div>
                   </div>
-                  <div className="min-w-[90px] text-right text-base font-bold text-[#a3e3a5]">
+                  <div className="shrink-0 min-w-[90px] whitespace-nowrap text-right text-base font-bold text-[#a3e3a5]">
                     {`+${dollars(refund.amountCents)}`}
                   </div>
                 </li>
@@ -133,14 +133,14 @@ export default function NeedTransactions({ needId, allowedCategories, refresh }:
                   placeLabel(t.merchantCity, t.merchantState),
                 ].filter(Boolean);
                 return (
-                  <li key={t.id} className="flex gap-[14px] items-center py-4 border-t border-[#222]">
+                  <li key={t.id} className="flex gap-[14px] max-sm:gap-2.5 items-center py-4 border-t border-[#222]">
                     <span aria-hidden="true" className={cn("size-2.5 flex-none rounded-full", kind.dot)} />
                     <div className="flex-auto min-w-0">
                       <div className="text-base font-semibold break-words">{t.merchantName || "Card purchase"}</div>
                       <div className="mt-0.5 text-[13px] text-[#bdbdbd]">{meta.join(" · ")}</div>
                       <div className={cn("mt-0.5 text-[13px]", kind.text)}>{statusLine(t)}</div>
                     </div>
-                    <div className={cn("min-w-[90px] text-right text-base font-bold", kind.amount)}>
+                    <div className={cn("shrink-0 min-w-[90px] whitespace-nowrap text-right text-base font-bold", kind.amount)}>
                       {`${kind.sign}${dollars(t.amountCents)}`}
                     </div>
                   </li>

@@ -138,9 +138,9 @@ export default function BusinessDetails({ overview }: BusinessDetailsProps) {
           </div>
         </div>
       ) : (
-        <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
           {rows.map(([label, value]) => (
-            <div key={label} className="flex flex-col gap-1">
+            <div key={label} className="min-w-0 flex flex-col gap-1">
               <dt className={LABEL}>{label}</dt>
               <dd className={cn("text-[15px] text-white break-words")}>{value}</dd>
             </div>

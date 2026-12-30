@@ -153,7 +153,6 @@ export default function TeamShopPage() {
             "Digital collectibles": count("Collectible"),
           }}
           size="panel"
-          className="overflow-x-auto overflow-y-hidden"
         />
 
         <div className="flex flex-col md:flex-row md:items-end gap-4">
@@ -183,9 +182,9 @@ export default function TeamShopPage() {
         </div>
 
         <div className="flex flex-col">
-          <div className="overflow-x-auto">
-            <div className={COLUMNS}>
-              <div className={cn("col-span-full grid grid-cols-subgrid bg-[#ffffff14]", RULE)}>
+          <div className="overflow-x-auto" data-stack="wide">
+            <div className={COLUMNS} data-table>
+              <div data-head className={cn("col-span-full grid grid-cols-subgrid bg-[#ffffff14]", RULE)}>
                 <span className={cn(HEAD, "pl-4")}>Product</span>
                 <span className={HEAD}>Type</span>
                 <span className={HEAD}>Price</span>
@@ -204,9 +203,9 @@ export default function TeamShopPage() {
                 rows.map((p) => {
                   const chip = STATUS_CHIP[p.status];
                   return (
-                    <div key={p.id} className={cn("col-span-full grid grid-cols-subgrid items-center bg-[#ffffff0a]", RULE)}>
+                    <div key={p.id} data-row className={cn("col-span-full grid grid-cols-subgrid items-center bg-[#ffffff0a]", RULE)}>
                       {/* PRODUCT */}
-                      <div className={cn(CELL, "pl-4 flex items-center gap-3")}>
+                      <div data-main className={cn(CELL, "pl-4 flex items-center gap-3")}>
                         <span
                           className={cn("relative size-12 shrink-0 rounded-[8px] overflow-hidden", p.type === "Merch" && "bg-white")}
                         >
@@ -228,11 +227,11 @@ export default function TeamShopPage() {
                         </span>
                       </div>
                       {/* TYPE */}
-                      <div className={cn(CELL, "flex")}>
+                      <div data-label="Type" className={cn(CELL, "flex")}>
                         <StatusPill label={PRODUCT_TYPE_LABEL[p.type]} color={TYPE_CHIP[p.type]} textClassName="text-white" />
                       </div>
                       {/* PRICE */}
-                      <div className={cn(CELL, "flex flex-col gap-1")}>
+                      <div data-label="Price" className={cn(CELL, "flex flex-col gap-1")}>
                         <span className="text-sm leading-5 text-white whitespace-nowrap">{formatMoney(p.price)}</span>
                         <span className="flex items-start gap-1 text-xs leading-[19px] text-[#ffffff99] whitespace-nowrap">
                           <Image src="/icons/icon-dime-18.svg" alt="" width={18} height={18} className="size-[18px] shrink-0" />
@@ -243,13 +242,13 @@ export default function TeamShopPage() {
                         </span>
                       </div>
                       {/* DETAILS */}
-                      <div className={cn(CELL, "text-sm leading-5 text-white whitespace-nowrap truncate")}>{productDetail(p)}</div>
+                      <div data-label="Details" className={cn(CELL, "text-sm leading-5 text-white whitespace-nowrap truncate")}>{productDetail(p)}</div>
                       {/* STATUS */}
-                      <div className={cn(CELL, "flex")}>
+                      <div data-label="Status" className={cn(CELL, "flex")}>
                         <StatusPill label={p.status} color={chip.color} textClassName={chip.text} />
                       </div>
                       {/* ACTIONS */}
-                      <div className={cn(CELL, "pr-4 flex justify-end")}>
+                      <div data-menu className={cn(CELL, "pr-4 flex justify-end")}>
                         <RowActionsMenu
                           ariaLabel={`Actions for ${p.name}`}
                           // Figma's Team Shop "Row actions": no bottom rule, and a hover (or the open menu) lights the

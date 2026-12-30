@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import Button from "@/components/common/button";
 import Input from "@/components/common/input";
 import Modal from "@/components/common/modal";
+import ModalActions from "@/components/common/modal-actions";
 import Select from "@/components/common/select";
 import type { TeamShopProduct } from "@/components/organization/team-shop/data";
 import { TEAMS } from "@/components/organization/teams/data";
@@ -82,7 +83,7 @@ export default function AddToStore({ item, className }: AddToStoreProps) {
           openPopup();
         }}
         className={cn(
-          "cursor-pointer h-9 px-3 rounded-[8px] flex items-center justify-center gap-1.5 text-sm font-medium transition-colors",
+          "cursor-pointer h-9 max-sm:h-auto max-sm:min-h-9 max-sm:py-1.5 px-3 rounded-[8px] flex items-center justify-center gap-1.5 text-sm font-medium transition-colors [&>svg]:shrink-0",
           inStore ? "bg-success/15 text-success hover:bg-success/25" : "bg-white/10 text-white hover:bg-white/20",
           className
         )}
@@ -145,10 +146,10 @@ export default function AddToStore({ item, className }: AddToStoreProps) {
                   />
                 )}
               </div>
-              <div className="w-full flex gap-3">
+              <ModalActions>
                 <Button label="Cancel" variant="secondary" onClick={() => setOpen(false)} fullWidth className="cursor-pointer" />
                 <Button label="Add to Store" variant="cta" onClick={save} fullWidth className="cursor-pointer" />
-              </div>
+              </ModalActions>
             </Modal>
           </div>,
           document.body

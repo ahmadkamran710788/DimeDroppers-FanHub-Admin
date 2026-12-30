@@ -159,7 +159,7 @@ export default function AffiliateStores() {
           }}
           placeholder="Search name, address, city, state or ZIP"
           aria-label="Search stores"
-          className="flex-1 min-w-[220px] max-w-[420px]"
+          className="flex-1 min-w-[min(220px,100%)] max-w-[420px]"
         />
       </div>
 

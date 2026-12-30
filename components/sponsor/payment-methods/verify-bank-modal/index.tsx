@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import Button from "@/components/common/button";
 import Input from "@/components/common/input";
 import Modal from "@/components/common/modal";
+import ModalActions from "@/components/common/modal-actions";
 import { verifyAmountsSchema, verifyCodeSchema } from "@/components/sponsor/payment-methods/schema";
 import { sponsorRequest } from "@/components/sponsor/sponsor-api";
 import { validateAndSetErrors } from "@/utils/validation";
@@ -144,7 +145,7 @@ export default function VerifyBankModal({ method, onClose, onVerified }: VerifyB
               {failure}
             </p>
           )}
-          <div className="flex gap-3">
+          <ModalActions>
             <Button label="Cancel" variant="secondary" onClick={handleClose} disabled={verifying} fullWidth />
             <Button
               label={verifying ? "Verifying…" : "Verify"}
@@ -153,7 +154,7 @@ export default function VerifyBankModal({ method, onClose, onVerified }: VerifyB
               disabled={verifying}
               fullWidth
             />
-          </div>
+          </ModalActions>
         </div>
       )}
     </Modal>

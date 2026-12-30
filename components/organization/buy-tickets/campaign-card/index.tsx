@@ -23,9 +23,9 @@ function Campaign({ campaign, onEdit }: { campaign: TicketCampaign; onEdit: () =
   const { ticketsSold, grossSales, ticketsScanned } = campaign.sales;
   return (
     <div className="min-w-0 rounded-[8px] border border-[#ffffff1a] p-4 flex flex-col gap-4">
-      <div className="flex items-center gap-2">
-        <div className="flex-1 min-w-0 flex items-center gap-2">
-          <span className="min-w-0 truncate text-base font-semibold leading-6 text-white" title={campaign.title}>
+      <div className="flex items-center max-sm:items-start gap-2">
+        <div className="flex-1 min-w-0 flex items-center gap-2 max-sm:flex-col max-sm:items-start max-sm:gap-1">
+          <span className="min-w-0 max-sm:max-w-full sm:truncate text-base font-semibold leading-6 text-white" title={campaign.title}>
             {campaign.title}
           </span>
           <StatusPill label={chip.label} color={chip.color} textClassName={chip.text} />
@@ -42,8 +42,8 @@ function Campaign({ campaign, onEdit }: { campaign: TicketCampaign; onEdit: () =
 
       <ul className="flex flex-col">
         {types.map((t) => (
-          <li key={t.id} className="flex items-center gap-2 py-2 border-b border-[#ffffff14]">
-            <span className="flex-1 min-w-0 truncate text-sm leading-5 text-white" title={t.title}>
+          <li key={t.id} className="flex items-center gap-2 max-sm:flex-wrap max-sm:justify-between max-sm:gap-y-0.5 py-2 border-b border-[#ffffff14]">
+            <span className="flex-1 max-sm:basis-full min-w-0 sm:truncate text-sm leading-5 text-white" title={t.title}>
               {t.title}
             </span>
             <span className="shrink-0 text-xs leading-[19px] text-[#ffffff99] whitespace-nowrap">

@@ -70,7 +70,7 @@ export function PackageCard({ pkg, games, maxPriceCents, onEdit, className }: Pa
       <ForSale pkg={pkg} />
       <Name pkg={pkg} />
       <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-2 whitespace-nowrap">
+        <div className="flex items-center gap-2 whitespace-nowrap max-sm:flex-wrap max-sm:gap-y-0">
           <p className="font-display font-extrabold text-[48px] leading-[56px] uppercase">{formatCents(pkg.slotValueTotalCents, pkg.currency)}</p>
           <p className={MUTED}>per game</p>
         </div>

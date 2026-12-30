@@ -17,7 +17,7 @@ export default function NoteCard({ note, onOpen, onDelete }: NoteCardProps) {
     <div className="flex items-start gap-2 rounded-[12px] pr-3 pt-4 bg-surface-07 transition-colors hover:bg-white/10">
       {/* A clickable card, not an action button. */}
       <button type="button" onClick={onOpen} className="flex-1 min-w-0 flex flex-col gap-2 px-4 sm:px-6 pb-5 text-left">
-        <span className="text-base sm:text-lg font-semibold text-white truncate">{note.name}</span>
+        <span className="text-base sm:text-lg font-semibold text-white sm:truncate max-sm:wrap-break-word">{note.name}</span>
         <span className="text-sm text-white/50">{formatStamp(note.createdAt)}</span>
         <span className="text-sm text-white/70 line-clamp-3 whitespace-pre-line wrap-break-word">{htmlToText(note.description)}</span>
       </button>

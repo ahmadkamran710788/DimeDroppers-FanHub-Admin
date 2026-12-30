@@ -74,7 +74,6 @@ export default function FundableNeeds({ initialTab = "browse", returnedPayment }
         onChange={open}
         labels={TAB_LABELS}
         counts={fundedTotal === null ? undefined : { funded: fundedTotal }}
-        className="flex-wrap"
       />
       {TABS.map((t) => (
         <div key={t} role="tabpanel" aria-label={TAB_LABELS[t]} hidden={t !== tab}>

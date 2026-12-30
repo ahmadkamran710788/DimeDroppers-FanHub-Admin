@@ -66,7 +66,7 @@ export default function OrganizationTypeChoice() {
 
       <p className="text-center text-[#d4d4d8]">
         Already have an account?{" "}
-        <Link href={routes.ui.signIn} className={AUTH_LINK}>
+        <Link href={routes.ui.signIn} className={`${AUTH_LINK} whitespace-nowrap`}>
           Sign in
         </Link>
       </p>

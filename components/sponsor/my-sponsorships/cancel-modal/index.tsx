@@ -4,6 +4,7 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 import Button from "@/components/common/button";
 import Modal from "@/components/common/modal";
+import ModalActions from "@/components/common/modal-actions";
 import Textarea from "@/components/common/textarea";
 import { sponsorRequest } from "@/components/sponsor/sponsor-api";
 import { routes } from "@/utils/routes";
@@ -67,7 +68,7 @@ export default function CancelModal({ target, onClose, onDone }: CancelModalProp
           maxLength={500}
           rows={3}
         />
-        <div className="flex gap-3">
+        <ModalActions>
           <Button label="Keep it" variant="secondary" onClick={handleClose} disabled={loading} fullWidth />
           <Button
             label={loading ? "Cancelling…" : "Cancel sponsorship"}
@@ -76,7 +77,7 @@ export default function CancelModal({ target, onClose, onDone }: CancelModalProp
             disabled={loading}
             fullWidth
           />
-        </div>
+        </ModalActions>
       </div>
     </Modal>
   );

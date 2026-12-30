@@ -72,7 +72,6 @@ export default function BrandPlacements({ initialTab = "setup" }: BrandPlacement
         onChange={pickTab}
         labels={PLACEMENTS_TAB_LABELS}
         icons={TAB_ICONS}
-        className="flex-wrap gap-y-3"
       />
 
       {/* Both stay mounted, so uploads and the inventory picks survive a switch. */}
