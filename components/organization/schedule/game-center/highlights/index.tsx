@@ -16,7 +16,7 @@ interface HighlightsSectionProps {
 // "Video" tab: grid of the game's top highlight clips.
 export default function HighlightsSection({ highlights, onPlay, onSeeAll, renderAction, className }: HighlightsSectionProps) {
   return (
-    <div className={cn("px-6 py-8 flex flex-col gap-6", className)}>
+    <div className={cn("px-4 sm:px-6 py-8 flex flex-col gap-6", className)}>
       <div className="flex items-center justify-between gap-4">
         <h3 className="font-display font-extrabold text-[32px] lg:text-[40px] uppercase leading-none text-white">
           Top Highlights
@@ -24,7 +24,7 @@ export default function HighlightsSection({ highlights, onPlay, onSeeAll, render
         <button
           type="button"
           onClick={onSeeAll}
-          className="flex items-center gap-2 text-sm font-medium text-white hover:opacity-80 transition-opacity"
+          className="shrink-0 min-h-6 flex items-center gap-2 text-sm font-medium text-white hover:opacity-80 transition-opacity"
         >
           See All
           <ArrowRight className="size-5" strokeWidth={1.5} />

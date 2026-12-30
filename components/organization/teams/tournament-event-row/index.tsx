@@ -28,11 +28,11 @@ export function TeamRow({ team, href }: { team: TreeTeam; href?: string }) {
     .join(" · ");
   const body = (
     <>
-      <div className="flex flex-col gap-0.5 min-w-0">
+      <div className="flex flex-col gap-0.5 min-w-0 max-sm:w-full">
         <span className="text-sm font-medium text-white break-words">{team.name}</span>
         {meta && <span className="text-xs text-white/50 capitalize">{meta}</span>}
       </div>
-      <div className="shrink-0 flex items-center gap-4 text-xs text-white/60">
+      <div className="shrink-0 max-sm:w-full flex items-center gap-4 text-xs text-white/60">
         <span className="flex items-center gap-1.5">
           <Users className="size-4" strokeWidth={1.5} />
           {plural(team.playerCount, "player", "players")}
@@ -41,11 +41,12 @@ export function TeamRow({ team, href }: { team: TreeTeam; href?: string }) {
           <Heart className="size-4" strokeWidth={1.5} />
           {plural(team.followerCount, "follower", "followers")}
         </span>
-        {href && <ChevronRight className="size-4" />}
+        {href && <ChevronRight className="size-4 max-sm:ml-auto" />}
       </div>
     </>
   );
-  const row = "flex items-center justify-between gap-3 px-4 py-3";
+  // On phones the counts go under the name, the arrow at their end.
+  const row = "flex max-sm:flex-wrap items-center justify-between gap-3 max-sm:gap-y-2 px-4 max-sm:px-2 py-3";
   return (
     <li className="border-b border-white/10 last:border-b-0">
       {href ? (

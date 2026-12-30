@@ -34,6 +34,9 @@ interface FilterDropdownProps {
   // Figma's Fundraising status menu (1379:10202): the picked option keeps its weight and gets a check at its end,
   // and the trigger's chevron stays put while open. Off by default, so the other menus stay as they are.
   checkSelected?: boolean;
+  // On phones the trigger fills its row, the chevron at its end, and long labels wrap (the School Dashboard's games
+  // filter, the tournament event and division pickers). On wider screens it never outgrows its row.
+  fullOnPhone?: boolean;
 }
 
 // Single-select dropdown filter (Figma "Filter dropdown"): a 40px trigger with the option list in the
@@ -52,6 +55,7 @@ export default function FilterDropdown({
   onLoadMore,
   loadingMore = false,
   checkSelected = false,
+  fullOnPhone = false,
 }: FilterDropdownProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -74,7 +78,7 @@ export default function FilterDropdown({
   }, [open]);
 
   return (
-    <div ref={ref} className={cn("relative", className)}>
+    <div ref={ref} className={cn("relative", fullOnPhone && "max-w-full max-sm:w-full", className)}>
       <button
         type="button"
         aria-haspopup="listbox"
@@ -82,9 +86,11 @@ export default function FilterDropdown({
         onClick={() => setOpen((v) => !v)}
         className={cn(
           "cursor-pointer flex items-center text-white transition-colors whitespace-nowrap",
+          fullOnPhone && "max-w-full max-sm:w-full max-sm:text-left max-sm:whitespace-normal [&>svg]:shrink-0",
           variant === "glass"
             ? cn(
                 size === "sm" ? "h-10" : "h-12",
+                fullOnPhone && (size === "sm" ? "max-sm:h-auto max-sm:min-h-10" : "max-sm:h-auto max-sm:min-h-12"),
                 "rounded-[8px] text-base font-medium leading-6",
                 icon ? "px-4 gap-2 bg-[#ffffff26] hover:bg-[#ffffff33]" : "px-3 gap-1 bg-[#ebebeb40] hover:bg-[#ebebeb52]",
                 // No browser focus ring on the open trigger; the keyboard still gets the lighter fill.
@@ -92,6 +98,7 @@ export default function FilterDropdown({
               )
             : cn(
                 "h-10 px-4 rounded-[10px] border gap-2 text-[15px] font-medium leading-[1.21]",
+                fullOnPhone && "max-sm:h-auto max-sm:min-h-10 max-sm:py-2",
                 variant === "accent"
                   ? "bg-teal border-teal hover:opacity-90"
                   : cn("bg-[#ffffff0f] hover:bg-white/[0.12]", selected ? "border-[#ff34bf]" : "border-[#ffffff1f]")
@@ -99,14 +106,14 @@ export default function FilterDropdown({
         )}
       >
         {icon}
-        {selected?.label ?? label}
+        {fullOnPhone ? <span className="min-w-0 sm:truncate">{selected?.label ?? label}</span> : (selected?.label ?? label)}
         {variant === "glass" ? (
           <Image
             src="/icons/icon-chevron-down-24.svg"
             alt=""
             width={24}
             height={24}
-            className={cn("size-6 shrink-0 transition-transform", open && !checkSelected && "rotate-180")}
+            className={cn("size-6 shrink-0 transition-transform", fullOnPhone && "max-sm:ml-auto", open && !checkSelected && "rotate-180")}
           />
         ) : (
           <Image
@@ -114,7 +121,7 @@ export default function FilterDropdown({
             alt=""
             width={16}
             height={16}
-            className={cn("size-4 shrink-0 transition-transform", variant === "accent" && "brightness-0 invert", open && "rotate-180")}
+            className={cn("size-4 shrink-0 transition-transform", fullOnPhone && "max-sm:ml-auto", variant === "accent" && "brightness-0 invert", open && "rotate-180")}
           />
         )}
       </button>
@@ -126,6 +133,7 @@ export default function FilterDropdown({
           className={cn(
             "absolute top-full mt-2 z-30 min-w-full flex flex-col gap-1 p-2 bg-[#1c1c22] border border-[#ffffff1f] rounded-[12px] shadow-[0px_8px_24px_0px_#00000066] overflow-hidden",
             align === "right" ? "right-0" : "left-0",
+            fullOnPhone && "max-sm:w-full",
             onLoadMore && "max-h-80 overflow-y-auto"
           )}
           onScroll={
@@ -152,6 +160,7 @@ export default function FilterDropdown({
                 className={cn(
                   MENU_ITEM,
                   "cursor-pointer",
+                  fullOnPhone && "max-sm:whitespace-normal",
                   checkSelected && "flex items-center justify-between gap-4",
                   isActive ? cn("bg-white/[0.06]", !checkSelected && "font-semibold") : "hover:bg-white/[0.06]"
                 )}

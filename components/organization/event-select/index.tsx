@@ -24,6 +24,8 @@ interface EventSelectProps {
   selectFirst?: boolean;
   // The picked event's name, shown on the trigger even when its row isn't in the loaded pages.
   selectedName?: string;
+  // On phones the picker fills its row and a long event name wraps.
+  fullOnPhone?: boolean;
 }
 
 // Picks one of a tournament's synced events (Command Center, Schedule), or "All Events". GET /fanhub/org/exposure/events
@@ -34,6 +36,7 @@ export default function EventSelect({
   allowAll = true,
   selectFirst = false,
   selectedName,
+  fullOnPhone,
 }: EventSelectProps) {
   const autoPick = !allowAll || selectFirst;
   const { setNoEvents } = useSelectedEvent();
@@ -92,6 +95,7 @@ export default function EventSelect({
       value={value}
       onChange={(id) => onChange(id, events.find((e) => e.id === id)?.name ?? "")}
       align="right"
+      fullOnPhone={fullOnPhone}
       // Stays set after the last page so the list keeps scrolling; loadMore then does nothing.
       onLoadMore={loadMore}
       loadingMore={loading}

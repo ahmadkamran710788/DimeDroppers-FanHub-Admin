@@ -167,7 +167,7 @@ export default function TeamRolesTab({ kind, fanHubTeamId, members, players, loa
             variant="cta"
             label={kind === "staff" ? "Invite Staff" : "Invite Parent"}
             icon={<Plus className="size-5" strokeWidth={2} />}
-            className="shrink-0"
+            className="shrink-0 max-sm:grow max-sm:px-3"
             onClick={() => setInviteOpen(true)}
           />
         }

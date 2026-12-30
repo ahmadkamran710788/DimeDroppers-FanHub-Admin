@@ -168,13 +168,13 @@ export default function TeamDetailsPage({ teamId, initialTab = "Schedule" }: Tea
               </h2>
               <StatusPill label="Active" color="bg-success" />
             </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-5 text-[#ffffffb3]">
+            <div className="min-w-0 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-5 text-[#ffffffb3]">
               <span className="flex items-center gap-2 whitespace-nowrap">
                 <Image src={sportIcon} alt="" width={18} height={18} className="size-[18px] shrink-0 opacity-70" />
                 {team.sport}
               </span>
               {meta.map((m) => (
-                <span key={m} className="whitespace-nowrap">
+                <span key={m} className="min-w-0 sm:whitespace-nowrap">
                   {m}
                 </span>
               ))}
@@ -185,13 +185,13 @@ export default function TeamDetailsPage({ teamId, initialTab = "Schedule" }: Tea
       </div>
 
       {/* Tabs card */}
-      <div className="min-w-0 rounded-[8px] p-6 flex flex-col gap-6 isolate bg-[#ffffff0f]">
+      <div className="min-w-0 rounded-[8px] p-4 sm:p-6 flex flex-col gap-6 isolate bg-[#ffffff0f]">
         <Tabs
           tabs={SCHOOL_TEAM_TABS}
           active={tab}
           onChange={openTab}
           size="card"
-          className="overflow-x-auto overflow-y-hidden no-scrollbar"
+          scroll
           counts={{
             Players: players.length,
             Schedule: games.length,

@@ -29,7 +29,7 @@ export default function FanHubHero({ name, logoUrl, initials, color, sport, spor
     // The crowd photo under the colour (70% at the top, solid past the bottom), and a 2px white 20% line drawn
     // inside the edge, over the photo.
     <div
-      className="rounded-[12px] p-6 outline-2 outline-solid -outline-offset-2 outline-[#ffffff33]"
+      className="rounded-[12px] p-4 min-[400px]:p-6 outline-2 outline-solid -outline-offset-2 outline-[#ffffff33]"
       style={{
         backgroundImage: `linear-gradient(180deg, ${hexToRgba(color, 0.7)} 0%, ${hexToRgba(color, 1)} 112.02%), url(/images/preview-bg.png)`,
         backgroundSize: "cover",
@@ -51,7 +51,7 @@ export default function FanHubHero({ name, logoUrl, initials, color, sport, spor
             <span className="text-white text-[32px] leading-none">{initials}</span>
           )}
         </div>
-        <h4 className="font-display font-extrabold text-[40px] leading-[48px] lg:text-[56px] lg:leading-[68px] uppercase text-white w-full break-words">
+        <h4 className="font-display font-extrabold text-[32px] leading-10 min-[400px]:text-[40px] min-[400px]:leading-[48px] lg:text-[56px] lg:leading-[68px] uppercase text-white w-full break-words">
           {name}
         </h4>
 

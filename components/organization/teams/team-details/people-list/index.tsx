@@ -91,7 +91,7 @@ export default function PeopleList<T>({
           }}
           aria-label={`Search ${noun}`}
         />
-        <div className="flex gap-6 shrink-0">
+        <div className="flex max-sm:flex-wrap gap-4 sm:gap-6 shrink-0">
           {filters.length > 0 ? (
             <FiltersPopover
               activeCount={activeCount}
@@ -132,6 +132,7 @@ export default function PeopleList<T>({
       </div>
       <div className="flex flex-col">
         <GenericTable
+          stacked="wide"
           loading={loading}
           columns={columns}
           rows={visible}

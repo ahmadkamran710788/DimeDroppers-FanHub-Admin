@@ -125,14 +125,15 @@ export default function GameCards({ eventId = "", isSchool = false }: GameCardsP
   } else {
     content = showUpcoming ? (
       // Figma: two 527px cards a row at 1070px, 16px apart both ways (one a row on narrower screens).
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         {upcoming.games.map((game) => (
           <UpcomingCard key={game.id} game={game} />
         ))}
       </div>
     ) : (
-      // Figma: three cards a row, 24px apart (fewer columns on narrower screens).
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+      // Figma: three cards a row, 24px apart, from 1440px (90rem) as with the stat tiles; fewer below, so a team's
+      // name and a three-digit score fit side by side.
+      <div className="grid grid-cols-1 md:grid-cols-2 min-[90rem]:grid-cols-3 gap-6">
         {liveGames.map((game) => (
           <GameCard key={game.id} game={game} />
         ))}
@@ -144,14 +145,15 @@ export default function GameCards({ eventId = "", isSchool = false }: GameCardsP
     // With nothing to show it keeps the design's 410px, the empty state at the top.
     <section
       className={cn(
-        "rounded-[16px] border border-[#ffffff14] bg-[#ffffff0a] p-6 flex flex-col gap-6 isolate",
+        "rounded-[16px] border border-[#ffffff14] bg-[#ffffff0a] p-4 sm:p-6 flex flex-col gap-6 isolate",
         empty && "min-h-[410px]"
       )}
     >
       <div className="flex flex-wrap items-center gap-4">
         <h3 className="flex-1 min-w-0 font-display font-extrabold text-[28px] leading-9 uppercase text-white">Games</h3>
-        {/* Figma "Controls": the games filter, then the view switcher, 16px apart. */}
-        <div className="flex shrink-0 items-center gap-4">
+        {/* Figma "Controls": the games filter, then the view switcher, 16px apart. On phones the switcher stays
+            beside the title and the filter takes the row under them. */}
+        <div className="contents sm:flex sm:shrink-0 sm:items-center sm:gap-4">
           <FilterDropdown
             label="Games"
             variant="glass"
@@ -162,6 +164,8 @@ export default function GameCards({ eventId = "", isSchool = false }: GameCardsP
             clearable={false}
             align="right"
             checkSelected
+            fullOnPhone
+            className="max-sm:order-last"
           />
           <ViewSwitcher value={view} onChange={setView} />
         </div>

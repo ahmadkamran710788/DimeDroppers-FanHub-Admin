@@ -33,7 +33,7 @@ export default function DateTimeCard({ form, errors, onChange, onAllDayChange, h
         />
       }
     >
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 xl:max-[90rem]:grid-cols-2 gap-6">
         <DateField
           label="Date"
           required

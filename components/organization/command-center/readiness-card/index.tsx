@@ -9,7 +9,7 @@ interface ReadinessCardProps {
   loading: boolean;
 }
 
-const CARD = "rounded-[16px] border border-[#ffffff14] bg-[#ffffff0a] p-6 flex flex-col gap-4 isolate";
+const CARD = "rounded-[16px] border border-[#ffffff14] bg-[#ffffff0a] p-4 sm:p-6 flex flex-col gap-4 isolate";
 
 // A request queue: a green tick when nothing waits, else the count in red ("2 pending scorekeeper requests").
 const queue = (count: number, what: string) => ({

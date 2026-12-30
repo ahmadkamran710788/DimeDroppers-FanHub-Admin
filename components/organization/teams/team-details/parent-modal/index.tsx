@@ -4,6 +4,7 @@ import { useState } from "react";
 import Button from "@/components/common/button";
 import Input from "@/components/common/input";
 import Modal from "@/components/common/modal";
+import ModalActions from "@/components/common/modal-actions";
 import PhoneInput from "@/components/common/phone-input";
 import Select from "@/components/common/select";
 import { addParentSchema, editParentSchema } from "@/components/organization/teams/team-details/parent-modal/schema";
@@ -181,7 +182,7 @@ export default function ParentModal({ onClose, teamId, players, parent, onSaved 
         />
         {note && <p className="text-sm text-midnight-navy/60">{note}</p>}
       </div>
-      <div className="w-full flex gap-3">
+      <ModalActions>
         <Button label="Cancel" variant="secondary" onClick={onClose} fullWidth />
         <Button
           label={saving ? (parent ? "Saving…" : "Sending…") : parent ? "Save Changes" : "Send Invite"}
@@ -190,7 +191,7 @@ export default function ParentModal({ onClose, teamId, players, parent, onSaved 
           disabled={saving}
           fullWidth
         />
-      </div>
+      </ModalActions>
     </Modal>
   );
 }

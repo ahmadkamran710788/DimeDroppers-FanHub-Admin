@@ -27,6 +27,19 @@ interface FiltersPopoverProps {
   className?: string;
 }
 
+// The space kept between the open panel and the screen's edges.
+const SCREEN_GAP = 16;
+
+// Lined up with its button, the panel can run past the screen on a phone: moves it back in.
+function keepOnScreen(panel: HTMLDivElement | null) {
+  if (!panel) return;
+  panel.style.translate = "";
+  const { left, right } = panel.getBoundingClientRect();
+  const max = document.documentElement.clientWidth - SCREEN_GAP;
+  const shift = left < SCREEN_GAP ? SCREEN_GAP - left : right > max ? max - right : 0;
+  if (shift) panel.style.translate = `${shift}px 0`;
+}
+
 // Figma "Filters" button + "Filters popover" (Schedule): a glass trigger with the filter icon, opening a
 // 360px dark panel with a FILTERS header, the fields, and Cancel / apply.
 export default function FiltersPopover({
@@ -92,10 +105,11 @@ export default function FiltersPopover({
       />
       {open && (
         <div
+          ref={keepOnScreen}
           role="dialog"
           aria-label="Filters"
           className={cn(
-            "absolute top-full mt-2 z-30 w-[360px] max-w-[calc(100vw-2rem)] flex flex-col gap-4 p-6",
+            "absolute top-full mt-2 z-30 w-[360px] max-w-[calc(100vw-2rem)] flex flex-col gap-4 p-4 sm:p-6",
             "bg-[#1c1c22] border border-[#ffffff1f] rounded-[16px] shadow-[0px_12px_32px_0px_#00000073]",
             align === "right" ? "right-0" : "left-0"
           )}
@@ -106,8 +120,8 @@ export default function FiltersPopover({
             <Button variant="text" size="sm" label="Clear all" onClick={onClear} className="text-sm font-normal leading-5 text-[#a8a8b3]" />
           </div>
           {children}
-          <div className="flex items-start justify-end gap-4 pt-2">
-            <Button variant="glass" label="Cancel" onClick={cancel} className="w-[124px] shrink-0" />
+          <div className="flex max-sm:flex-wrap-reverse items-start justify-end gap-4 pt-2">
+            <Button variant="glass" label="Cancel" onClick={cancel} className="w-[124px] shrink-0 max-sm:w-auto max-sm:px-6 max-sm:grow" />
             <Button
               variant="cta"
               label={applyLabel}

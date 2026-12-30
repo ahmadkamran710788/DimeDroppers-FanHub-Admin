@@ -14,8 +14,11 @@ import { GAME_KIND_COLOR, GAME_KIND_LABEL } from "@/components/organization/sche
 import { cn } from "@/utils/cn";
 
 // Figma's columns at the 1070px table: Date 120, Opponent (the rest, 230), Team 184, Location 216, Score 112,
-// Status 136, menu 72. Below 1000px the table scrolls sideways.
-const COLUMNS = "grid grid-cols-[120px_minmax(0,1fr)_184px_216px_112px_136px_72px]";
+// Status 136, menu 72; from 860px the same columns a little tighter. Narrower than that (tablets, phones) a row is a
+// stack in two columns, so nothing scrolls sideways or is cut: date and menu, the opponent on its own line, location and
+// score, then team and status.
+const COLUMNS =
+  "grid grid-cols-[minmax(0,1fr)_auto] @min-[860px]:grid-cols-[120px_minmax(0,1fr)_150px_180px_104px_136px_72px] @min-[1000px]:grid-cols-[120px_minmax(0,1fr)_184px_216px_112px_136px_72px]";
 
 // Each row and the header sit on a 1px bottom rule (Figma's inset shadow).
 const RULE = "shadow-[inset_0px_-1px_0px_0px_#ffffff33]";
@@ -32,20 +35,20 @@ function GameRow({ row, actions }: RowProps) {
   return (
     <div>
       {/* Figma: an opened row gets a second 4% fill over its cells (#ffffff14), as on the Schedule. */}
-      <div className={cn(COLUMNS, expanded ? "bg-[#ffffff14]" : "bg-[#ffffff0a]", RULE)}>
+      <div className={cn(COLUMNS, "@max-[860px]:pb-2", expanded ? "bg-[#ffffff14]" : "bg-[#ffffff0a]", RULE)}>
         {/* DATE */}
-        <div className="pl-4 pr-2 py-4 flex items-center gap-2">
+        <div className="@max-[860px]:order-1 pl-4 pr-2 py-4 flex items-center gap-2">
           <ExpandToggle expanded={expanded} onToggle={() => setExpanded((v) => !v)} label="game details" />
           <DateBadge day={row.date.day} month={row.date.month} weekday={row.date.weekday} spaced />
         </div>
         {/* OPPONENT */}
-        <div className="min-w-0 px-2 py-4 flex items-center gap-2">
+        <div className="@max-[860px]:order-3 @max-[860px]:col-span-2 @max-[860px]:px-4 @max-[860px]:py-2 min-w-0 px-2 py-4 flex items-center gap-2">
           {/* Figma "Opponent logo": the logo fills a 40px circle; without one, the initials. */}
           <TeamAvatar name={row.opponentName} logo={row.opponentLogo} size={40} className="size-10" />
           <p className="flex-1 min-w-0 text-sm font-medium leading-4 text-white break-words">{row.opponent}</p>
         </div>
         {/* TEAM */}
-        <div className="min-w-0 px-2 py-4 flex items-center">
+        <div className="@max-[860px]:order-6 @max-[860px]:pl-4 @max-[860px]:py-2 min-w-0 px-2 py-4 flex items-center">
           {row.team ? (
             <p className="min-w-0 text-sm leading-[19px] text-white break-words">
               {row.team.name}
@@ -56,7 +59,7 @@ function GameRow({ row, actions }: RowProps) {
           )}
         </div>
         {/* LOCATION: Home / Away as the coloured dot, the venue under it */}
-        <div className="min-w-0 px-2 py-4 flex flex-col justify-center gap-1">
+        <div className="@max-[860px]:order-4 @max-[860px]:pl-4 @max-[860px]:pr-0 @max-[860px]:py-2 min-w-0 px-2 py-4 flex flex-col justify-center gap-1">
           <div className="flex items-center gap-1">
             <span className="size-6 shrink-0 flex items-center justify-center">
               <span className={cn("size-3 rounded-full", GAME_KIND_COLOR[row.kind])} />
@@ -66,7 +69,7 @@ function GameRow({ row, actions }: RowProps) {
           {row.venue && <p className="text-sm leading-[19px] text-white opacity-60 break-words">{row.venue}</p>}
         </div>
         {/* SCORE (live) / TIME (upcoming) */}
-        <div className="px-2 py-4 flex items-center justify-center">
+        <div className="@max-[860px]:order-5 @max-[860px]:pr-4 @max-[860px]:py-2 px-2 py-4 flex items-center justify-end @min-[860px]:justify-center">
           <span
             className={cn(
               "text-white whitespace-nowrap",
@@ -77,11 +80,11 @@ function GameRow({ row, actions }: RowProps) {
           </span>
         </div>
         {/* STATUS: Figma's 24px tag */}
-        <div className="min-w-0 px-2 py-4 flex items-center">
+        <div className="@max-[860px]:order-7 @max-[860px]:justify-end @max-[860px]:pr-4 @max-[860px]:py-2 min-w-0 px-2 py-4 flex items-center">
           <GameStatusTag state={row.status.state} label={row.status.label} className="py-1 text-sm leading-4" />
         </div>
         {/* ACTIONS */}
-        <div className="pr-4 py-4 flex items-center justify-end">
+        <div className="@max-[860px]:order-2 pr-4 py-4 flex items-center justify-end">
           <RowActionsMenu
             ariaLabel={`Actions for ${row.opponent}`}
             className="aria-expanded:border-white aria-expanded:bg-[#ffffff1f]"
@@ -108,14 +111,15 @@ export default function GamesTable({ rows, middleHeader, actionsFor }: GamesTabl
   const [newestFirst, setNewestFirst] = useState(false);
   const ordered = newestFirst ? [...rows].reverse() : rows;
   const head = (label: string, className?: string): ReactNode => (
-    <div className={cn("px-2 flex items-center", className)}>
+    // The stacked rows need no column titles.
+    <div className={cn("hidden @min-[860px]:flex px-2 items-center", className)}>
       <span className={HEAD_TEXT}>{label}</span>
     </div>
   );
 
   return (
-    <div className="overflow-x-auto">
-      <div className="min-w-[1000px]">
+    <div className="@container">
+      <div>
         <div className={cn(COLUMNS, "h-10 bg-[#ffffff14]", RULE)}>
           <div className="pl-12 pr-2 flex items-center">
             <Button

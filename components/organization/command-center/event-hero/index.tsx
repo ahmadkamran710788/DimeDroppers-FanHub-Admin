@@ -103,7 +103,7 @@ export default function EventHero({
 
   return (
     <section
-      className="rounded-[16px] border border-[#ffffff14] p-6 flex flex-col justify-between gap-10 overflow-hidden isolate"
+      className="rounded-[16px] border border-[#ffffff14] p-4 sm:p-6 flex flex-col justify-between gap-10 overflow-hidden isolate"
       style={{ backgroundImage: CARD_BACKGROUND }}
     >
       {body}
@@ -113,6 +113,8 @@ export default function EventHero({
           label={failed ? "Try again" : "Open Live Operations Board"}
           onClick={failed ? onRetry : comingSoon}
           fullWidth
+          // On the narrowest phones the label needs the button's full width to stay on one line.
+          className="px-2 sm:px-6"
         />
         <div className="flex flex-col sm:flex-row gap-4">
           <Button

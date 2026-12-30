@@ -60,7 +60,8 @@ function TeamLogo({ side, school }: { side: LiveGameSide | null; school: boolean
   );
 }
 
-// One side: crest, then the name over (H) / (A), beside the score; the away side mirrored. Figma puts the team's
+// One side: crest, then the name over (H) / (A), beside the score; the away side mirrored. On phones, too narrow
+// for that, the score goes under the crest and the name under it, on as many lines as it needs. Figma puts the team's
 // record before it ("8-2 · (H)"), which the live-games API doesn't send yet.
 function TeamColumn({ side, points, away }: { side: LiveGameSide | null; points: number; away?: boolean }) {
   const { savedSchool } = useSetup();
@@ -71,9 +72,13 @@ function TeamColumn({ side, points, away }: { side: LiveGameSide | null; points:
   return (
     <div className={cn("flex-1 min-w-0 flex flex-col gap-3", away ? "items-end" : "items-start")}>
       <TeamLogo side={side} school={school} />
-      <div className={cn("max-w-full flex items-center gap-4", away && "flex-row-reverse")}>
-        <div className={cn("min-w-0 flex flex-col gap-1", away && "items-end")}>
-          <span title={fullName} className="max-w-full text-base font-semibold leading-6 text-white truncate">
+      <div className={cn(
+          "max-w-full flex items-center gap-2 @min-[300px]:gap-4",
+          away ? "flex-row-reverse max-[480px]:items-end" : "max-[480px]:items-start",
+          "max-[480px]:flex-col-reverse max-[480px]:gap-1"
+        )}>
+        <div className={cn("min-w-0 max-w-full flex flex-col gap-1", away && "items-end text-right")}>
+          <span title={fullName} className="max-w-full text-base font-semibold leading-6 text-white truncate max-[480px]:text-sm max-md:whitespace-normal max-md:wrap-break-word max-md:hyphens-auto">
             {name}
           </span>
           <span className="text-sm leading-[19px] text-white/60 whitespace-nowrap">{away ? "(A)" : "(H)"}</span>
@@ -95,11 +100,11 @@ export default function GameCard({ game }: { game: LiveGame }) {
   return (
     <Link
       href={routes.ui.gameRecap(game.id)}
-      className="min-w-0 rounded-[12px] bg-[#ffffff0f] isolate p-[18px] flex flex-col gap-4 transition-colors hover:bg-[#ffffff1a] gradient-ring [--ring-image:linear-gradient(98.91deg,#ffffff80_0%,#ffffff26_91.17%)]"
+      className="@container min-w-0 rounded-[12px] bg-[#ffffff0f] isolate p-[18px] flex flex-col gap-4 transition-colors hover:bg-[#ffffff1a] gradient-ring [--ring-image:linear-gradient(98.91deg,#ffffff80_0%,#ffffff26_91.17%)]"
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-center max-[480px]:items-start justify-between">
         <TeamColumn side={game.home} points={game.live.homePoints} />
-        <div className="shrink-0 flex flex-col items-center gap-2">
+        <div className="shrink-0 max-[480px]:pt-4 flex flex-col items-center gap-2">
           <GameStatusTag ended={ended} />
           <span className="text-base font-semibold leading-6 text-white whitespace-nowrap">{time}</span>
           <span className="text-sm leading-[19px] text-white/60 whitespace-nowrap">{period}</span>

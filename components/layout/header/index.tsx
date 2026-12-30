@@ -68,7 +68,8 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
         className={cn(
           // Redesign "Topbar": 80px with its 1px bottom border, 40px in, 24px between the parts.
           // z-20 keeps header tooltips above the page content (main is z-10).
-          "relative z-20 h-20 flex items-center gap-6 px-4 lg:px-10 shrink-0",
+          // Phones: 12px between them, so the title has room.
+          "relative z-20 h-20 flex items-center gap-3 sm:gap-6 px-4 lg:px-10 shrink-0",
           "bg-[#00000099] border-b border-[#ffffff26]",
           className
         )}
@@ -83,7 +84,8 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
             <Menu className="w-6 h-6" />
           </button>
         )}
-        <h1 className="flex-1 min-w-0 truncate font-display font-extrabold text-xl lg:text-[28px] lg:leading-9 uppercase text-white">
+        {/* On phones the title wraps onto a second line instead of being cut off. */}
+        <h1 className="flex-1 min-w-0 line-clamp-2 sm:line-clamp-1 font-display font-extrabold text-lg leading-5 sm:text-xl lg:text-[28px] lg:leading-9 uppercase text-white">
           {title}
         </h1>
 
@@ -119,10 +121,11 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
           <Image src="/icons/icon-bell-redesign.svg" alt="" width={24} height={24} className="absolute left-2 top-[8.5px]" />
         </button>
 
-        {/* Figma "Organization": the 200px name block, then the 40px avatar 16px after it. */}
+        {/* Figma "Organization": the 200px name block, then the 40px avatar 16px after it. Below 1280px the name
+            block would cut the page title, so only the avatar shows (its menu also opens the profile). */}
         <div className="flex shrink-0 items-center gap-4">
           {org && (
-            <div className="hidden sm:flex w-[200px] flex-col items-end text-right">
+            <div className="hidden xl:flex w-[200px] flex-col items-end text-right">
               <span className="w-full truncate text-base font-semibold leading-6 text-white">{org.name}</span>
               {/* Figma: an underlined white "View Profile" (14/19) under the name. */}
               <Link
