@@ -59,6 +59,7 @@ export default function ProfilePage() {
           // Every type has these now (sign-up asks for them).
           { label: "Event type", value: form.eventType && labelOf(EVENT_TYPE_OPTIONS, form.eventType) },
           { label: "Team name", value: form.teamName },
+          { label: "Short name", value: form.nickName },
         ]}
       />
     ),

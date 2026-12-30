@@ -1,7 +1,7 @@
 import * as yup from "yup";
 
 export const addStaffSchema = yup.object({
-  role: yup.string().required("Choose head coach or assistant coach"),
+  role: yup.string().required("Choose a role"),
   name: yup.string().trim().required("Name is required"),
   email: yup.string().trim().required("Email is required").email("Enter a valid email address"),
   phone: yup

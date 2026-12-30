@@ -3,18 +3,24 @@
 import { useCallback, useEffect, useState } from "react";
 import type { StaffMember } from "@/components/organization/teams/data";
 import { INVITATION_LABEL, type InvitationStatus } from "@/components/organization/teams/team-details/invitation-status";
+import {
+  ROLE_TITLE,
+  type StaffAccess,
+  type StaffEntryRole,
+} from "@/components/organization/teams/team-details/staff-roles";
 import apiCall from "@/utils/api-call";
 import { routes } from "@/utils/routes";
-
-export type StaffRole = "HEAD_COACH" | "ASSISTANT_COACH" | "OTHER";
 
 // One entry of GET /fanhub/org/roster/staff.
 interface StaffEntry {
   id: string;
   firstName: string;
   lastName: string | null;
-  role: StaffRole;
+  role: StaffEntryRole;
   title: string | null;
+  // Missing from servers before staff roles and access (29 Dec 2026).
+  canEditRoster?: boolean;
+  canScoreGames?: boolean;
   email: string | null;
   phone: string | null;
   onStaff: boolean;
@@ -26,7 +32,11 @@ interface StaffEntry {
 
 // A staff row plus what the row actions need from the API entry.
 export interface TeamStaffMember extends StaffMember {
-  roleValue: StaffRole;
+  firstName: string;
+  lastName: string;
+  roleValue: StaffEntryRole;
+  // What they may do from the app; null on a server that doesn't send it yet.
+  access: StaffAccess | null;
   invitationStatus: InvitationStatus;
   // A pending invitation past its 7 days; it can be sent again.
   invitationExpired: boolean;
@@ -34,22 +44,22 @@ export interface TeamStaffMember extends StaffMember {
   avatarUrl: string | null;
 }
 
-const ROLE_TITLE: Record<StaffRole, string> = {
-  HEAD_COACH: "Head Coach",
-  ASSISTANT_COACH: "Assistant Coach",
-  OTHER: "Staff",
-};
-
 const toMember = (s: StaffEntry): TeamStaffMember => {
   const invitationExpired = s.invitationStatus === "INVITED" && !!s.invitation?.isExpired;
   return {
     id: s.id,
     name: [s.firstName, s.lastName].filter(Boolean).join(" "),
-    role: s.title ?? ROLE_TITLE[s.role],
+    firstName: s.firstName,
+    lastName: s.lastName ?? "",
+    role: s.title ?? ROLE_TITLE[s.role] ?? "Staff",
     email: s.email ?? "",
     phone: s.phone ?? "",
     status: invitationExpired ? "Expired" : (INVITATION_LABEL[s.invitationStatus] ?? s.invitationStatus),
     roleValue: s.role,
+    access:
+      typeof s.canEditRoster === "boolean" && typeof s.canScoreGames === "boolean"
+        ? { canEditRoster: s.canEditRoster, canScoreGames: s.canScoreGames }
+        : null,
     invitationStatus: s.invitationStatus,
     invitationExpired,
     avatarUrl: s.fan?.avatarUrl || null,

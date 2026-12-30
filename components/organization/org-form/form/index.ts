@@ -101,6 +101,8 @@ export const US_STATE_OPTIONS: Option[] = [
 
 export type OrgFormState = {
   organizationName: string;
+  // The school's short name (the API's nickName, e.g. "TLAM"): game cards and push notifications.
+  nickName: string;
   organizationType: string;
   eventType: string;
   teamName: string;
@@ -129,6 +131,7 @@ export type OrgFormState = {
 
 export const INITIAL_ORG_FORM: OrgFormState = {
   organizationName: "",
+  nickName: "",
   organizationType: "",
   eventType: "",
   teamName: "",
@@ -160,8 +163,12 @@ export const INITIAL_ORG_FORM: OrgFormState = {
 export const CLUB_TEAM = "club-team";
 export const isClubTeam = (organizationType: string) => organizationType === CLUB_TEAM;
 
+export const NICKNAME_MAX = 18;
+
 export const orgSchema = yup.object({
   organizationName: yup.string().required("Organization name is required"),
+  // 18: the length push notifications use, so the two stay the same.
+  nickName: yup.string().trim().max(NICKNAME_MAX, `Max ${NICKNAME_MAX} characters`),
   organizationType: yup.string().required("Organization type is required"),
   eventType: yup.string().when("organizationType", {
     is: CLUB_TEAM,
@@ -221,6 +228,7 @@ export function orgFormFromSchool(school: SavedSchool, base: OrgFormState = INIT
   return {
     ...base,
     organizationName: school.name ?? base.organizationName,
+    nickName: school.nickName ?? base.nickName,
     organizationType: valueOf(ORG_TYPE_OPTIONS, school.organizationType) || base.organizationType,
     eventType: valueOf(EVENT_TYPE_OPTIONS, school.eventType) || base.eventType,
     teamName: school.teamName ?? base.teamName,
@@ -252,6 +260,8 @@ export function orgFormFromSchool(school: SavedSchool, base: OrgFormState = INIT
 export function orgFormToFormData(form: OrgFormState, logoFile: File | null): FormData {
   const body = new FormData();
   body.append("name", form.organizationName);
+  // Always sent, so an emptied short name clears the saved one.
+  body.append("nickName", form.nickName.trim());
   body.append("organizationType", labelOf(ORG_TYPE_OPTIONS, form.organizationType));
   // Any organisation can have these now (sign-up asks every type). Only filled ones are sent: an empty one
   // (e.g. a saved value that isn't in our lists) leaves what's stored alone instead of clearing it.

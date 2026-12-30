@@ -1,10 +1,9 @@
 import type { SavedSchool } from "@/utils/types/school";
-import { schoolInitials } from "@/utils/helper";
 
-// The organisation's side of a game card: its short name (nickName) when it has one, else its initials as Figma
-// writes them ("TLAM"), with the full name on hover.
+// The organisation's side of a game card: the short name the school saved (nickName, e.g. "TLAM") with the full
+// name on hover, else the full name. The card clamps a long name to two lines.
 export function schoolCardSide(school: SavedSchool | null): { name: string; title?: string } {
   const full = school?.name?.trim() || "My Team";
-  const short = school?.nickName?.trim() || schoolInitials(full);
-  return short === full ? { name: full } : { name: short, title: full };
+  const short = school?.nickName?.trim();
+  return short && short !== full ? { name: short, title: full } : { name: full };
 }

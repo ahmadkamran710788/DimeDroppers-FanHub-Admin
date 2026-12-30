@@ -26,7 +26,7 @@ export interface GameForm {
   endTime: string;
   // Venue.
   location: string;
-  // Court / Field: in the design, but the schedule API has no field for it yet, so it only feeds the preview.
+  // Court / Field (the API's `court`, up to 100 characters).
   court: string;
 }
 
@@ -113,7 +113,7 @@ export function formFromGame(game: ScheduleItem, mode: GameFormMode): GameForm {
     startTime: game.isAllDay ? "" : wallTime(game.start),
     endTime: game.isAllDay ? "" : wallTime(game.end),
     location: game.location ?? "",
-    court: "",
+    court: game.court ?? "",
   };
 }
 
@@ -163,6 +163,8 @@ export function updateBody(form: GameForm, original?: ScheduleItem | null): Reco
     season: orNull(form.season),
     sports: orNull(form.sports),
     level: orNull(form.level),
+    // Only when it changed: an emptied court is sent as null, which clears it.
+    ...(form.court.trim() !== (original?.court ?? "").trim() && { court: orNull(form.court) }),
   };
 }
 
@@ -183,6 +185,7 @@ export function createBody(form: GameForm, original?: ScheduleItem | null): Reco
     opponentSchoolId: picked?.id,
     opponent: picked ? null : form.opponent.trim(),
     location: form.location.trim(),
+    court: form.court.trim(),
     end: endValue(form),
     homeAway: form.homeAway,
     gender: form.gender,

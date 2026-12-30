@@ -5,14 +5,29 @@ import type { Team } from "@/components/organization/teams/data";
 import apiCall from "@/utils/api-call";
 import { routes } from "@/utils/routes";
 
+export interface TeamHeadCoach {
+  staffId: string;
+  name: string;
+  fanId: string | null;
+}
+
 export interface DepartmentTeam {
   id: string;
   name: string;
+  // Shown on scoreboards and game cards (e.g. "BVB"); null for none. Missing from servers without backend item 3.5.
+  shortName?: string | null;
   level: string | null;
   // Boys / Girls / Coed; null when the team's name says nothing.
   gender?: string | null;
+  // The team's season as typed on Add / Edit team ("Winter 2026"); null for none. Missing (undefined) from servers
+  // without backend item 3.4, where the school's season stands in (see teamSeason).
+  season?: string | null;
   logoUrl: string | null;
-  // The team's head coach (a staff entry, shown before they accept the invite); null for none.
+  // The team's head coaches (staff entries, listed before they accept the invite; fanId is null until then).
+  // Empty for none. The panel's departments list sends headCoach (below) instead, so this may be missing.
+  headCoaches?: TeamHeadCoach[];
+  // The team's oldest active head coach (id is the staff entry id); null for none. What the panel's
+  // GET /fanhub/org/departments sends since 30 Dec 2026, in place of headCoaches.
   headCoach?: { id: string; name: string } | null;
   // Active players on the roster, and active staff entries.
   athleteCount?: number;
@@ -75,6 +90,27 @@ export function useOrgTeams(enabled = true) {
 
   return { departments, teams, loading, reload };
 }
+
+// A team's season: its own, or the school's on a server that doesn't send team seasons yet. null for none.
+export const teamSeason = (team: DepartmentTeam, schoolSeason?: string | null) =>
+  team.season !== undefined ? team.season || null : schoolSeason || null;
+
+// The season most of these teams share, for the Active Teams tile; null when none has one.
+export function commonSeason(teams: DepartmentTeam[], schoolSeason?: string | null) {
+  const counts = new Map<string, number>();
+  for (const team of teams) {
+    const season = teamSeason(team, schoolSeason);
+    if (season) counts.set(season, (counts.get(season) ?? 0) + 1);
+  }
+  let best: string | null = null;
+  for (const [season, n] of counts) if (!best || n > (counts.get(best) ?? 0)) best = season;
+  return best;
+}
+
+// The team's head coaches by name ("Alex Morgan, Sam Lee"): every one when the server lists them all,
+// else the one headCoach it sends. null for none.
+export const headCoachNames = (team: DepartmentTeam) =>
+  (team.headCoaches ?? []).map((c) => c.name).filter(Boolean).join(", ") || team.headCoach?.name || null;
 
 // One team and the sport it's in, from the departments list; undefined until loaded or when it isn't there.
 export function findTeam(departments: Department[], teamId: string) {

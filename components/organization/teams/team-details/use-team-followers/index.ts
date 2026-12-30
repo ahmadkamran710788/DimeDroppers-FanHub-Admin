@@ -16,6 +16,8 @@ export interface TeamFollower {
   followedAt: string;
   // Their Fan Hub profile picture.
   avatarUrl: string | null;
+  // Whether they get game alerts for this team (their own app settings); null on a server without the field.
+  alertsEnabled: boolean | null;
 }
 
 // One page of GET /fanhub/org/roster/followers.
@@ -24,6 +26,7 @@ interface FollowersPage {
     fan: { id: string; name: string; email: string; avatarUrl: string | null };
     followedAt: string;
     relationship: FollowerRelationship;
+    alertsEnabled?: boolean;
   }[];
   pagination: { page: number; isLast: boolean };
 }
@@ -63,6 +66,7 @@ export function useTeamFollowers(schoolTeamId: string) {
             type: RELATIONSHIP_LABEL[f.relationship] ?? f.relationship,
             followedAt: f.followedAt,
             avatarUrl: f.fan.avatarUrl,
+            alertsEnabled: typeof f.alertsEnabled === "boolean" ? f.alertsEnabled : null,
           }))
         );
         if (data.pagination.isLast) break;

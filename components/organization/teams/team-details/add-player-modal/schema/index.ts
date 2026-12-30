@@ -7,9 +7,11 @@ export const addPlayerSchema = yup.object({
   number: yup.string().trim().max(10, "Up to 10 characters"),
 });
 
-// Editing also covers what the add call doesn't take: position, email and phone.
+// Editing also covers position, grade, class of, email and phone.
 export const editPlayerSchema = addPlayerSchema.shape({
   position: yup.string().trim().max(50, "Up to 50 characters"),
+  grade: yup.string(),
+  classOf: yup.string(),
   email: yup.string().trim().email("Enter a valid email address"),
   phone: yup
     .string()

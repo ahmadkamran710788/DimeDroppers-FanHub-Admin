@@ -18,6 +18,7 @@ export default function OrgTeamFields({ form, errors, set }: FieldGroupProps) {
       <Select label="Organization type" name="organizationType" value={form.organizationType} onChange={set("organizationType")} options={ORG_TYPE_OPTIONS} placeholder="Select organization type" error={errors.organizationType} labelClassName={FIELD_LABEL} />
       <Select label="Event type" name="eventType" value={form.eventType} onChange={set("eventType")} options={EVENT_TYPE_OPTIONS} placeholder="Select event type" error={errors.eventType} labelClassName={FIELD_LABEL} />
       <Input label="Team name" name="teamName" value={form.teamName} onChange={set("teamName")} placeholder="TLAM" error={errors.teamName} className="sm:col-span-2" labelClassName={FIELD_LABEL} />
+      <Input label="Short name" optional name="nickName" value={form.nickName} onChange={set("nickName")} placeholder="TLAM" hint="Shown on game cards instead of the full name" hintClassName="text-white/60" error={errors.nickName} className="sm:col-span-2" labelClassName={FIELD_LABEL} />
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import apiCall from "@/utils/api-call";
+import { ROLE_TITLE, type StaffEntryRole } from "@/components/organization/teams/team-details/staff-roles";
 import { routes } from "@/utils/routes";
 import type { ExposureListResponse, ExposurePlayer } from "@/utils/types/exposure-event";
 import type { RecognitionRefType } from "@/utils/types/recognition";
@@ -52,7 +53,7 @@ interface RosterStaffEntry {
   id: string;
   firstName: string;
   lastName: string | null;
-  role: "HEAD_COACH" | "ASSISTANT_COACH" | "OTHER";
+  role: StaffEntryRole;
   title: string | null;
   onStaff: boolean;
 }
@@ -60,7 +61,6 @@ interface RosterStaffEntry {
 const fullName = (first: string | null, last: string | null) => [first, last].filter(Boolean).join(" ") || "Unnamed";
 const label = (p: GamePerson) => `${p.team}|${p.id}`;
 
-const STAFF_TITLE = { HEAD_COACH: "Head Coach", ASSISTANT_COACH: "Assistant Coach", OTHER: "Staff" } as const;
 const ROLE_LABEL: Record<TeamRole, string> = {
   COACH: "Coach",
   SCOREKEEPER: "Scorekeeper",
@@ -134,7 +134,7 @@ async function loadSchool(schoolTeamId?: string): Promise<People> {
     givers: [
       ...(staff.success ? (staff.data?.data ?? []) : [])
         .filter((s) => s.onStaff)
-        .map((s) => ({ id: s.id, name: fullName(s.firstName, s.lastName), role: s.title ?? STAFF_TITLE[s.role], team: "Staff", teamKey: "school", refType: "ROSTER_STAFF" as const })),
+        .map((s) => ({ id: s.id, name: fullName(s.firstName, s.lastName), role: s.title ?? ROLE_TITLE[s.role] ?? "Staff", team: "Staff", teamKey: "school", refType: "ROSTER_STAFF" as const })),
       ...roster.flatMap((p) =>
         p.parents.map((pa) => ({ id: pa.id, name: fullName(pa.firstName, pa.lastName), role: "Parent", team: "Parents", teamKey: "school", refType: "ROSTER_PARENT" as const }))
       ),

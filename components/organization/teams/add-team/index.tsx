@@ -7,13 +7,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Info, Mars } from "lucide-react";
 import toast from "react-hot-toast";
+import CopiedBanner from "@/components/common/copied-banner";
 import Input from "@/components/common/input";
 import SectionCard from "@/components/common/section-card";
 import Select from "@/components/common/select";
 import WizardFooter from "@/components/common/wizard-footer";
-import { TEAM_GENDER_OPTIONS, TEAM_LEVEL_OPTIONS } from "@/components/organization/teams/team-options";
-import { useOrgTeams } from "@/components/organization/teams/use-org-teams";
+import { TEAM_GENDER_OPTIONS, TEAM_LEVEL_OPTIONS, TEAM_SEASON_OPTIONS, withCurrent } from "@/components/organization/teams/team-options";
+import { findTeam, useOrgTeams, type Department, type DepartmentTeam } from "@/components/organization/teams/use-org-teams";
 import AthletesTab from "@/components/organization/teams/add-team/athletes-tab";
+import { sportRowIcon } from "@/components/organization/teams/sport-icons";
 import { addTeamSchema } from "@/components/organization/teams/add-team/schema";
 import { orgKindOf, useAuth } from "@/context/auth";
 import { useSetup } from "@/context/setup";
@@ -30,23 +32,35 @@ const INITIAL_FORM = {
   level: "",
   sport: "",
   gender: "",
+  season: "",
 };
 type Form = typeof INITIAL_FORM;
 
 const LABEL = "text-white text-sm font-medium";
 
-export default function AddTeamPage() {
+// Duplicate team: the team being copied and its sport.
+interface DuplicateSource {
+  team: DepartmentTeam;
+  sport: string;
+}
+
+interface AddTeamFormProps {
+  departments: Department[];
+  source?: DuplicateSource;
+}
+
+// A copy starts from the original's name, activity, level, gender and season. The name gets " (Copy)": the backend refuses
+// a second team with the same name in one sport.
+const formFrom = (source?: DuplicateSource): Form =>
+  source
+    ? { teamName: `${source.team.name} (Copy)`, sport: source.sport, level: source.team.level ?? "", gender: source.team.gender ?? "", season: source.team.season ?? "" }
+    : INITIAL_FORM;
+
+function AddTeamForm({ departments, source }: AddTeamFormProps) {
   const router = useRouter();
   const { savedSchool } = useSetup();
-  const { departments } = useOrgTeams();
-  // A tournament doesn't add teams of its own: opened directly, send it back to Teams.
-  const { org } = useAuth();
-  const isTournament = orgKindOf(org) === "tournament";
-  useEffect(() => {
-    if (isTournament) router.replace(routes.ui.teams);
-  }, [isTournament, router]);
   const [tab, setTab] = useState<Tab>("Team Info");
-  const [form, setForm] = useState<Form>(INITIAL_FORM);
+  const [form, setForm] = useState<Form>(() => formFrom(source));
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -67,7 +81,13 @@ export default function AddTeamPage() {
     const result = await apiCall({
       endpoint: routes.api.orgTeams,
       method: "POST",
-      data: { sport: form.sport, name: form.teamName.trim(), level: form.level, gender: form.gender },
+      data: {
+        sport: form.sport,
+        name: form.teamName.trim(),
+        level: form.level,
+        gender: form.gender,
+        ...(form.season && { season: form.season }),
+      },
       showSuccessToast: true,
       successMessage: "Team created",
     });
@@ -77,12 +97,17 @@ export default function AddTeamPage() {
     router.push(routes.ui.teams);
   };
 
-  // The org's own sports.
+  // The org's own sports. A copied level or gender outside the lists still shows as an option.
   const sportOptions = departments.map((d) => ({ label: d.name, value: d.name }));
+  const levelOptions = withCurrent(TEAM_LEVEL_OPTIONS, source?.team.level);
+  const genderOptions = withCurrent(TEAM_GENDER_OPTIONS, source?.team.gender);
+  const seasonOptions = withCurrent(TEAM_SEASON_OPTIONS, source?.team.season);
 
   // The summary follows the form as it's filled in; the school name only stands in until a team name is typed.
   const summaryTitle = form.teamName.trim() || savedSchool?.name || "Your Team";
   const summaryDetails = [form.level, form.gender].filter(Boolean);
+  // The picked activity's own icon (as on the Teams table); the generic ball until one is picked.
+  const activityIcon = form.sport ? sportRowIcon(form.sport) : "/icons/icon-dribbble.svg";
 
   return (
     <div className="flex flex-col gap-10 pb-24">
@@ -97,10 +122,12 @@ export default function AddTeamPage() {
         </Link>
         <div className="flex flex-col gap-2">
           <h2 className="font-display font-black text-[32px] sm:text-[40px] lg:text-[56px] uppercase text-white leading-none">
-            Add Team
+            {source ? "Duplicate Team" : "Add Team"}
           </h2>
           <p className="text-base text-white/80">
-            Create a new team and add team details, assign staff, and configure team settings.
+            {source
+              ? `A copy of ${source.team.name}. Check the name, level, gender and season, then create the new team.`
+              : "Create a new team and add team details, assign staff, and configure team settings."}
           </p>
         </div>
       </div>
@@ -108,6 +135,12 @@ export default function AddTeamPage() {
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,638fr)_minmax(0,446fr)] gap-6 lg:gap-10 items-start">
         {/* Form column */}
         <div className="flex flex-col gap-6">
+          {source && (
+            <CopiedBanner
+              title="Team details are copied from the original team"
+              description="Rename the copy if you like. Staff, players and parents aren't copied, and the original team stays unchanged."
+            />
+          )}
           <SectionCard>
             {/* Tabs */}
             <div role="tablist" className="flex items-end gap-1 sm:gap-2 border-b border-border-divider">
@@ -141,9 +174,10 @@ export default function AddTeamPage() {
                 </h3>
                 <Input label="Team Name" name="teamName" value={form.teamName} onChange={set("teamName")} placeholder="Twin Lakes Boys Basketball" error={errors.teamName} labelClassName={LABEL} />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  <Select label="Level" name="level" value={form.level} onChange={set("level")} options={TEAM_LEVEL_OPTIONS} placeholder="Select level" error={errors.level} labelClassName={LABEL} />
-                  <Select label="Activity" name="sport" value={form.sport} onChange={set("sport")} options={sportOptions} placeholder={departments.length ? "Select activity" : "Add an activity on the Teams page first"} icon={<Image src="/icons/icon-dribbble.svg" alt="" width={20} height={20} className="w-5 h-5 invert" />} error={errors.sport} labelClassName={LABEL} />
-                  <Select label="Gender" name="gender" value={form.gender} onChange={set("gender")} options={TEAM_GENDER_OPTIONS} placeholder="Select gender" icon={<Mars className="w-5 h-5" />} error={errors.gender} labelClassName={LABEL} />
+                  <Select label="Level" name="level" value={form.level} onChange={set("level")} options={levelOptions} placeholder="Select level" error={errors.level} labelClassName={LABEL} />
+                  <Select label="Activity" name="sport" value={form.sport} onChange={set("sport")} options={sportOptions} placeholder={departments.length ? "Select activity" : "Add an activity on the Teams page first"} icon={<Image src={activityIcon} alt="" width={20} height={20} className="w-5 h-5 invert" />} error={errors.sport} labelClassName={LABEL} />
+                  <Select label="Gender" name="gender" value={form.gender} onChange={set("gender")} options={genderOptions} placeholder="Select gender" icon={<Mars className="w-5 h-5" />} error={errors.gender} labelClassName={LABEL} />
+                  <Select label="Season" name="season" value={form.season} onChange={set("season")} options={seasonOptions} placeholder="Select season" labelClassName={LABEL} />
                 </div>
               </div>
             ) : tab === "Athletes" ? (
@@ -174,7 +208,7 @@ export default function AddTeamPage() {
               {summaryTitle}
             </p>
             <div className="relative flex flex-wrap items-center gap-2 pt-3 border-t border-white/20 text-xs text-white">
-              <Image src="/icons/icon-dribbble.svg" alt="" width={16} height={16} />
+              <Image src={activityIcon} alt="" width={16} height={16} />
               {form.sport || "Activity"}
               {summaryDetails.map((detail) => (
                 <span key={detail} className="flex items-center gap-2">
@@ -206,4 +240,32 @@ export default function AddTeamPage() {
       />
     </div>
   );
+}
+
+interface AddTeamPageProps {
+  // Duplicate team: the id of the team to copy.
+  duplicateOf?: string;
+}
+
+// Add Team, or Duplicate team (Schedule's Duplicate game, for teams): the Add Team form started from another
+// team's name, activity, level and gender, and created with the same POST. Only the team is copied, not its people:
+// adding staff or parents sends invite emails, so copying them would email everyone again.
+export default function AddTeamPage({ duplicateOf }: AddTeamPageProps) {
+  const router = useRouter();
+  const { departments, loading } = useOrgTeams();
+  // A tournament doesn't add teams of its own: opened directly, send it back to Teams.
+  const { org } = useAuth();
+  const isTournament = orgKindOf(org) === "tournament";
+  useEffect(() => {
+    if (isTournament) router.replace(routes.ui.teams);
+  }, [isTournament, router]);
+
+  if (!duplicateOf) return <AddTeamForm departments={departments} />;
+  const found = findTeam(departments, duplicateOf);
+  if (!found) {
+    return (
+      <p className="py-16 text-center text-sm text-white/60">{loading ? "Loading team…" : "This team could not be found."}</p>
+    );
+  }
+  return <AddTeamForm departments={departments} source={{ team: found.team, sport: found.department.name }} />;
 }

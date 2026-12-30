@@ -1,6 +1,7 @@
 import SectionCard from "@/components/common/section-card";
 import FanGameCard from "@/components/organization/schedule/fan-game-card";
 import { previewDate, previewTime, type GameForm } from "@/components/organization/schedule/game-form-page/form";
+import { withCourt } from "@/components/organization/schedule/game-venue";
 
 interface GamePreviewProps {
   form: GameForm;
@@ -17,8 +18,7 @@ interface GamePreviewProps {
 export default function GamePreview({ form, orgName, orgTitle, orgLogoUrl, opponentLogoUrl }: GamePreviewProps) {
   const orgTag = form.homeAway === "home" ? "H" : form.homeAway === "away" ? "A" : null;
   const opponentTag = orgTag === "H" ? "A" : orgTag === "A" ? "H" : null;
-  const court = form.court.trim();
-  const venue = [form.location.trim(), court && `(${court})`].filter(Boolean).join(" ");
+  const venue = withCourt(form.location, form.court);
 
   return (
     // Figma's preview card is a touch lighter (8% white) than the form cards.

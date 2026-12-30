@@ -1,4 +1,4 @@
-import { LEVEL_OPTIONS } from "@/utils/constants/schedule";
+import { LEVEL_OPTIONS, SCHEDULE_SEASON_FILTERS } from "@/utils/constants/schedule";
 
 // Teams can be middle-school grades too, so extend the schedule levels.
 export const TEAM_LEVEL_OPTIONS = [
@@ -15,6 +15,9 @@ export const TEAM_GENDER_OPTIONS = [
   { label: "Girls", value: "Girls" },
   { label: "Coed", value: "Coed" },
 ];
+
+// A team's season on Add / Edit team. The teams API takes any text; a saved one outside this list still shows (withCurrent).
+export const TEAM_SEASON_OPTIONS = SCHEDULE_SEASON_FILTERS;
 
 // A level / gender saved outside the lists above still shows as an option.
 export const withCurrent = (options: { label: string; value: string }[], current?: string | null) =>

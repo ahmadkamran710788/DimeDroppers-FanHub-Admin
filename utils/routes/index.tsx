@@ -39,9 +39,14 @@ export const routes = {
     addTeam: "/teams/add",
     // `tab` (e.g. "staff") opens that tab of the team's page.
     teamDetails: (teamId: string, tab?: string) => (tab ? `/teams/${teamId}?tab=${tab}` : `/teams/${teamId}`),
-    editTeam: (teamId: string) => `/teams/${teamId}/edit`,
+    // `from: "teams"`: opened from the Teams list, so Back, Cancel and Save return there.
+    editTeam: (teamId: string, from?: "teams") => (from ? `/teams/${teamId}/edit?from=${from}` : `/teams/${teamId}/edit`),
+    // Add Team started from this team's name, activity, level and gender.
+    duplicateTeam: (teamId: string) => `/teams/${teamId}/duplicate`,
     addTeamPlayer: (teamId: string) => `/teams/${teamId}/players/new`,
     addTeamStaff: (teamId: string) => `/teams/${teamId}/staff/new`,
+    editTeamPlayer: (teamId: string, playerId: string) => `/teams/${teamId}/players/${playerId}/edit`,
+    editTeamStaff: (teamId: string, staffId: string) => `/teams/${teamId}/staff/${staffId}/edit`,
     // A tournament team (Exposure team of one event): players, parents, staff, followers, stats, schedule.
     tournamentTeam: (eventId: string, teamId: string) => `/teams/events/${eventId}/${teamId}`,
     buyTickets: "/buy-tickets",
@@ -232,6 +237,8 @@ export const routes = {
     //
     // Schedule CRUD
     listSchedules: "fanhub/org/schedules",
+    // The seasons and venues the organisation's games really use, for the Schedule filters.
+    scheduleFilterOptions: "fanhub/org/schedules/filter-options",
     // GET: game rows only (no Practice / Travel / Other); `data[0].schedules` with home/away sides.
     listScheduleGames: "fanhub/org/schedules/games",
     createSchedule: "fanhub/org/schedules",

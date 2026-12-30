@@ -12,6 +12,7 @@ import RowActionsMenu from "@/components/common/row-actions-menu";
 import TeamAvatar from "@/components/common/team-avatar";
 import GameDetailsPanel from "@/components/organization/schedule/game-details-panel";
 import { venueDateParts, venueTime, venueZone } from "@/components/organization/schedule/game-date";
+import { withCourt } from "@/components/organization/schedule/game-venue";
 import {
   GAME_KIND_COLOR,
   GAME_KIND_LABEL,
@@ -108,7 +109,9 @@ function GameRow({ game, today, showZone, sharedZone, onEdit, onDuplicate, onDel
             </span>
             <span className="text-xs font-medium leading-4 uppercase text-white whitespace-nowrap">{GAME_KIND_LABEL[kind]}</span>
           </div>
-          {game.location && <p className="text-xs leading-[19px] text-white opacity-60 break-words">{game.location}</p>}
+          {withCourt(game.location, game.court) && (
+            <p className="text-xs leading-[19px] text-white opacity-60 break-words">{withCourt(game.location, game.court)}</p>
+          )}
         </div>
         {/* TIME (venue time; Small Body 14/20) */}
         <div className="@max-[688px]:order-5 @max-[688px]:pr-4 @max-[688px]:py-2 @min-[480px]:@max-[688px]:row-start-2 @min-[480px]:@max-[688px]:col-start-4 @min-[480px]:@max-[688px]:py-1 @max-[688px]:items-end px-2 py-4 flex flex-col justify-center">

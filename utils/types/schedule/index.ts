@@ -6,6 +6,8 @@ export interface ScheduleItem {
   opponentLogoUrl: string | null;
   description: string | null;
   location: string | null;
+  // Court / Field (e.g. "Court 1"); null for none. Missing from servers without backend item 2.4.
+  court?: string | null;
   // The event's local wall-clock time written with a "Z" (not a real UTC instant); compare times with utcTime.
   start: string;
   // The real UTC start; missing on older rows.
