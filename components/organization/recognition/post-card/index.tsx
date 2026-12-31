@@ -151,7 +151,7 @@ export default function PostCard({ recognition: r, tone, orgName, actions }: Pos
         <div className="relative flex items-center justify-between">
           <span
             className={cn(
-              "px-2 py-1 rounded-xl text-xs font-medium leading-4 whitespace-nowrap",
+              "px-2 py-1 max-sm:py-0.5 rounded-xl text-xs font-medium leading-4 whitespace-nowrap",
               published
                 ? "bg-[linear-gradient(rgba(51,204,115,0.18),rgba(51,204,115,0.18)),linear-gradient(rgba(0,0,0,0.6),rgba(0,0,0,0.6))] text-[#73e599]"
                 : "bg-[linear-gradient(rgba(255,255,255,0.1),rgba(255,255,255,0.1)),linear-gradient(rgba(0,0,0,0.6),rgba(0,0,0,0.6))] text-[#ccc]"

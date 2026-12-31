@@ -30,7 +30,8 @@ export default function SponsorHeader({ title, onMenuClick }: SponsorHeaderProps
   }
 
   return (
-    // Sized like the admin header: 80px tall, 40px side padding, 28px title, 24px icons, 48px avatar.
+    // Sized like the admin header: 80px tall, 40px side padding, 28px title, 24px icons, 48px avatar. On phones
+    // a 20px title (18px on the smallest), 20px icons and a 36px avatar, also like the admin header.
     <header className="h-20 flex gap-4 max-sm:gap-2 items-center justify-between px-4 lg:px-10 border-b border-[#1c1c1c] shrink-0">
       <div className="min-w-0 flex items-center gap-3 max-sm:gap-1">
         <Button
@@ -38,9 +39,9 @@ export default function SponsorHeader({ title, onMenuClick }: SponsorHeaderProps
           icon={<Menu className="w-6 h-6" />}
           aria-label="Open menu"
           onClick={onMenuClick}
-          className="lg:hidden size-8 shrink-0 bg-transparent backdrop-blur-none"
+          className="lg:hidden size-8 max-sm:-ml-1 shrink-0 bg-transparent backdrop-blur-none"
         />
-        <h1 className="font-display font-black text-xl max-sm:text-base max-sm:leading-5 max-sm:line-clamp-2 lg:text-[28px] uppercase tracking-wide">{title}</h1>
+        <h1 className="font-display font-black text-xl max-[359px]:text-lg max-sm:leading-[22px] max-[359px]:leading-5 max-sm:line-clamp-2 lg:text-[28px] uppercase tracking-wide">{title}</h1>
       </div>
       <div className="shrink-0 flex items-center gap-6 max-sm:gap-3">
         <Link
@@ -48,7 +49,7 @@ export default function SponsorHeader({ title, onMenuClick }: SponsorHeaderProps
           aria-label={`Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
           className="relative size-6 flex items-center justify-center text-white"
         >
-          <ShoppingCart className="size-6" strokeWidth={1.5} />
+          <ShoppingCart className="size-6 max-sm:size-5" strokeWidth={1.5} />
           {cartCount > 0 && (
             <span className="absolute -top-2 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#6a4be6] text-[11px] font-bold leading-[18px] text-center">
               {cartCount}
@@ -57,13 +58,13 @@ export default function SponsorHeader({ title, onMenuClick }: SponsorHeaderProps
         </Link>
         <Button
           size="icon"
-          icon={<Image src="/icons/icon-sponsor-messages.svg" alt="" width={24} height={24} />}
+          icon={<Image src="/icons/icon-sponsor-messages.svg" alt="" width={24} height={24} className="max-sm:size-5" />}
           aria-label="Messages"
           className="size-6 rounded-none bg-transparent backdrop-blur-none"
         />
         <Button
           size="icon"
-          icon={<Image src="/icons/icon-sponsor-bell.svg" alt="" width={24} height={24} />}
+          icon={<Image src="/icons/icon-sponsor-bell.svg" alt="" width={24} height={24} className="max-sm:size-5" />}
           aria-label="Notifications"
           className="relative size-6 rounded-none bg-transparent backdrop-blur-none"
         >
@@ -82,7 +83,7 @@ export default function SponsorHeader({ title, onMenuClick }: SponsorHeaderProps
           <RowActionsMenu
             ariaLabel="Account menu"
             className={cn(
-              "size-12 max-sm:size-10 p-0 shrink-0 rounded-full overflow-hidden outline-0 border-2 border-[#444] bg-transparent font-display font-bold text-lg",
+              "size-12 max-sm:size-9 p-0 shrink-0 rounded-full overflow-hidden outline-0 border-2 border-[#444] bg-transparent font-display font-bold text-lg",
               account?.logoUrl && "bg-white"
             )}
             trigger={
