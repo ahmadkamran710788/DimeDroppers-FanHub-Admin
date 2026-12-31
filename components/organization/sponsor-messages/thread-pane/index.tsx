@@ -195,7 +195,7 @@ export default function ThreadPane({ id, summary, onChanged }: ThreadPaneProps) 
                   type="button"
                   onClick={() => pdf.open(id)}
                   disabled={pdf.openingId === id}
-                  className="cursor-pointer flex items-center gap-2 rounded-[8px] border border-white/15 bg-black/30 px-3 py-2 text-xs text-white transition-colors hover:bg-white/10 disabled:cursor-wait disabled:opacity-60"
+                  className="cursor-pointer flex items-center gap-2 rounded-[8px] border border-white/15 bg-black/30 px-3 py-2 text-left text-xs text-white transition-colors hover:bg-white/10 disabled:cursor-wait disabled:opacity-60"
                 >
                   <FileText className="size-3.5 text-white/60" aria-hidden="true" />
                   <span className="font-medium">Sponsorship Packages.pdf</span>
@@ -216,7 +216,7 @@ export default function ThreadPane({ id, summary, onChanged }: ThreadPaneProps) 
           </div>
         )}
         {shown.nextFollowUpAt && (
-          <div className="self-center flex items-center gap-2 rounded-full border border-dashed border-white/30 px-4 py-2 text-xs text-white/60">
+          <div className="self-center flex items-center gap-2 rounded-full max-sm:rounded-xl border border-dashed border-white/30 px-4 max-sm:px-3 py-2 text-xs text-white/60">
             <CalendarClock className="size-3.5" aria-hidden="true" />
             {`No reply yet. Next follow-up on ${formatDay(shown.nextFollowUpAt)}.`}
           </div>

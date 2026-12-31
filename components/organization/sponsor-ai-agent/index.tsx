@@ -129,15 +129,22 @@ export default function SponsorAiAgentPage({ initialTab = "agent" }: SponsorAiAg
         </div>
         <Button
           size="sm"
-          label={
+          aria-label={
             threads === null
               ? "Agent active · Sponsor Messages"
               : `Agent active · ${threads} ${threads === 1 ? "conversation" : "conversations"} in Sponsor Messages`
           }
           icon={<span className="size-2 rounded-full bg-success" />}
           onClick={() => router.push(routes.ui.sponsorMessages)}
-          className="shrink-0 h-10 max-sm:h-auto max-sm:min-h-10 max-sm:py-2 px-4 text-sm border border-success/40 bg-[#1d3a1e] text-[#a3e3a5] hover:bg-[#244a26]"
+          className="shrink-0 max-sm:self-start h-10 max-sm:h-auto max-sm:min-h-10 max-sm:py-2 px-4 max-sm:px-3 text-sm max-sm:text-[13px] border border-success/40 bg-[#1d3a1e] text-[#a3e3a5] hover:bg-[#244a26]"
         >
+          <span>
+            {threads === null
+              ? "Agent active · Sponsor Messages"
+              : `Agent active · ${threads} ${threads === 1 ? "conversation" : "conversations"}`}
+            {/* Dropped on phones, where the pill would run to three lines. */}
+            {threads !== null && <span className="max-sm:hidden"> in Sponsor Messages</span>}
+          </span>
           <ArrowRight className="size-4" aria-hidden="true" />
         </Button>
       </div>

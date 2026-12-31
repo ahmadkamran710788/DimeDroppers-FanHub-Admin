@@ -38,7 +38,7 @@ export default function OrgRow({ idPrefix, org, checked, full, pickedAt, onChang
       ariaLabel={name}
       align="center"
       label={
-        <span className="flex items-center gap-3 py-1">
+        <span className="flex items-center gap-3 max-sm:gap-2 py-1">
           <LogoMark logoUrl={org.logoUrl} name={org.name} size={32} />
           <span className="flex min-w-0 flex-col">
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
