@@ -70,7 +70,7 @@ export default function SavedMethodRow({ method: m, busy, onMakeDefault, onVerif
         </span>
         {detail && <span className="text-sm text-[#a1a1aa] break-words">{detail}</span>}
         {problem && <span className="text-[13px] text-[#fca5a5]">{problem}</span>}
-        {m.isDefault && <span className={cn(DEFAULT_PILL, "sm:hidden self-start px-2.5 py-1 text-xs")}>Default</span>}
+        {m.isDefault && <span className={cn(DEFAULT_PILL, "sm:hidden self-start px-2 py-0.5 text-xs")}>Default</span>}
       </div>
       {m.isDefault && <span className={cn(DEFAULT_PILL, "hidden sm:inline-flex")}>Default</span>}
       {pending && (

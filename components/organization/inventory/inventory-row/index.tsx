@@ -111,7 +111,7 @@ export default function InventoryRow({
     <div {...drag} className={cn("@container flex flex-col gap-3 transition-opacity", dragging && "opacity-50")}>
       {/* In a narrow card the pills and the value go on a line of their own, under the text. */}
       <div className="flex items-start gap-4 @max-[400px]:flex-wrap @max-[400px]:gap-y-2">
-        <Toggle size="sm" ariaLabel={`Show ${slot.name} to sponsors`} checked={slot.enabled} onChange={onToggle} className="shrink-0 mt-0.5" />
+        <Toggle size="sm" ariaLabel={`Show ${slot.name} to sponsors`} checked={slot.enabled} onChange={onToggle} className="shrink-0 mt-0.5 max-sm:mt-0 max-sm:w-10" />
         <span className="flex flex-col gap-1 flex-1 min-w-0">
           <span className="text-sm font-semibold text-white leading-5 break-words">{slot.name}</span>
           {slot.description && <span className="text-xs text-white/70 leading-4 break-words">{slot.description}</span>}

@@ -21,10 +21,21 @@ interface ToggleProps {
 
 // Track, knob and the knob's off / on position per size. The knob slides with a transform, not `left`, so
 // switching doesn't re-lay out the page on every frame of the slide (Inventory has dozens of switches).
+// Phones get a smaller switch, in proportion with the text beside it.
 const SIZES = {
   // Figma "Toggle - Switch": 64×28 track, a 39×24 pill knob 2px in from the edge.
-  md: { track: "w-16 h-7", knob: "top-[2px] left-[2px] w-[39px] h-6", off: "translate-x-0", on: "translate-x-[21px]" },
-  sm: { track: "w-10 h-6", knob: "top-[3px] left-[3px] w-[18px] h-[18px]", off: "translate-x-0", on: "translate-x-4" },
+  md: {
+    track: "w-16 h-7 max-sm:w-12 max-sm:h-[22px]",
+    knob: "top-[2px] left-[2px] w-[39px] h-6 max-sm:w-7 max-sm:h-[18px]",
+    off: "translate-x-0",
+    on: "translate-x-[21px] max-sm:translate-x-4",
+  },
+  sm: {
+    track: "w-10 h-6 max-sm:w-9 max-sm:h-5",
+    knob: "top-[3px] left-[3px] w-[18px] h-[18px] max-sm:top-[2px] max-sm:left-[2px] max-sm:size-4",
+    off: "translate-x-0",
+    on: "translate-x-4",
+  },
 };
 
 export default function Toggle({
@@ -42,7 +53,7 @@ export default function Toggle({
   const labelEl = label && <span className={cn("text-base font-medium leading-[1.21] text-white", labelClassName)}>{label}</span>;
   return (
     <label
-      className={cn("flex items-center gap-3 select-none", disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer", className)}
+      className={cn("flex items-center gap-3 max-sm:min-h-6 select-none", disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer", className)}
     >
       {labelPosition === "left" && labelEl}
       <button

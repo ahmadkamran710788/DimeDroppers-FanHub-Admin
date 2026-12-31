@@ -131,7 +131,7 @@ export default function EntityStep({
               </div>
               {/* An already-claimed organization can't be claimed again — shown as taken, button disabled. */}
               {entity.isClaimed ? (
-                <span className="shrink-0 max-sm:ml-auto rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-medium text-white/55">
+                <span className="shrink-0 max-sm:ml-auto rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 max-sm:px-2 max-sm:py-0.5 text-xs font-medium text-white/55">
                   Claimed
                 </span>
               ) : (

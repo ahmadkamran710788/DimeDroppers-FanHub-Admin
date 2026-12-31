@@ -32,7 +32,7 @@ export default function NeedCard({ need, selected, onSelect }: NeedCardProps) {
       )}
     >
       <div className="flex justify-between gap-2 items-center">
-        <span className="text-[12px] font-bold tracking-[1.2px] uppercase px-[10px] py-[5px] rounded-full bg-[#1f1f1f] text-[#e0e0e0] sm:truncate max-sm:rounded-xl">
+        <span className="text-[12px] font-bold tracking-[1.2px] uppercase px-[10px] py-[5px] max-sm:px-2 max-sm:py-0.5 rounded-full bg-[#1f1f1f] text-[#e0e0e0] sm:truncate max-sm:rounded-xl">
           {need.category.name}
         </span>
         <span

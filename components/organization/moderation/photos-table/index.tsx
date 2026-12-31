@@ -102,7 +102,7 @@ export default function PhotosTable({ photos, loading, error, filtered, onRemove
                       <StatusPill
                         label={photo.reason.label}
                         color={photo.reason.color}
-                        className="@max-[800px]:h-auto @max-[800px]:min-h-6 @max-[800px]:max-w-full @max-[800px]:py-1 @max-[800px]:rounded-xl"
+                        className="@max-[800px]:h-auto sm:@max-[800px]:min-h-6 @max-[800px]:max-w-full sm:@max-[800px]:py-1 @max-[800px]:rounded-xl"
                         textClassName={cn(photo.reason.text, "@max-[800px]:whitespace-normal")}
                       />
                       {photo.reportCount > 0 && (
