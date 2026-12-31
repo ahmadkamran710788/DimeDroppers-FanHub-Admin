@@ -92,16 +92,16 @@ export default function CalendarCard() {
     return (
       <div className="flex flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-white/15 bg-black/20 px-4 py-3">
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center max-sm:items-start gap-3 min-w-0">
             <span className="size-10 shrink-0 rounded-full bg-white/10 flex items-center justify-center">
               <CalendarDays className="size-5 text-white" aria-hidden="true" />
             </span>
             <div className="flex flex-col gap-0.5 min-w-0">
-              <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white">
+              <span className="flex flex-wrap items-center gap-2 max-sm:gap-y-0 text-sm font-semibold text-white">
                 {name}
-                {expired ? <Badge variant="error" label="Connection expired" /> : <Badge variant="connected" />}
+                {expired ? <Badge variant="error" label="Connection expired" className="max-sm:px-0" /> : <Badge variant="connected" className="max-sm:px-0" />}
               </span>
-              <span className="text-xs text-white/60 break-words">{account}</span>
+              <span className="text-xs max-sm:text-sm text-white/60 break-words">{account}</span>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -151,7 +151,7 @@ export default function CalendarCard() {
                   label="Copy link"
                   icon={<Copy className="size-4" />}
                   onClick={() => copyLink(calendar.bookingUrl!)}
-                  className="h-10 px-4 text-sm"
+                  className="h-10 px-4 text-sm max-sm:self-start"
                 />
               </div>
             ) : (

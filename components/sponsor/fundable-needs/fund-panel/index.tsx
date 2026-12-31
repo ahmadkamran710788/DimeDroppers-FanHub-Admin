@@ -9,6 +9,7 @@ import { stripeEnabled } from "@/utils/stripe";
 import { validateAndSetErrors } from "@/utils/validation";
 import Button from "@/components/common/button";
 import Input from "@/components/common/input";
+import NeedDetails from "@/components/common/need-details";
 import Select from "@/components/common/select";
 import Textarea from "@/components/common/textarea";
 import OrgMonogram from "@/components/sponsor/find-organizations/org-monogram";
@@ -133,6 +134,8 @@ export default function FundPanel({ need, onFunded, onStale }: FundPanelProps) {
           </div>
         </div>
       </div>
+
+      <NeedDetails details={need.details} />
 
       <div className="flex flex-col gap-[10px]">
         <div className={SECTION_LABEL}>AMOUNT</div>

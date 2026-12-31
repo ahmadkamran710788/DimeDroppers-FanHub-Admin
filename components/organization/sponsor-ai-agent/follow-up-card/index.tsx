@@ -19,7 +19,7 @@ import type { EditDraftBody, SponsorDraft } from "@/utils/types/sponsor-ai";
 
 // The square outlined look of the Edit and Reject icon buttons.
 const ICON_BUTTON = "size-12 rounded-[8px] border border-white/20 bg-white/5 hover:bg-white/10";
-const CHIP = "rounded-full border border-white/20 px-2.5 py-0.5 text-xs text-white/70";
+const CHIP = "rounded-full max-sm:rounded-xl border border-white/20 px-2.5 py-0.5 text-xs text-white/70";
 
 interface FollowUpCardProps {
   draft: SponsorDraft;

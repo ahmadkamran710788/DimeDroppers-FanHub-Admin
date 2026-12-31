@@ -15,13 +15,16 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { formatInstantDate, formatShortDate } from "@/utils/helper";
-import { placeLabel } from "@/utils/needs";
+import { centsToInput, dollarsToCents, placeLabel } from "@/utils/needs";
 import type {
   BrandDisplay,
   ContributionStatus,
   Need,
   NeedCard,
+  NeedDetail,
+  NeedDetailValues,
   NeedEventOption,
+  NeedField,
   NeedStatus,
 } from "@/utils/types/needs";
 
@@ -38,6 +41,29 @@ export const CARDS_PAGE_SIZE = 20;
 export const TITLE_MAX = 120;
 export const DESCRIPTION_MAX = 2000;
 export const WHY_MAX = 2000;
+// And for a subcategory's details.
+export const DETAIL_TEXT_MAX = 500;
+export const DETAIL_NUMBER_MAX = 1_000_000;
+
+// A need's saved details as the form's typed text, by field key (money as dollars).
+export const detailInputs = (details: NeedDetail[] | undefined): Record<string, string> =>
+  Object.fromEntries(
+    (details ?? [])
+      .filter((d) => d.value !== null)
+      .map((d) => [d.key, d.type === "MONEY" ? centsToInput(Number(d.value)) : String(d.value)])
+  );
+
+// The typed details as the API takes them (numbers, money in cents), without the empty ones.
+export function detailValues(fields: NeedField[], typed: Record<string, string>): NeedDetailValues {
+  const values: NeedDetailValues = {};
+  for (const { key, type } of fields) {
+    const text = (typed[key] ?? "").trim();
+    if (!text) continue;
+    const value = type === "NUMBER" ? Number(text) : type === "MONEY" ? dollarsToCents(text) : text;
+    if (!Number.isNaN(value)) values[key] = value;
+  }
+  return values;
+}
 
 // A category's icon and a short line on what it pays for, by its code (names change, codes don't). The
 // categories themselves come from GET /options; one this list doesn't know gets a generic look.

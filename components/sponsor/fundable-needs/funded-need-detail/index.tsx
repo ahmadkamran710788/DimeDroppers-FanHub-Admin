@@ -1,5 +1,6 @@
 import { cn } from "@/utils/cn";
 import { formatInstantDate } from "@/utils/helper";
+import NeedDetails from "@/components/common/need-details";
 import ProgressBar from "@/components/common/progress-bar";
 import OrgMonogram from "@/components/sponsor/find-organizations/org-monogram";
 import { CARD } from "@/components/sponsor/styles";
@@ -48,6 +49,8 @@ export default function FundedNeedDetail({ funded }: { funded: SponsorFundedNeed
       </div>
 
       <p className="text-base leading-[1.55] text-[#d4d4d4] max-w-[760px] whitespace-pre-line">{need.description}</p>
+
+      <NeedDetails details={need.details} className="max-w-[760px]" />
 
       <div className={TILES}>
         <div className={TILE}>

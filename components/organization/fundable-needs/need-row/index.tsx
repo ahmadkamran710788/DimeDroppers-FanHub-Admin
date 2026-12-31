@@ -78,7 +78,7 @@ export default function NeedRow({ need, onCancel }: NeedRowProps) {
               icon={<CreditCard className="size-4" strokeWidth={1.8} />}
               onClick={() => router.push(routes.ui.virtualCard(card.id))}
               // Grows to two lines rather than overflowing on a phone.
-              className="h-auto min-h-9 self-start px-3 py-1.5 text-left text-[13px] font-semibold"
+              className="h-auto min-h-9 self-start max-sm:rounded-[10px] px-3 py-1.5 text-left text-[13px] font-semibold"
             />
           ))}
         {need.sponsors.length > 0 && (

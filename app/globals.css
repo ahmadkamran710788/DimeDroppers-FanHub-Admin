@@ -10,6 +10,11 @@
   select:not(:disabled) {
     cursor: pointer;
   }
+
+  /* An icon keeps its size when the text beside it runs out of room (on phones it got squeezed smaller). */
+  svg.lucide {
+    flex-shrink: 0;
+  }
 }
 
 :root {
