@@ -292,6 +292,9 @@ export type NeedPurchaseRoute = "AFFILIATE" | "PARTNER" | "PARTIAL" | "DIRECT";
 export interface NeedField {
   key: string;
   label: string;
+  // An example of a good answer ("Navy, white"), shown as the placeholder and never sent. An API without the
+  // hints yet leaves it out.
+  hint?: string;
   group: "MATCH" | "FULFILL";
   // MONEY is in whole cents, DATE is YYYY-MM-DD.
   type: "TEXT" | "NUMBER" | "MONEY" | "DATE";

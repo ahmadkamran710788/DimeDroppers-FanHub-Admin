@@ -2,6 +2,8 @@ import { DollarSign, Eye, Lock } from "lucide-react";
 import DateField from "@/components/common/date-field";
 import Input from "@/components/common/input";
 import { FIELD, HINT, LABEL, amountInput } from "@/components/organization/fundable-needs/field-styles";
+import { cn } from "@/utils/cn";
+import { formatShortDate } from "@/utils/helper";
 import type { NeedField } from "@/utils/types/needs";
 
 // The guide's two blocks: what describes the need to sponsors, and what only the organisation sees.
@@ -13,6 +15,14 @@ const BLOCKS = [
 // Label, box and error each sit on a row shared with the field beside it, so the boxes stay level when a label
 // wraps or only one of the two has an error.
 const CELL = "min-w-0 grid grid-rows-subgrid row-span-3 gap-2 [&>label]:self-end";
+
+// The field's example as its placeholder: "e.g. Navy, white". A date reads as the picked one will ("Jul 20, 2027"),
+// and an amount drops its "$", which the field already shows.
+const example = ({ hint, type }: NeedField): string | undefined => {
+  if (!hint) return undefined;
+  if (type === "DATE" && /^\d{4}-\d{2}-\d{2}$/.test(hint)) return `e.g. ${formatShortDate(hint)}`;
+  return `e.g. ${type === "MONEY" ? hint.replace(/^\$\s*/, "") : hint}`;
+};
 
 interface NeedDetailFieldsProps {
   // The chosen subcategory's fields, in display order.
@@ -44,6 +54,8 @@ export default function NeedDetailFields({ fields, values, errors, onChange, dis
               {own.map((f) => {
                 const name = `details.${f.key}`;
                 const value = values[f.key] ?? "";
+                // A finished need is read-only, so its empty fields give no example.
+                const placeholder = disabled ? undefined : example(f);
                 if (f.type === "DATE") {
                   return (
                     <DateField
@@ -52,7 +64,7 @@ export default function NeedDetailFields({ fields, values, errors, onChange, dis
                       name={name}
                       value={value}
                       onChange={(v) => onChange(f.key, v)}
-                      placeholder="Choose a date"
+                      placeholder={placeholder ?? "Choose a date"}
                       disabled={disabled}
                       error={errors[name]}
                       className={CELL}
@@ -72,6 +84,7 @@ export default function NeedDetailFields({ fields, values, errors, onChange, dis
                         f.type === "NUMBER" ? typed.replace(/\D/g, "") : f.type === "MONEY" ? amountInput(typed) : typed;
                       if (next !== null) onChange(f.key, next);
                     }}
+                    placeholder={placeholder}
                     icon={f.type === "MONEY" ? <DollarSign className="h-5 w-5" /> : undefined}
                     inputMode={f.type === "NUMBER" ? "numeric" : f.type === "MONEY" ? "decimal" : undefined}
                     autoComplete="off"
@@ -79,7 +92,7 @@ export default function NeedDetailFields({ fields, values, errors, onChange, dis
                     error={errors[name]}
                     className={CELL}
                     labelClassName={LABEL}
-                    inputClassName={FIELD}
+                    inputClassName={cn(FIELD, "text-ellipsis")}
                   />
                 );
               })}
