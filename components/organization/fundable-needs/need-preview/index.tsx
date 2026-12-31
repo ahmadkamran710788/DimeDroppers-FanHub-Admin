@@ -5,6 +5,8 @@ import type { MerchantCategory } from "@/utils/types/needs";
 
 export interface NeedPreviewData {
   categoryName: string;
+  // "" before one is picked (or for an older need without one).
+  subcategoryName: string;
   // Who it's for: "Team · Event", or for a school the team and its end date.
   forText: string;
   title: string;
@@ -27,6 +29,7 @@ export default function NeedPreview({ data }: { data: NeedPreviewData }) {
       <div className="flex flex-col gap-3 rounded-[8px] bg-surface-06 p-5 text-white">
         <div className="flex flex-wrap items-center gap-2">
           <TypeChip label={data.categoryName || "Type of need"} />
+          {data.subcategoryName && <TypeChip label={data.subcategoryName} />}
           <span className="text-xs text-white/60">{data.forText || "Who it's for"}</span>
         </div>
         <span className="text-lg font-semibold leading-[1.3] break-words">{data.title.trim() || "Name of the need"}</span>

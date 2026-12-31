@@ -45,6 +45,7 @@ export default function NeedRow({ need, onCancel }: NeedRowProps) {
       <div className="flex min-w-0 flex-[999_1_380px] flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <TypeChip label={need.category.name} />
+          {need.subcategory && <TypeChip label={need.subcategory.name} />}
           <StatusPill
             label={pill.label}
             color={pill.color}
