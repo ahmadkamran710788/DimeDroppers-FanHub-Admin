@@ -127,6 +127,7 @@ export default function FundPanel({ need, onFunded, onStale }: FundPanelProps) {
         <div className="min-w-0">
           <div className="text-[13px] tracking-[1px] text-[#a8a8a8] font-semibold">FUND THIS NEED</div>
           <div className="font-display font-extrabold text-2xl leading-tight mt-1 break-words">{need.title}</div>
+          {need.subcategory && <div className="text-[14px] text-[#a8a8a8] mt-1">{need.subcategory.name}</div>}
           <div className="text-[15px] text-[#c4c4c4] mt-1">
             {need.organization.name} · {dollars(remaining)} still needed
           </div>

@@ -8,6 +8,8 @@ interface NeedSchemaOptions {
   scope: NeedScope;
   // Editing: only the name, the texts and the goal can change.
   editing: boolean;
+  // The chosen category has subcategories to pick from, so one is needed.
+  hasSubcategories: boolean;
   goalMinCents: number;
   goalMaxCents: number;
   // A school's end-date limits (YYYY-MM-DD) from the options.
@@ -18,7 +20,15 @@ interface NeedSchemaOptions {
 
 // Create / edit a need, with the API's rules. The keys match the API's field names, so a 400 from the
 // backend lands on the same fields.
-export const needSchema = ({ scope, editing, goalMinCents, goalMaxCents, endDateRange, raisedCents = 0 }: NeedSchemaOptions) => {
+export const needSchema = ({
+  scope,
+  editing,
+  hasSubcategories,
+  goalMinCents,
+  goalMaxCents,
+  endDateRange,
+  raisedCents = 0,
+}: NeedSchemaOptions) => {
   const floor = Math.max(goalMinCents, raisedCents);
   // YYYY-MM-DD strings sort as dates.
   const endDate = yup
@@ -28,6 +38,7 @@ export const needSchema = ({ scope, editing, goalMinCents, goalMaxCents, endDate
     .test("not-too-far", "The end date can be at most 365 days from today.", (d) => !endDateRange || !d || d <= endDateRange.max);
   return yup.object({
     categoryCode: editing ? yup.string() : yup.string().required("Choose what kind of need this is."),
+    subcategoryCode: !editing && hasSubcategories ? yup.string().required("Choose a subcategory.") : yup.string(),
     eventId:
       !editing && scope === "EVENT" ? yup.string().required("Choose the event this need is for.") : yup.string(),
     endDate: !editing && scope === "SCHOOL" ? endDate : yup.string(),

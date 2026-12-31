@@ -1,28 +1,11 @@
-import type { FilterChipOption } from "@/components/common/filter-chips";
 import type { BrandDisplay, NeedSponsorSort, NeedStatus } from "@/utils/types/needs";
 
 // Fundable Needs (sponsor side): the filter, sort and form options. The needs themselves come from
 // GET /fanhub/sponsor-needs (docs/endpoints/FANHUB_FUNDABLE_NEEDS_FRONTEND.md §5).
 
-// "All" sends no categoryCode.
+// The "All" chip of the category and subcategory rows: sends no code. The other chips come from
+// GET /fanhub/sponsor-needs/categories.
 export const ALL_CATEGORIES = "ALL";
-
-// The need types. Only Travel and Transportation is switched on in the backend so far; the others show as
-// "Coming soon" and are never sent. Their codes are placeholders until the backend confirms them: switching
-// one on means fixing its code and dropping `disabled`.
-export const CATEGORY_CHIPS: FilterChipOption<string>[] = [
-  { value: ALL_CATEGORIES, label: "All" },
-  ...[
-    { value: "EQUIPMENT_AND_UNIFORMS", label: "Equipment & uniforms" },
-    { value: "TRAVEL_AND_TRANSPORTATION", label: "Travel & transport", enabled: true },
-    { value: "MEDIA_AND_STREAMING", label: "Media & streaming" },
-    { value: "FACILITIES_AND_OPERATIONS", label: "Facilities & operations" },
-    { value: "DEVELOPMENT_AND_EDUCATION", label: "Development & education" },
-    { value: "HEALTH_AND_WELLNESS", label: "Health & wellness" },
-  ].map(({ enabled, ...chip }) =>
-    enabled ? chip : { ...chip, disabled: true, badge: "Soon", title: "Coming soon" }
-  ),
-];
 
 // Which of the sponsor's stores the needs are near (brandLocationIds): all of them, or one store's id.
 export const ALL_STORES = "ALL";

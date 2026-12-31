@@ -95,9 +95,11 @@ export const routes = {
     sponsorMessages: "/sponsor-messages",
     sponsorMessagesThread: (sponsorId: string) => `/sponsor-messages?thread=${sponsorId}`,
     fundableNeeds: "/fundable-needs",
-    // `categoryCode` starts the form on that category (the one filtered on the list).
-    createFundableNeed: (categoryCode?: string) =>
-      categoryCode ? `/fundable-needs/create?category=${encodeURIComponent(categoryCode)}` : "/fundable-needs/create",
+    // `categoryCode` (and its `subcategoryCode`) start the form on the ones filtered on the list.
+    createFundableNeed: (categoryCode?: string, subcategoryCode?: string) =>
+      categoryCode
+        ? `/fundable-needs/create?category=${encodeURIComponent(categoryCode)}${subcategoryCode ? `&subcategory=${encodeURIComponent(subcategoryCode)}` : ""}`
+        : "/fundable-needs/create",
     editFundableNeed: (needId: string) => `/fundable-needs/${needId}/edit`,
     virtualCards: "/virtual-cards",
     // Opens Virtual Cards on that card (a card serves one category, need after need).
@@ -506,7 +508,7 @@ export const routes = {
     orgNeedTeams: "fanhub/org/needs/teams",
     orgNeedsSummary: "fanhub/org/needs/summary",
     orgNeedCards: "fanhub/org/needs/cards",
-    // GET the needs (paged, ?status=&categoryCode=), POST one.
+    // GET the needs (paged, ?status=&categoryCode=&subcategoryCode=), POST one.
     orgNeeds: "fanhub/org/needs",
     // GET one (with its sponsor payments and card history), PATCH it while spending is open.
     orgNeed: (id: string) => `fanhub/org/needs/${id}`,
@@ -570,6 +572,8 @@ export const routes = {
     // Fundable Needs, sponsor side (FANHUB_FUNDABLE_NEEDS_FRONTEND.md §5). GET the open needs (paged) and the
     // Browse stat cards, the needs this sponsor has funded, and where their money went on one need.
     sponsorNeeds: "fanhub/sponsor-needs",
+    // The switched-on categories with their subcategories (the filter chips): the array itself in `data`.
+    sponsorNeedCategories: "fanhub/sponsor-needs/categories",
     sponsorNeedsSummary: "fanhub/sponsor-needs/summary",
     sponsorFundedNeeds: "fanhub/sponsor-needs/funded",
     sponsorNeedUtilization: (needId: string) => `fanhub/sponsor-needs/${needId}/utilization`,

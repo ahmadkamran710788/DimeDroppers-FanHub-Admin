@@ -46,7 +46,7 @@ export default function NeedTypes({ categories, failed, value, onChange }: NeedT
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
           {available.map(({ code, name }) => {
-            const { icon: Icon, description } = categoryLook(name);
+            const { icon: Icon, description } = categoryLook(code);
             const on = value === code;
             return (
               // A clickable card (filters the list to this type), not an action button.

@@ -49,6 +49,7 @@ export default function NeedCard({ need, selected, onSelect }: NeedCardProps) {
         <div className="min-w-0">
           <div className="text-[14px] text-[#bdbdbd] sm:truncate">{need.organization.name}</div>
           <h3 className="mt-1 text-[19px] leading-[1.25] font-bold break-words">{need.title}</h3>
+          {need.subcategory && <p className="mt-1 text-[13px] leading-[1.4] text-[#a8a8a8]">{need.subcategory.name}</p>}
         </div>
       </div>
       <div className="flex flex-col gap-2">

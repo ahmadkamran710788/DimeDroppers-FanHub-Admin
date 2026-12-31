@@ -37,6 +37,9 @@ export interface Need {
   description: string;
   whyItMatters: string | null;
   category: { code: string; name: string };
+  // What exactly it's for within the category ("Charter bus & team transport", "Per bus trip"). A label only:
+  // the card and funding follow the category. null for needs made without one (all from before 30 Dec 2026).
+  subcategory: { code: string; name: string; unit: string } | null;
   allowedCategories: MerchantCategory[];
   scope: NeedScope;
   // Filled for a tournament's need; `game` only for an older GAME need. Both are null for a SCHOOL need.
@@ -278,12 +281,34 @@ export interface OrgNeedsSummary {
   refundedCents: number;
 }
 
+// How the guide suggests buying it: through an affiliate or partner platform, partly, or directly.
+export type NeedPurchaseRoute = "AFFILIATE" | "PARTNER" | "PARTIAL" | "DIRECT";
+
+// One of a category's needs (FANHUB_FUNDABLE_NEEDS_SUBCATEGORIES_FRONTEND.md §2).
+export interface NeedSubcategory {
+  code: string;
+  name: string;
+  // What one unit is: "Per bus trip".
+  unit: string;
+  // Industries worth asking and suggested suppliers: information only.
+  sponsorTypes: string[];
+  purchaseRoute: NeedPurchaseRoute;
+  platforms: string[];
+}
+
+// A kind of need: from GET /fanhub/org/needs/options, and GET /fanhub/sponsor-needs/categories (switched-on
+// ones only, answered as the array itself in `data`).
 export interface NeedCategoryOption {
   code: string;
   name: string;
-  // false: shown as "Coming soon".
+  // The category's intro line and closing note.
+  description: string | null;
+  guidance: string | null;
+  // false: not offered yet.
   isEnabled: boolean;
   allowedCategories: MerchantCategory[];
+  // The switched-on ones, in display order.
+  subcategories: NeedSubcategory[];
 }
 
 // An event of a tournament that hasn't ended (the need ends at endsAt).
@@ -323,6 +348,8 @@ export interface NeedTeam {
 // POST /fanhub/org/needs: eventId for a tournament, endDate (YYYY-MM-DD) for a school.
 export interface CreateNeedRequest {
   categoryCode: string;
+  // One of that category's. Optional in the API; the form asks for it.
+  subcategoryCode?: string;
   eventId?: string;
   endDate?: string;
   // Left out for the whole event / any team; never null.

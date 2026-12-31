@@ -37,6 +37,7 @@ export default function FundedNeedDetail({ funded }: { funded: SponsorFundedNeed
             <h3 className="font-display font-extrabold text-2xl lg:text-[30px] uppercase leading-[1.05] break-words">
               {need.title}
             </h3>
+            {need.subcategory && <div className="mt-1 text-[14px] text-[#a8a8a8]">{need.subcategory.name}</div>}
           </div>
         </div>
         <div className="text-right">
