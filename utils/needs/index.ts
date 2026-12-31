@@ -1,4 +1,5 @@
-import { formatMoney } from "@/utils/helper";
+import { formatMoney, formatShortDate } from "@/utils/helper";
+import type { NeedDetail } from "@/utils/types/needs";
 
 // Helpers shared by the organisation and sponsor Fundable Needs screens (the API sends money in cents).
 
@@ -26,3 +27,11 @@ export const dollarsToCents = (text: string) => {
 
 // Cents as the plain number a money field shows ("1250.5" → "1250.50"; whole dollars without decimals).
 export const centsToInput = (cents: number) => (cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2));
+
+// A need detail's value as text: "$125", "Jul 20, 2027", "1,200"; "" when it's empty.
+export const needDetailValue = ({ type, value }: NeedDetail): string => {
+  if (value === null) return "";
+  if (type === "MONEY") return dollars(Number(value));
+  if (type === "DATE") return formatShortDate(String(value));
+  return typeof value === "number" ? value.toLocaleString("en-US") : value;
+};

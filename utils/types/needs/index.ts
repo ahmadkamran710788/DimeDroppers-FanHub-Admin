@@ -40,6 +40,9 @@ export interface Need {
   // What exactly it's for within the category ("Charter bus & team transport", "Per bus trip"). A label only:
   // the card and funding follow the category. null for needs made without one (all from before 30 Dec 2026).
   subcategory: { code: string; name: string; unit: string } | null;
+  // The subcategory's details. The organisation gets every field (value null when empty); a sponsor only the
+  // filled MATCH ones. [] without a subcategory.
+  details: NeedDetail[];
   allowedCategories: MerchantCategory[];
   scope: NeedScope;
   // Filled for a tournament's need; `game` only for an older GAME need. Both are null for a SCHOOL need.
@@ -284,6 +287,23 @@ export interface OrgNeedsSummary {
 // How the guide suggests buying it: through an affiliate or partner platform, partly, or directly.
 export type NeedPurchaseRoute = "AFFILIATE" | "PARTNER" | "PARTIAL" | "DIRECT";
 
+// One detail the organisation can fill in about a subcategory. MATCH describes the need to sponsors; FULFILL is
+// for buying and delivery, seen by the organisation only.
+export interface NeedField {
+  key: string;
+  label: string;
+  group: "MATCH" | "FULFILL";
+  // MONEY is in whole cents, DATE is YYYY-MM-DD.
+  type: "TEXT" | "NUMBER" | "MONEY" | "DATE";
+}
+
+export interface NeedDetail extends NeedField {
+  value: string | number | null;
+}
+
+// Filled details as they're sent, by field key.
+export type NeedDetailValues = Record<string, string | number>;
+
 // One of a category's needs (FANHUB_FUNDABLE_NEEDS_SUBCATEGORIES_FRONTEND.md §2).
 export interface NeedSubcategory {
   code: string;
@@ -294,6 +314,8 @@ export interface NeedSubcategory {
   sponsorTypes: string[];
   purchaseRoute: NeedPurchaseRoute;
   platforms: string[];
+  // What the organisation can fill in about it, MATCH first.
+  fields: NeedField[];
 }
 
 // A kind of need: from GET /fanhub/org/needs/options, and GET /fanhub/sponsor-needs/categories (switched-on
@@ -358,6 +380,8 @@ export interface CreateNeedRequest {
   description: string;
   whyItMatters?: string;
   goalCents: number;
+  // Only the filled fields of the subcategory.
+  details?: NeedDetailValues;
 }
 
 // PATCH /fanhub/org/needs/:id: only what changed; whyItMatters null clears it.
@@ -366,4 +390,6 @@ export interface UpdateNeedRequest {
   description?: string;
   whyItMatters?: string | null;
   goalCents?: number;
+  // Replaces the whole set, so every filled field is sent; {} clears them.
+  details?: NeedDetailValues;
 }

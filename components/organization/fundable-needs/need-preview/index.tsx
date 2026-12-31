@@ -1,7 +1,8 @@
 import { Check } from "lucide-react";
+import NeedDetails from "@/components/common/need-details";
 import TypeChip from "@/components/organization/fundable-needs/type-chip";
 import { COMING_SOON, allowedLabel } from "@/components/organization/fundable-needs/data";
-import type { MerchantCategory } from "@/utils/types/needs";
+import type { MerchantCategory, NeedDetail } from "@/utils/types/needs";
 
 export interface NeedPreviewData {
   categoryName: string;
@@ -12,6 +13,8 @@ export interface NeedPreviewData {
   title: string;
   description: string;
   whyItMatters: string;
+  // The subcategory's details; only the filled ones for sponsors are shown.
+  details: NeedDetail[];
   // "$1,500", or "" before a goal is typed.
   goal: string;
   allowedCategories: MerchantCategory[];
@@ -37,6 +40,7 @@ export default function NeedPreview({ data }: { data: NeedPreviewData }) {
           {data.description.trim() || "What this covers will appear here."}
         </span>
         {why && <span className="text-sm italic leading-[1.5] text-white/60 break-words">{why}</span>}
+        <NeedDetails details={data.details} />
         <span className="text-sm">
           <span className="font-semibold">{data.goal ? `Goal ${data.goal}` : "Goal amount"}</span>
           <span className="text-white/60"> · $0 raised</span>
