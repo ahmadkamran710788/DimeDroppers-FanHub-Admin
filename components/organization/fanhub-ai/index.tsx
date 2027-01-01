@@ -87,7 +87,7 @@ export default function FanHubAiPage({ threadId }: FanHubAiPageProps) {
             disabled={!settings}
             className="size-12 px-0"
           />
-          <Button variant="cta" label="New chat" onClick={() => open(null)} className="max-sm:flex-1" />
+          <Button variant="cta" label="New Chat" onClick={() => open(null)} className="max-sm:flex-1" />
         </div>
       </div>
 

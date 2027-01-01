@@ -95,7 +95,6 @@ export default function StaffTable({ role, rows, loading, error, filtered }: Sta
                 <div data-menu className="pl-2 pr-4 py-4 flex justify-end">
                   <RowActionsMenu
                     ariaLabel={`Actions for ${row.fanName}`}
-                    className="aria-expanded:border-white aria-expanded:bg-[#ffffff1f]"
                     items={[
                       row.kind === "REQUEST"
                         ? { label: `Find another ${noun}`, onSelect: () => router.push(page.requests) }

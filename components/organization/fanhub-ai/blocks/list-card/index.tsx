@@ -88,7 +88,7 @@ export default function ListCard({ data, onAsk, picks, hideEmpty = false, footer
         <Inbox className="size-5 shrink-0 text-[#ffffff99]" aria-hidden="true" />
         <span className="flex flex-col">
           <span className="text-sm leading-5 font-semibold text-white break-words">{title}</span>
-          <span className="text-xs leading-[19px] text-[#ffffff80]">Nothing here right now.</span>
+          <span className="text-sm leading-[19px] text-[#ffffff80]">Nothing here right now.</span>
         </span>
       </div>
     );
@@ -124,7 +124,7 @@ export default function ListCard({ data, onAsk, picks, hideEmpty = false, footer
       subtitle={data.summary}
       aside={
         total > items.length && (
-          <span className="shrink-0 text-[11px] text-white/50">{`${items.length.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} shown`}</span>
+          <span className="shrink-0 text-sm leading-4 text-[#ffffff80]">{`${items.length.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} shown`}</span>
         )
       }
     >

@@ -14,11 +14,11 @@ interface PanelHeaderProps {
   children?: ReactNode;
 }
 
-// Figma 7.2–7.4 "Panel header" over the right pane: a back arrow and the uppercase title, 24px all round, with
-// a rule under it.
+// Figma 7.2–7.4 "Panel header" over the right pane: a back arrow and the uppercase title, 24px from the sides,
+// 80px tall like the inbox header beside it, with a rule under it.
 export default function PanelHeader({ title, onBack, backLabel = "Back", backClassName, children }: PanelHeaderProps) {
   return (
-    <div className="shrink-0 flex items-center gap-4 max-sm:gap-3 p-4 sm:p-6 border-b border-[#ffffff14]">
+    <div className="shrink-0 flex items-center gap-4 max-sm:gap-3 p-4 sm:px-6 sm:py-0 sm:h-20 border-b border-[#ffffff14]">
       {onBack && (
         <Button
           variant="text"

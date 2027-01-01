@@ -181,7 +181,6 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
           <Image src="/DDLogo.svg" alt="Dime Dropper" width={162} height={32} className="shrink-0" priority />
         )
       }
-      onlyCurrentOpen
       sections={sectionsFor(kind === "tournament", pendingUploads)}
       open={open}
       onClose={onClose}

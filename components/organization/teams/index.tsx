@@ -175,7 +175,8 @@ export default function TeamsPage() {
         !kindUnknown && (
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 lg:gap-10">
             {schoolStats.map((stat) => (
-              <StatCard key={stat.label} {...stat} />
+              // Figma's 165px "Stat tile": the label 24px, the value 56px, the caption Captions 14/19.
+              <StatCard key={stat.label} {...stat} tall captionClassName="text-sm leading-[19px]" />
             ))}
           </div>
         )

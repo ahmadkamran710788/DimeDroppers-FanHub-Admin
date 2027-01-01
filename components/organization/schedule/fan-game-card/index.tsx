@@ -51,7 +51,7 @@ export default function FanGameCard({
           <div className="@container">
             <div className="flex items-center justify-center gap-1">
               <Image src="/icons/icon-map-pin.svg" alt="" width={18} height={18} className="size-[18px] shrink-0" />
-              <p className="w-[251px] shrink-0 @max-[267px]:w-auto @max-[267px]:min-w-0 @max-[267px]:shrink text-xs leading-[19px] text-white">{venue}</p>
+              <p className="w-[251px] shrink-0 @max-[267px]:w-auto @max-[267px]:min-w-0 @max-[267px]:shrink text-sm leading-[19px] text-white">{venue}</p>
             </div>
           </div>
         )}

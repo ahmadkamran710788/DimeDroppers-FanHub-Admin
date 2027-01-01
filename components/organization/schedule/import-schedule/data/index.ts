@@ -52,7 +52,7 @@ export function isValidIcsUrl(sourceId: IcsSourceId, value: string): boolean {
   if (!url) return false;
   if (sourceId === "sportsengine") return url.includes("sportngin") || url.includes("sportsengine");
   if (sourceId === "teamsnap") return url.startsWith("https://") || url.endsWith(".ics");
-  return url.startsWith("https://") && url.endsWith(".ics");
+  return isIcsLink(url);
 }
 
 // The layout's cards per organisation type, top to bottom.
@@ -69,11 +69,27 @@ export const CLUB_PLATFORM_OPTIONS: { label: string; value: IcsSourceId }[] = [
   { label: "LeagueApps", value: "leagueapps" },
 ];
 
-// School: athletic platforms to connect (Figma "Connector" rows). No backend integration exists yet.
-export const SCHOOL_CONNECTORS = [
-  { id: "arbiter", initials: "AR", name: "Arbiter", description: "Game schedules, officials and facilities" },
-  { id: "rank-one", initials: "R1", name: "Rank One", description: "Schedules, rosters and athletic forms" },
-] as const;
+// School: athletic platforms to connect (Figma "Connector" rows), each by an API key or a calendar link. No
+// backend integration exists yet.
+export type SchoolConnectorId = "arbiter" | "rank-one";
+export type ConnectionType = "api" | "ics";
+
+export const SCHOOL_CONNECTORS: { id: SchoolConnectorId; name: string; defaultType: ConnectionType }[] = [
+  { id: "arbiter", name: "Arbiter", defaultType: "api" },
+  { id: "rank-one", name: "Rank One", defaultType: "ics" },
+];
+
+// Figma's "Connection type" dropdown.
+export const CONNECTION_TYPE_OPTIONS: { label: string; value: ConnectionType }[] = [
+  { label: "API", value: "api" },
+  { label: "ICS Link", value: "ics" },
+];
+
+// An https link to an .ics file (drives the green check).
+export function isIcsLink(value: string): boolean {
+  const url = value.trim().toLowerCase();
+  return url.startsWith("https://") && url.endsWith(".ics");
+}
 
 // File types the upload takes (the scrape endpoint reads the file and saves its games).
 export const UPLOAD_EXTENSIONS = ["csv", "pdf", "jpg", "jpeg", "png"] as const;

@@ -87,7 +87,6 @@ function GameRow({ row, actions }: RowProps) {
         <div className="@max-[860px]:order-2 pr-4 py-4 flex items-center justify-end">
           <RowActionsMenu
             ariaLabel={`Actions for ${row.opponent}`}
-            className="aria-expanded:border-white aria-expanded:bg-[#ffffff1f]"
             items={actions}
           />
         </div>

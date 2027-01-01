@@ -22,7 +22,7 @@ export default function ThreadRow({ thread, selected, onSelect, onDelete }: Thre
     <div
       className={cn(
         "group shrink-0 w-full flex items-center gap-3 pl-4 pr-2 rounded-[8px] transition-colors",
-        selected ? "bg-[#ffffff0f]" : "hover:bg-[#ffffff0f]"
+        selected ? "bg-[#ffffff14]" : "hover:bg-[#ffffff0f]"
       )}
     >
       {/* A clickable row (the chat's title), not an action button: it covers the row's padding too. */}

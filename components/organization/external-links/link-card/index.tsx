@@ -9,7 +9,7 @@ interface LinkCardProps {
   description: string;
   status: LinkStatus;
   // The provider logo in its 96×64 box (Ticketing, Streaming, Team store).
-  logo?: { src: string; alt: string; inset: string };
+  logo?: { src: string; alt: string; inset: string; crop?: string };
   // "Last checked …" / "Not saved yet" beside Save.
   footer: string;
   saveLabel: string;
@@ -48,12 +48,15 @@ export default function LinkCard({
   children,
 }: LinkCardProps) {
   return (
-    <section className="w-full rounded-[8px] bg-[#ffffff0f] p-4 sm:p-6 flex flex-col gap-6 overflow-hidden isolate">
-      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+    <section className="w-full rounded-[8px] bg-[#ffffff0f] backdrop-blur-[24px] p-4 sm:p-6 flex flex-col gap-6 overflow-hidden isolate">
+      {/* Figma: the logo, text and chip are top-aligned; the chip sits in a 36px row, level with the title. */}
+      <div className="flex flex-col sm:flex-row sm:items-start gap-4">
         {logo && (
           <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-[8px] border border-[#ffffff1a] bg-[#ffffff0f]">
-            <div className={cn("absolute", logo.inset)}>
-              <Image src={logo.src} alt={logo.alt} fill sizes="72px" className="object-fill" />
+            <div className={cn("absolute overflow-hidden", logo.inset)}>
+              <div className={cn("absolute", logo.crop ?? "inset-0")}>
+                <Image src={logo.src} alt={logo.alt} fill sizes="80px" className="object-fill" />
+              </div>
             </div>
           </div>
         )}

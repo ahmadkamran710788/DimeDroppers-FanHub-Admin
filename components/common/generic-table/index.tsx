@@ -102,7 +102,8 @@ export default function GenericTable<T>({
             key={col.header}
             className={cn("h-10 px-2 bg-white/[0.08] flex items-center gap-1", headerCellClassName, col.cls, isMenu(col.header) ? !col.keepWidth && stack?.menuWidth : index !== mainIndex && stack?.headerCell)}
           >
-            <span className="text-white text-xs font-semibold uppercase leading-4">
+            {/* Figma "Caption Button": Inter Medium 14/16 (12px before the Dec 2026 update). */}
+            <span className="text-white text-sm font-medium uppercase leading-4">
               {col.header}
             </span>
           </div>

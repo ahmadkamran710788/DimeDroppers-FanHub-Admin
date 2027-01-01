@@ -105,7 +105,8 @@ export default function PlayersTab({ teamId, players, loading, reload }: Players
           <Button
             variant="cta"
             label="Add Player"
-            className="w-[177px] max-sm:w-auto max-sm:grow max-sm:px-3 whitespace-nowrap"
+            // Figma's Primary Button hugs its label (24px each side; 131px wide), so the search takes the rest of the row.
+            className="min-w-[131px] max-sm:min-w-0 max-sm:grow max-sm:px-3 whitespace-nowrap"
             onClick={() => router.push(routes.ui.addTeamPlayer(teamId))}
           />
         }

@@ -13,9 +13,19 @@ const CHIP: Record<LinkStatus, { label: string; color: string; text: string }> =
   unsaved: { label: "Unsaved changes", color: "bg-[#f5a82e33]", text: "text-[#ffc766]" },
 };
 
-// The state of one external link at the end of its card header (External Links 6.1–6.3).
+// The state of one external link at the end of its card header (External Links 6.1–6.3): Figma's 24px chip with
+// Inter Medium 14/16 text, centred in a 36px row so it lines up with the card title.
 export default function StatusChip({ status }: { status: LinkStatus }) {
   const chip = CHIP[status];
   // On phones the card header is a column: the chip keeps its own width there.
-  return <StatusPill label={chip.label} color={chip.color} textClassName={chip.text} className="max-sm:self-start" />;
+  return (
+    <span className="flex shrink-0 items-center max-sm:self-start sm:h-9">
+      <StatusPill
+        label={chip.label}
+        color={chip.color}
+        textClassName={`text-sm leading-4 ${chip.text}`}
+        className="backdrop-blur-[52px]"
+      />
+    </span>
+  );
 }

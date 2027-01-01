@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/common/button";
@@ -64,7 +65,7 @@ const optionsOf = (all: string, values: string[]) => [
   ...[...new Set(values.filter((v) => v && v !== "—"))].sort().map((v) => ({ label: v, value: v })),
 ];
 
-// Figma 10.1 Buy Tickets: the four stat tiles, the ticket campaigns, and the Schedules | Orders tabs: the games fans
+// Figma 10.1 Buy Tickets: the three stat tiles, the ticket campaigns, and the Schedules | Orders tabs: the games fans
 // can buy tickets for (search, ticket status, Filters; an opened game shows its tickets sold) and every order. All
 // from /fanhub/org/tickets.
 export default function BuyTicketsPage() {
@@ -97,7 +98,6 @@ export default function BuyTicketsPage() {
 
   const activeFilters = Object.values(filters).filter(Boolean).length;
   const filtered = !!search || status !== "all" || activeFilters > 0;
-  const ticketLink = overview?.cards.ticketLink ?? null;
   const cards = overview?.cards;
 
   const onSearch = (value: string) => {
@@ -112,8 +112,7 @@ export default function BuyTicketsPage() {
   const setDraftField = (key: keyof Filters) => (e: React.ChangeEvent<HTMLSelectElement>) =>
     setDraft((d) => ({ ...d, [key]: e.target.value }));
 
-  // Figma's sentence-case "Stat tile" labels. A tournament has no home side and no GoFan link (External Links has
-  // none for it).
+  // Figma's sentence-case "Stat tile" labels. A tournament has no home side.
   const stats: Stat[] = [
     { label: "Scheduled games", value: cards ? String(cards.scheduledGames) : "—", caption: "With ticket campaigns" },
     { label: "Upcoming games", value: cards ? String(cards.upcomingGames) : "—", caption: "Tickets on sale" },
@@ -125,7 +124,6 @@ export default function BuyTicketsPage() {
             value: cards ? String(cards.homeGames.value) : "—",
             caption: cards ? `${cards.homeGames.awayOrNeutral} away / neutral` : "",
           },
-          { label: "Ticket link", value: ticketLink ? "✓" : "—", caption: ticketLink ? "GoFan" : "Not set" },
         ]),
   ];
 
@@ -139,17 +137,18 @@ export default function BuyTicketsPage() {
         actions={
           <Button
             variant="cta"
-            label="Create campaign"
+            label="Create Campaign"
             onClick={() => router.push(routes.ui.createTicketCampaign)}
-            // Figma: 177px, the label centred.
-            className="w-[177px] shrink-0 px-0"
+            className="shrink-0"
           />
         }
       />
 
-      <div className={cn("grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-10", !isTournament && "xl:grid-cols-4")}>
+      {/* Figma 10.1: the three tiles side by side (a tournament has two). */}
+      <div className={cn("grid grid-cols-1 gap-4 lg:gap-10", isTournament ? "sm:grid-cols-2" : "sm:grid-cols-3")}>
         {stats.map((stat) => (
-          <StatCard key={stat.label} {...stat} tall />
+          // Figma 10.1's captions are Inter 14/19.
+          <StatCard key={stat.label} {...stat} tall captionClassName="text-sm leading-[19px]" />
         ))}
       </div>
 
@@ -185,6 +184,7 @@ export default function BuyTicketsPage() {
                 <FilterDropdown
                   label="All tickets"
                   variant="glass"
+                  icon={<Image src="/icons/icon-filter-tag-24.svg" alt="" width={24} height={24} className="size-6 shrink-0" />}
                   options={TICKET_FILTERS}
                   value={status}
                   clearable={false}
@@ -236,6 +236,8 @@ export default function BuyTicketsPage() {
                 )}
               </div>
             </div>
+
+            {games.length > 0 && <p className="text-sm leading-5 text-white opacity-70">Click a game to see the tickets sold for it.</p>}
 
             <GamesTable
               games={games}

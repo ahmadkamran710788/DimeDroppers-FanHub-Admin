@@ -1,14 +1,33 @@
 import Image from "next/image";
-import type { IcsSourceId } from "@/components/organization/schedule/import-schedule/data";
+import type { IcsSourceId, SchoolConnectorId } from "@/components/organization/schedule/import-schedule/data";
 import { cn } from "@/utils/cn";
 
 interface PlatformLogoProps {
-  id: IcsSourceId;
+  id: IcsSourceId | SchoolConnectorId;
   className?: string;
 }
 
-// The 48px round platform logo before a calendar link (Figma 2.5b–d), each cropped as the design crops it.
+// The 48px round platform logo before a calendar link (Figma 2.5b–d) or a school connector (2.5a), each cropped
+// as the design crops it.
 export default function PlatformLogo({ id, className }: PlatformLogoProps) {
+  if (id === "arbiter") {
+    // The red mark fills the circle.
+    return (
+      <span className={cn("relative size-12 shrink-0 overflow-hidden rounded-full bg-white/10", className)}>
+        <Image src="/images/platforms/platform-arbiter.png" alt="Arbiter" fill sizes="48px" className="object-cover" />
+      </span>
+    );
+  }
+  if (id === "rank-one") {
+    // The mark at 29px in the middle of a white circle.
+    return (
+      <span
+        className={cn("size-12 shrink-0 overflow-hidden rounded-full bg-white flex items-center justify-center", className)}
+      >
+        <Image src="/images/platforms/platform-rankone.png" alt="Rank One" width={29} height={29} className="size-[29px]" />
+      </span>
+    );
+  }
   if (id === "gamechanger") {
     // The circle, its border and the GC mark are all in the file.
     return (

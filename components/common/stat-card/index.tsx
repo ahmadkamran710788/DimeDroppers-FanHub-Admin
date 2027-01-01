@@ -4,6 +4,9 @@ import { cn } from "@/utils/cn";
 export interface Stat {
   label: string;
   value: string;
+  // A unit after the value in the smaller 28/36 display type: a word gets a space (Engagement's "3 ACTIVE", Figma
+  // 13.1), a symbol doesn't (Quests' "44%", 13.6).
+  unit?: string;
   // Tint of the old design's value bar. The redesign's "Stat tile" draws no tint; kept optional so the
   // dashboards' stat lists still type-check until their data drops it.
   tint?: string;
@@ -38,6 +41,7 @@ interface StatCardProps extends Stat {
 export default function StatCard({
   label,
   value,
+  unit,
   change,
   trend,
   caption,
@@ -73,6 +77,7 @@ export default function StatCard({
         )}
       >
         {value}
+        {unit && <span className="text-[28px] leading-9 uppercase">{/^\w/.test(unit) ? ` ${unit}` : unit}</span>}
       </p>
       <div
         className={cn(

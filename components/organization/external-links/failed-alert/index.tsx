@@ -23,7 +23,7 @@ export default function FailedAlert({ providerName, status, onOpenLink }: Failed
           {problem} Open the link to check it, paste the correct one and save.
         </p>
       </div>
-      <Button variant="glass" label="Open link" onClick={onOpenLink} className="shrink-0 px-6" />
+      <Button variant="glass" label="Open Link" onClick={onOpenLink} className="shrink-0 px-6" />
     </div>
   );
 }

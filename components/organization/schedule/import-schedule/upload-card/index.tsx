@@ -39,7 +39,15 @@ export default function UploadCard({
   const more = rowErrors.length - MAX_ROW_ERRORS;
   return (
     <SectionCard badge={badge} title="Upload your file" description="You can upload CSV, PDF, JPG or PNG." relaxed>
-      <FileUpload key={resetKey} variant="csv" accept={UPLOAD_ACCEPT} onFile={(file) => onFile(file)} onClear={onClear} />
+      <FileUpload
+        key={resetKey}
+        variant="csv"
+        accept={UPLOAD_ACCEPT}
+        onFile={(file) => onFile(file)}
+        onClear={onClear}
+        // Figma: as wide as its label, 24px each side (138px).
+        chooseButtonClassName="w-auto px-6"
+      />
       {reading && (
         <div role="status" className="-mt-2 flex items-center gap-2 text-sm leading-5 text-white/60">
           <Loader size="sm" />

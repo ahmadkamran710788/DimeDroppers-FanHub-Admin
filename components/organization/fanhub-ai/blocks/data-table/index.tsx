@@ -17,8 +17,8 @@ const MAX_COLUMNS = 4;
 const MAX_CELL_CHARS = 24;
 // Figma's column widths (12px cell padding included); other text columns fit their longest value.
 const WIDTH: Record<string, string> = { level: "w-[128px]", sport: "w-[112px]", gender: "w-[80px]" };
-// A number column: right-aligned in a 72px cell, or a 120px one when an amount is too long for it ("$1,060,195.00").
-const NUMBER_WIDTH = "w-[72px]";
+// A number column: right-aligned in a 96px cell, or a 120px one when an amount is too long for it ("$1,060,195.00").
+const NUMBER_WIDTH = "w-[96px]";
 const LONG_NUMBER_WIDTH = "w-[120px]";
 const MAX_NUMBER_CHARS = 9;
 
@@ -60,7 +60,7 @@ const detailsOf = (item: Item, shown: Set<string>) =>
   Object.fromEntries(Object.entries(item).filter(([key, value]) => !shown.has(key) && !hidden(key, value)));
 
 // A cell's side padding: 8px, 16px at the table's right edge; a right-aligned number needs none on its left
-// (Figma's "PLAYERS" sits 2px into its 72px cell).
+// (Figma's "PLAYERS" ends 16px from the right edge of its 96px cell).
 const padOf = (c: Column, last: boolean) => cn(c.numeric ? "pl-0" : "pl-2", last ? "pr-4" : "pr-2");
 
 interface DataTableProps {
@@ -87,7 +87,7 @@ export default function DataTable({ items, zone }: DataTableProps) {
         {/* Fixed layout: the header's widths (Figma: LEVEL 128, SPORT 112, GENDER 80, a number 72) hold, the name takes the rest. */}
         <table className="w-full min-w-[520px] table-fixed border-separate border-spacing-0 text-left @max-[520px]:block @max-[520px]:min-w-0">
           <thead className="@max-[520px]:hidden">
-            <tr className="text-xs font-medium leading-4 uppercase text-[#ffffffb3]">
+            <tr className="text-sm font-medium leading-4 uppercase text-[#ffffffb3]">
               <th
                 scope="col"
                 className="pl-4 pr-2 py-3 rounded-l-[4px] bg-[#ffffff14] shadow-[inset_0px_-1px_0px_0px_#ffffff33] font-medium"
@@ -141,7 +141,7 @@ export default function DataTable({ items, zone }: DataTableProps) {
                         "@max-[520px]:min-w-0 @max-[520px]:flex @max-[520px]:flex-col @max-[520px]:items-start @max-[520px]:p-0 @max-[520px]:text-left @max-[520px]:whitespace-normal @max-[520px]:wrap-anywhere"
                       )}
                     >
-                      <span className="@min-[520px]:hidden text-xs leading-4 text-[#ffffff99]">{fieldLabel(c.key)}</span>
+                      <span className="@min-[520px]:hidden text-sm leading-4 text-[#ffffff99]">{fieldLabel(c.key)}</span>
                       {STATUS_FIELD_KEYS.has(c.key) && typeof item[c.key] === "string" && item[c.key] ? (
                         <StatusChip status={item[c.key] as string} />
                       ) : (
@@ -176,7 +176,7 @@ export default function DataTable({ items, zone }: DataTableProps) {
           </tbody>
         </table>
       </div>
-      {expandable && <p className="text-xs leading-[19px] text-[#ffffff80]">Select a row to see all its details.</p>}
+      {expandable && <p className="text-sm leading-[19px] text-[#ffffff80]">Select a row to see all its details.</p>}
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { ARCADE_GAMES, ARCADE_STATS, QUEST_STATS, QUESTS } from "@/components/or
 import OverviewTab from "@/components/organization/engagement/overview-tab";
 import GameCampaignTab from "@/components/organization/engagement/game-campaign-tab";
 import SettingsTable from "@/components/organization/engagement/settings-table";
-import TabBody from "@/components/organization/engagement/tab-body";
+import TabBody, { VIEW_ONLY } from "@/components/organization/engagement/tab-body";
 
 const ALL_TABS = ["Overview", "Predictions", "Voting", "Challenges", "Quests", "Arcade", "Settings"] as const;
 type Tab = (typeof ALL_TABS)[number];
@@ -43,12 +43,12 @@ export default function EngagementPage() {
       ) : tab === "Challenges" ? (
         <ChallengesTab />
       ) : tab === "Quests" ? (
-        <TabBody stats={QUEST_STATS} title="Available Quests">
-          <SettingsTable key="quests" rows={QUESTS} liveLabel="Activated" />
+        <TabBody stats={QUEST_STATS} title="Available Quests" description={VIEW_ONLY}>
+          <SettingsTable rows={QUESTS} />
         </TabBody>
       ) : tab === "Arcade" ? (
         <TabBody stats={ARCADE_STATS} title="Available Arcade">
-          <SettingsTable key="arcade" rows={ARCADE_GAMES} liveLabel="Activated" />
+          <SettingsTable rows={ARCADE_GAMES} />
         </TabBody>
       ) : (
         <p className="py-12 text-center text-sm text-white/40">{tab} is coming soon.</p>

@@ -107,7 +107,7 @@ function EventList({ onPick }: { onPick: (event: PickedEvent) => void }) {
             <button key={e.id} type="button" onClick={() => onPick({ id: e.id, name: e.name })} className={PICKER_ROW}>
               <span className="flex flex-col gap-1 min-w-0">
                 <span className="text-base font-semibold leading-6 text-white break-words">{e.name}</span>
-                <span className="text-xs leading-[19px] text-[#ffffff99]">
+                <span className="text-sm leading-[19px] text-[#ffffff99]">
                   {[fmtDate(e.startDate), [e.city, e.state].filter(Boolean).join(", "), `${e.gameCount} games`].filter(Boolean).join(" · ")}
                 </span>
               </span>

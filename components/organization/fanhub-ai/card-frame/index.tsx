@@ -29,13 +29,13 @@ export default function CardFrame({ title, icon, aside, subtitle, children, tone
     >
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-3">
-          <h4 className="flex items-center gap-2 text-xs font-medium leading-4 uppercase text-[#ffffff99]">
+          <h4 className="flex items-center gap-2 text-sm font-medium leading-4 uppercase text-[#ffffff99]">
             {icon}
             {title}
           </h4>
           {aside}
         </div>
-        {subtitle && <p className="text-xs leading-[19px] text-[#ffffff80] break-words">{subtitle}</p>}
+        {subtitle && <p className="text-sm leading-[19px] text-[#ffffff80] break-words">{subtitle}</p>}
       </div>
       {children}
     </div>

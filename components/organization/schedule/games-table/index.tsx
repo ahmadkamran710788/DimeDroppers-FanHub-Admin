@@ -36,7 +36,7 @@ const COLUMNS =
 // Each row and the header sit on a 1px bottom rule (Figma's inset shadow).
 const RULE = "shadow-[inset_0px_-1px_0px_0px_#ffffff33]";
 
-const HEAD_TEXT = "text-xs font-medium leading-4 uppercase text-white whitespace-nowrap";
+const HEAD_TEXT = "text-sm font-medium leading-4 uppercase text-white whitespace-nowrap";
 
 interface GameRowProps {
   game: ScheduleItem;
@@ -68,7 +68,7 @@ function GameRow({ game, today, showZone, sharedZone, onEdit, onDuplicate, onDel
         {/* DATE */}
         <div className="@max-[688px]:order-1 @min-[480px]:@max-[688px]:row-start-1 @min-[480px]:@max-[688px]:col-start-1 pl-4 pr-2 py-4 flex items-center gap-2">
           <ExpandToggle expanded={expanded} onToggle={() => setExpanded((v) => !v)} label="game details" />
-          <DateBadge day={day} month={month} weekday={weekday} />
+          <DateBadge day={day} month={month} weekday={weekday} spaced />
         </div>
         {/* OPPONENT */}
         <div className="@max-[688px]:order-3 @max-[688px]:col-span-2 @max-[688px]:px-4 @max-[688px]:py-2 @min-[480px]:@max-[688px]:row-start-1 @min-[480px]:@max-[688px]:col-start-2 @min-[480px]:@max-[688px]:px-2 @min-[480px]:@max-[688px]:py-4 min-w-0 px-2 py-4 flex items-center gap-2">
@@ -80,7 +80,8 @@ function GameRow({ game, today, showZone, sharedZone, onEdit, onDuplicate, onDel
               height={40}
               // Opponent logos come from external hosts that aren't configured for the image optimizer.
               unoptimized
-              className="size-10 shrink-0 object-contain"
+              // Figma "Opponent logo": a 40px circle crop.
+              className="size-10 shrink-0 rounded-full object-cover"
             />
           ) : (
             <TeamAvatar name={game.opponent || game.title || "TBD"} size={40} className="size-10" />
@@ -93,12 +94,12 @@ function GameRow({ game, today, showZone, sharedZone, onEdit, onDuplicate, onDel
         {/* TEAM */}
         <div className="@max-[688px]:order-6 @max-[688px]:pl-4 @max-[688px]:py-2 @min-[480px]:@max-[688px]:row-[2/span_2] @min-[480px]:@max-[688px]:col-start-3 @min-[480px]:@max-[688px]:pl-2 @min-[480px]:@max-[688px]:items-start min-w-0 px-2 py-4 flex items-center">
           {team ? (
-            <p className="text-xs leading-[19px] text-white break-words">
+            <p className="text-sm leading-[19px] text-white break-words">
               {team.name}
               {team.level && <span className="block text-[#ffffff99]">{team.level}</span>}
             </p>
           ) : (
-            <span className="text-xs leading-[19px] text-white/40">—</span>
+            <span className="text-sm leading-[19px] text-white/40">—</span>
           )}
         </div>
         {/* LOCATION — Home / Away shows once, as the coloured dot */}
@@ -107,10 +108,10 @@ function GameRow({ game, today, showZone, sharedZone, onEdit, onDuplicate, onDel
             <span className="size-6 shrink-0 flex items-center justify-center">
               <span className={cn("size-3 rounded-full", GAME_KIND_COLOR[kind])} />
             </span>
-            <span className="text-xs font-medium leading-4 uppercase text-white whitespace-nowrap">{GAME_KIND_LABEL[kind]}</span>
+            <span className="text-sm font-medium leading-4 uppercase text-white whitespace-nowrap">{GAME_KIND_LABEL[kind]}</span>
           </div>
           {withCourt(game.location, game.court) && (
-            <p className="text-xs leading-[19px] text-white opacity-60 break-words">{withCourt(game.location, game.court)}</p>
+            <p className="text-sm leading-[19px] text-white opacity-60 break-words">{withCourt(game.location, game.court)}</p>
           )}
         </div>
         {/* TIME (venue time; Small Body 14/20) */}
@@ -119,18 +120,17 @@ function GameRow({ game, today, showZone, sharedZone, onEdit, onDuplicate, onDel
             {venueTime(game)}
             {sharedZone && <span className="@min-[688px]:hidden">{` ${sharedZone}`}</span>}
           </span>
-          {zone && <span className="text-xs leading-[19px] text-white opacity-40">{zone}</span>}
+          {zone && <span className="text-sm leading-[19px] text-white opacity-40">{zone}</span>}
         </div>
         {/* STATUS */}
         <div className="@max-[688px]:order-7 @max-[688px]:pr-4 @max-[688px]:py-2 @min-[480px]:@max-[688px]:row-start-3 @min-[480px]:@max-[688px]:col-start-4 @min-[480px]:@max-[688px]:py-1 @max-[688px]:justify-end px-2 py-4 flex items-center justify-center">
-          <GameStatusTag state={status.state} label={status.label} />
+          {/* Figma's 24px tag (Medium 14/16), as on the School Dashboard. */}
+          <GameStatusTag state={status.state} label={status.label} className="py-1 text-sm leading-4" />
         </div>
         {/* ACTIONS */}
         <div className="@max-[688px]:order-2 @min-[480px]:@max-[688px]:row-start-1 @min-[480px]:@max-[688px]:col-start-4 pr-4 py-4 flex items-center justify-end">
           <RowActionsMenu
             ariaLabel="Game actions"
-            // Figma 2.2: the open menu's button turns to a 12% fill with a white border.
-            className="aria-expanded:border-white aria-expanded:bg-[#ffffff1f]"
             items={[
               {
                 label: "Edit game",

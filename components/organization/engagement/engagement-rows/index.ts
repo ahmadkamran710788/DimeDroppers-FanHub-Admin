@@ -7,7 +7,6 @@ import type {
   EngagementCampaignPatch,
   EngagementOverview,
   EngagementType,
-  EngagementTypePatch,
   EngagementTypeRow,
   EngagementDisplayStatus,
   PredictionCampaign,
@@ -59,8 +58,13 @@ export function overviewStats(o: EngagementOverview | null): Stat[] {
     { label: participants, value: count(totalParticipants.last30Days), caption: "Last 30 days" },
     { label: entries, value: count(campaignEntries.last30Days), caption: "Last 30 days" },
     { label: rewards, value: count(rewardsDistributed.last30Days), caption: "Dimes · last 30 days" },
-    // Figma sets the number in capitals ("3 ACTIVE").
-    { label: multiplier, value: `${multiplierUsage.activeTypes} ACTIVE`, caption: `${count(multiplierUsage.value)} paid boosts` },
+    // Figma: "3" at 48px with a smaller "ACTIVE" after it.
+    {
+      label: multiplier,
+      value: count(multiplierUsage.activeTypes),
+      unit: "active",
+      caption: `${count(multiplierUsage.value)} paid boosts`,
+    },
   ];
 }
 
@@ -133,7 +137,7 @@ export function campaignRow(tab: EngagementTab, c: TabCampaign): EngagementSetti
 type SettingPatch = Partial<Pick<EngagementSetting, "active" | "multiplier" | "threshold" | "visibility">>;
 
 // apiCall toasts a refusal itself; every engagement read is refetched after a change.
-async function save(endpoint: string, body: EngagementTypePatch | EngagementCampaignPatch) {
+async function save(endpoint: string, body: EngagementCampaignPatch) {
   const { success } = await apiCall({
     endpoint,
     method: "PATCH",
@@ -142,18 +146,6 @@ async function save(endpoint: string, body: EngagementTypePatch | EngagementCamp
     successMessage: "Saved",
   });
   return success;
-}
-
-// The switches on one Campaign Types row: PATCH /types/{type}.
-export function saveType(row: EngagementSetting, patch: SettingPatch) {
-  const type = row.id as EngagementType;
-  const body: EngagementTypePatch = {
-    ...(patch.active !== undefined && { isEnabled: patch.active }),
-    ...(patch.multiplier !== undefined && { multiplierEnabled: patch.multiplier }),
-    ...(patch.threshold !== undefined && { minParticipationThreshold: patch.threshold }),
-    ...(patch.visibility !== undefined && { hideActualNumbers: VISIBILITY[type].inverted ? !patch.visibility : patch.visibility }),
-  };
-  return save(routes.api.engagementType(type), body);
 }
 
 const CAMPAIGN_ENDPOINT: Record<EngagementTab, (id: string) => string> = {
