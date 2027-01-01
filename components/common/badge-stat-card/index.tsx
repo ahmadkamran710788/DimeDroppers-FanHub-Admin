@@ -1,3 +1,6 @@
+import { PHONE_CARD_PADDING } from "@/components/common/stat-grid";
+import { cn } from "@/utils/cn";
+
 export interface BadgeStat {
   label: string;
   value: number | string;
@@ -10,11 +13,12 @@ export interface BadgeStat {
 // (Teams, Buy Tickets).
 export default function BadgeStatCard({ label, value, caption, tint }: BadgeStat) {
   return (
-    <div className="h-full rounded-[8px] p-6 flex flex-col gap-4 isolate bg-surface-07">
-      <div className="flex items-start justify-between gap-4">
-        <h3 className="min-w-0 break-words font-display font-black text-[22px] 2xl:text-[28px] uppercase text-white leading-tight">{label}</h3>
+    // On phones the badge goes under the title, in the order of the other pages' cards.
+    <div className={cn("h-full min-w-0 rounded-[8px] p-6 flex flex-col gap-4 max-sm:gap-2 isolate bg-surface-07", PHONE_CARD_PADDING)}>
+      <div className="flex items-start justify-between gap-4 max-sm:flex-col max-sm:gap-2">
+        <h3 className="min-w-0 break-words font-display font-black text-[22px] max-sm:text-lg 2xl:text-[28px] uppercase text-white leading-tight">{label}</h3>
         <span
-          className="size-16 shrink-0 rounded-[8px] flex items-center justify-center font-display font-black text-[28px] text-white leading-none"
+          className="size-16 max-sm:h-10 max-sm:w-auto max-sm:min-w-10 max-sm:px-2.5 shrink-0 rounded-[8px] flex items-center justify-center font-display font-black text-[28px] max-sm:text-2xl text-white leading-none"
           style={{ background: tint }}
         >
           {value}

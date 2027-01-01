@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { routes } from "@/utils/routes";
 import StatCard, { type Stat } from "@/components/common/stat-card";
+import StatGrid from "@/components/common/stat-grid";
 import { formatCents, sponsorRequest } from "@/components/sponsor/sponsor-api";
 import { useAffiliateProgram } from "@/context/affiliate-program";
 import BusinessDetails from "@/components/sponsor/affiliate-program/overview/business-details";
@@ -111,11 +112,11 @@ export default function AffiliateOverview() {
         liveOffers={numbers?.liveOffers}
         loading={billingLoading || activeStores.loading || numbers === null}
       />
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-5">
+      <StatGrid className="gap-5 sm:grid-cols-2 xl:grid-cols-5">
         {stats.map((stat) => (
           <StatCard key={stat.label} {...stat} />
         ))}
-      </div>
+      </StatGrid>
       <BusinessDetails overview={overview} />
     </div>
   );

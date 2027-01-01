@@ -7,6 +7,7 @@ import GenericTable, { type Column } from "@/components/common/generic-table";
 import Loader from "@/components/common/loader";
 import Pagination from "@/components/common/pagination";
 import type { Stat } from "@/components/common/stat-card";
+import StatGrid from "@/components/common/stat-grid";
 import Tabs from "@/components/common/tabs";
 import EventSelect from "@/components/organization/event-select";
 import AllCampaigns from "@/components/organization/fundraising/all-campaigns";
@@ -172,11 +173,11 @@ export default function TournamentFundraising() {
       </div>
 
       {/* Stat cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-10">
+      <StatGrid className="grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-10">
         {statCards(view?.summary ?? null).map((stat) => (
           <StatCard key={stat.label} {...stat} />
         ))}
-      </div>
+      </StatGrid>
 
       {/* Tabs */}
       <div className="rounded-[8px] p-6 flex flex-col gap-6 isolate bg-surface-06">

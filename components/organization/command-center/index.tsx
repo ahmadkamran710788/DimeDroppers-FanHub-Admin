@@ -3,6 +3,7 @@
 import { useSelectedEvent } from "@/context/selected-event";
 import PageHeading from "@/components/common/page-heading";
 import StatCard from "@/components/common/stat-card";
+import StatGrid from "@/components/common/stat-grid";
 import { commandStats } from "@/components/organization/command-center/command-stats";
 import EventSelect from "@/components/organization/event-select";
 import EventHero from "@/components/organization/command-center/event-hero";
@@ -77,11 +78,11 @@ export default function CommandCenterPage() {
       </div>
 
       {/* Five tiles a row from 1440px (90rem, so it sorts after lg), fewer below so their captions fit. */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 min-[90rem]:grid-cols-5 gap-6 lg:gap-10">
+      <StatGrid className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 min-[90rem]:grid-cols-5 gap-6 lg:gap-10">
         {commandStats(overview).map((stat) => (
           <StatCard key={stat.label} {...stat} relaxed />
         ))}
-      </div>
+      </StatGrid>
 
       {!waiting && <GameCards eventId={eventId} isSchool={kind === "school"} />}
     </div>

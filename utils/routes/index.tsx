@@ -155,6 +155,14 @@ export const routes = {
       mySponsorshipsPaymentReturn: (paymentId: string) =>
         `/sponsor/my-sponsorships?payment=${encodeURIComponent(paymentId)}`,
     },
+    // Super admin role (app/(super-admin)). The Graphics Studio is where a super admin lands after sign-in.
+    superAdmin: {
+      // ?tab= opens a library tab and ?template= a template, as in the developer's studio.
+      graphicsStudio: "/graphics-studio",
+      // A file the studio draws with or exports (public/graphics-studio): "images/court.png",
+      // "fonts/Oswald_700Bold.ttf", "mobile.js".
+      graphicsStudioAsset: (path: string) => `/graphics-studio/${path}`,
+    },
   },
 
   api: {

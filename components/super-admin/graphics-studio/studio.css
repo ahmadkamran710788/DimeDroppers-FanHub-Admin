@@ -1,0 +1,77 @@
+/* The Graphics Studio's page-level styles: only what Tailwind classes can't express. Every rule is scoped to
+   the studio page (`html:has([data-graphics-studio])`), because Next keeps a stylesheet loaded after you
+   navigate away; fonts and keyframes are harmless outside it. Values are the developer's, unchanged. */
+
+/* The studio's own font files under their original names. The canvas drawing asks for these exact names
+   ("DSNarrow", "Oswald", …), so next/font (which renames fonts) can't be used here. The interface font is
+   two static Inter files: weights 400–550 draw with Regular and 600–900 with Bold, as in the original. It is
+   named StudioInter, not Inter as there: the admin's root layout also loads an "Inter" (next/font, every
+   weight), and under one name the browser mixes the two and semibold text comes out narrower. */
+@font-face{font-family:DSGeo;src:url(/graphics-studio/fonts/SpaceGrotesk_700Bold.ttf)}
+@font-face{font-family:DSBook;src:url(/graphics-studio/fonts/Fraunces_700Bold.ttf)}
+@font-face{font-family:StudioInter;src:url(/graphics-studio/fonts/Inter_400Regular.ttf);font-weight:400 550;font-display:swap}
+@font-face{font-family:StudioInter;src:url(/graphics-studio/fonts/Inter_700Bold.ttf);font-weight:600 900;font-display:swap}
+@font-face{font-family:DSBlock;src:url(/graphics-studio/fonts/BebasNeue_400Regular.ttf)}
+@font-face{font-family:DSNarrow;src:url(/graphics-studio/fonts/Oswald_700Bold.ttf)}
+@font-face{font-family:DSSpeed;src:url(/graphics-studio/fonts/BarlowCondensed_700Bold_Italic.ttf)}
+@font-face{font-family:DSBold;src:url(/graphics-studio/fonts/Montserrat_700Bold.ttf)}
+@font-face{font-family:DSScript;src:url(/graphics-studio/fonts/Caveat_700Bold.ttf)}
+@font-face{font-family:DSSerif;src:url(/graphics-studio/fonts/BodoniModa_700Bold_Italic.ttf)}
+@font-face{font-family:DSUI;src:url(/graphics-studio/fonts/Inter_700Bold.ttf)}
+@font-face{font-family:POBody;src:url(/graphics-studio/fonts/Inter_400Regular.ttf)}
+@font-face{font-family:Space;src:url(/graphics-studio/fonts/SpaceGrotesk_700Bold.ttf)}
+@font-face{font-family:Book;src:url(/graphics-studio/fonts/Fraunces_700Bold.ttf)}
+@font-face{font-family:Bebas;src:url(/graphics-studio/fonts/BebasNeue_400Regular.ttf)}
+@font-face{font-family:Oswald;src:url(/graphics-studio/fonts/Oswald_700Bold.ttf)}
+@font-face{font-family:Barlow;src:url(/graphics-studio/fonts/BarlowCondensed_700Bold_Italic.ttf)}
+@font-face{font-family:Mont;src:url(/graphics-studio/fonts/Montserrat_700Bold.ttf)}
+@font-face{font-family:Caveat;src:url(/graphics-studio/fonts/Caveat_700Bold.ttf)}
+@font-face{font-family:Bodoni;src:url(/graphics-studio/fonts/BodoniModa_700Bold_Italic.ttf)}
+
+/* The loading spinner. */
+@keyframes twirl{to{transform:rotate(360deg)}}
+
+/* The page itself. The original styles :root and body; here the admin's root layout has already put its own
+   font, black background, text smoothing and flex column on them, so those are set back to the original's. */
+html:has([data-graphics-studio]){
+  font:16px/1.45 StudioInter,Arial,sans-serif;color:#141923;background:#f7f8fb;height:auto;
+  -webkit-font-smoothing:auto;-moz-osx-font-smoothing:auto;
+  /* The three sizes that change with the window; classes read them as var(--gutter) etc. */
+  --gutter:clamp(28px,4.3vw,88px);--card-gap:clamp(17px,1.58vw,32px);--nav:74px;
+  /* The three colours the original names --blue, --line and --ink. The campaign editor has its own shades. */
+  --gs-blue:#2553ed;--gs-line:#dee2e9;--gs-ink:#141923;
+  /* The arrow the campaign editor draws on its dropdowns (".plainselect"). */
+  --gs-select-arrow:url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3 6L8 11L13 6' fill='none' stroke='%23556376' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+/* While the campaign editor is open (it sets data-gs-mode on <html>): the original swaps its stylesheet. */
+html[data-gs-mode="campaign"]:has([data-graphics-studio]){color:#121722;--gs-blue:#2559ee;--gs-line:#e0e3ea;--gs-ink:#121722}
+html[data-gs-mode="campaign"]:has([data-graphics-studio]) body{background:#f3f5f9}
+html:has([data-graphics-studio]) body{
+  display:block;min-height:0;min-width:320px;margin:0;background:none;color:inherit;font-family:inherit;overflow-wrap:normal;
+}
+/* The page doesn't scroll behind the Brands and Sports editor or the studio's own dialog
+   (the original's body.editing and body.dialogopen). */
+html:has([data-graphics-studio]) body:is(.gs-editing,.gs-dialogopen){overflow:hidden}
+@media(max-width:1150px){html:has([data-graphics-studio]){--gutter:30px}}
+@media(max-width:815px){html:has([data-graphics-studio]){--nav:110px;--gutter:20px}}
+@media(max-width:680px){html:has([data-graphics-studio]){--gutter:16px;--card-gap:13px}}
+
+/* The mobile campaign view (public/graphics-studio/mobile.js) writes its own markup, so it can't carry
+   classes. In the original that markup also gets the page's element rules; these are those rules, for the
+   mobile view only. :where() keeps them as weak as the original's bare `button` and `svg`, so mobile.css
+   still wins where it sets the same thing. */
+html:has([data-graphics-studio]) .dime-mobile{font-family:StudioInter,Arial,sans-serif}
+:where(.dime-mobile) :where(button,input,select,textarea){font:inherit;color:inherit}
+:where(.dime-mobile) :where(button,select,input[type=color],input[type=range],input[type=checkbox]){cursor:pointer}
+:where(.dime-mobile) button{display:inline-flex;justify-content:center;align-items:center;gap:8px;white-space:nowrap;font-size:.875rem;font-weight:600;border:0;border-radius:9px;background:none;padding:0;appearance:auto;letter-spacing:normal;transition:color .13s,background .13s,border-color .13s,box-shadow .13s}
+:where(.dime-mobile) button:disabled{opacity:.4;cursor:default}
+:where(.dime-mobile) button:hover:not(:disabled){color:var(--gs-blue)}
+:where(.dime-mobile) :where(button:focus-visible,input:focus-visible){outline:3px solid #aabfff;outline-offset:2px}
+:where(.dime-mobile) svg{flex-shrink:0}
+/* (The original's page rule for inputs comes after mobile.css and wins where both set the same thing.) */
+.dime-mobile input:not([type=checkbox],[type=range],[type=color],[type=file]){width:100%;max-width:100%;min-width:0;border:1px solid #d6dbe3;padding:10px 11px;background:white;border-radius:8px;font-size:.9rem;line-height:1.4;transition:border .14s}
+:where(.dime-mobile) ::placeholder{color:#737c8b}
+/* …and what Tailwind's base changes on elements the original leaves to the browser. */
+:where(.dime-mobile) :where(svg,img,video,canvas){display:inline;vertical-align:baseline}
+:where(.dime-mobile) :where(img,video){max-width:none}
+:where(.dime-mobile) small{font-size:smaller}

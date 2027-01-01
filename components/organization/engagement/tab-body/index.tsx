@@ -1,16 +1,17 @@
 import type { ReactNode } from "react";
 import StatCard, { type Stat } from "@/components/common/stat-card";
+import StatGrid from "@/components/common/stat-grid";
 import { cn } from "@/utils/cn";
 
 // Figma's row of 165px "Stat tile"s, 24px apart: five on most tabs, four on Challenges.
 export function StatTiles({ stats }: { stats: Stat[] }) {
   return (
-    <div className={cn("grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6", stats.length === 4 ? "xl:grid-cols-4" : "xl:grid-cols-5")}>
+    <StatGrid className={cn("grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6", stats.length === 4 ? "xl:grid-cols-4" : "xl:grid-cols-5")}>
       {stats.map((stat) => (
         // Figma 13.x captions: Inter Regular 14/19.
         <StatCard key={stat.label} {...stat} tall singleLineWide captionClassName="text-sm leading-[19px]" />
       ))}
-    </div>
+    </StatGrid>
   );
 }
 

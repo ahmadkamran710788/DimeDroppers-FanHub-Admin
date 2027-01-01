@@ -6,13 +6,14 @@ import OrgMonogram from "@/components/sponsor/find-organizations/org-monogram";
 import { CARD } from "@/components/sponsor/styles";
 import { NEED_STATUS_LABEL, daysLeftLabel, dollars } from "@/components/sponsor/fundable-needs/data";
 import type { SponsorFundedNeed } from "@/utils/types/needs";
+import StatGrid, { PHONE_CARD_ROWS } from "@/components/common/stat-grid";
 
 // Small caps label on a stat tile ("GOAL", "RAISED").
 const TILE_LABEL = "text-xs font-bold tracking-[1px] text-[#a8a8a8]";
-const TILE_VALUE = "mt-1 font-display font-extrabold text-[28px] leading-[1.1]";
-const TILE = "bg-[#0b0b0b] border border-[#262626] rounded-[8px] px-4 py-[14px]";
+const TILE_VALUE = "mt-1 font-display font-extrabold text-[28px] max-sm:text-2xl max-[22.4375rem]:text-xl leading-[1.1]";
+const TILE = cn("bg-[#0b0b0b] border border-[#262626] rounded-[8px] px-4 py-[14px] max-sm:p-3 min-w-0", PHONE_CARD_ROWS, "max-sm:gap-0");
 const TILE_NOTE = "mt-0.5 text-[13px] text-[#bdbdbd]";
-const TILES = "grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3";
+const TILES = "sm:grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3";
 
 // "on Nov 9, 2026", or the first and last day when the sponsor paid more than once on different days.
 function paidOn({ firstPaidAt, lastPaidAt }: SponsorFundedNeed) {
@@ -52,7 +53,7 @@ export default function FundedNeedDetail({ funded }: { funded: SponsorFundedNeed
 
       <NeedDetails details={need.details} className="max-w-[760px]" />
 
-      <div className={TILES}>
+      <StatGrid className={TILES}>
         <div className={TILE}>
           <div className={TILE_LABEL}>GOAL</div>
           <div className={TILE_VALUE}>{dollars(money.goalCents)}</div>
@@ -75,9 +76,9 @@ export default function FundedNeedDetail({ funded }: { funded: SponsorFundedNeed
           <div className={TILE_VALUE}>{formatInstantDate(need.endsAt)}</div>
           <div className={TILE_NOTE}>{running ? daysLeftLabel(need.daysLeft) : NEED_STATUS_LABEL[need.status]}</div>
         </div>
-      </div>
+      </StatGrid>
 
-      <div className={TILES}>
+      <StatGrid className={TILES}>
         <div className={TILE}>
           <div className={TILE_LABEL}>YOUR MONEY USED</div>
           <div className={TILE_VALUE}>{dollars(funded.yourUtilizedCents)}</div>
@@ -92,7 +93,7 @@ export default function FundedNeedDetail({ funded }: { funded: SponsorFundedNeed
           <div className={TILE_LABEL}>REFUNDED TO YOU</div>
           <div className={TILE_VALUE}>{dollars(funded.yourRefundedCents)}</div>
         </div>
-      </div>
+      </StatGrid>
     </div>
   );
 }

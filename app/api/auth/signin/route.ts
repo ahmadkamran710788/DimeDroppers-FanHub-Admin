@@ -1,7 +1,7 @@
 import { config } from "@/config";
 import { routes } from "@/utils/routes";
 import { setAccountRoleCookie, setAuthCookies } from "@/utils/auth/cookies";
-import type { AuthSession } from "@/utils/types/auth";
+import { SUPER_ADMIN_ROLE, type AuthSession } from "@/utils/types/auth";
 
 export const runtime = "nodejs";
 
@@ -47,9 +47,9 @@ export async function POST(request: Request) {
     if (upstream.ok) {
       const session = body?.data?.[0] as AuthSession | undefined;
       if (session?.accessToken && session?.refreshToken) {
-        // One sign-in for organisers and sponsors; no role (an older backend) is an organiser.
+        // One sign-in for organisers, sponsors and the super admin; no role (an older backend) is an organiser.
         const role = session.role ?? "ORGANISER";
-        if (role !== "ORGANISER" && role !== "SPONSOR") {
+        if (role !== "ORGANISER" && role !== "SPONSOR" && role !== SUPER_ADMIN_ROLE) {
           return Response.json({ message: "This account can't sign in here." }, { status: 403 });
         }
         await setAuthCookies(session.accessToken, session.refreshToken);

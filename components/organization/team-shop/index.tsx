@@ -9,6 +9,7 @@ import Pagination from "@/components/common/pagination";
 import RowActionsMenu from "@/components/common/row-actions-menu";
 import SearchInput from "@/components/common/search-input";
 import StatCard from "@/components/common/stat-card";
+import StatGrid from "@/components/common/stat-grid";
 import StatusPill from "@/components/common/status-pill";
 import Tabs from "@/components/common/tabs";
 import {
@@ -132,11 +133,11 @@ export default function TeamShopPage() {
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-10 xl:grid-cols-4">
+      <StatGrid className="grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-10 xl:grid-cols-4">
         {stats.map((s) => (
           <StatCard key={s.label} {...s} tall />
         ))}
-      </div>
+      </StatGrid>
 
       <section className="rounded-[8px] p-4 lg:p-6 flex flex-col gap-6 bg-[#ffffff0f] isolate">
         <Tabs

@@ -3,6 +3,7 @@
 import { routes } from "@/utils/routes";
 import Loader from "@/components/common/loader";
 import StatCard from "@/components/common/stat-card";
+import StatGrid from "@/components/common/stat-grid";
 import LoadProblem from "@/components/sponsor/load-problem";
 import { useAffiliateGet } from "@/components/sponsor/affiliate-program/use-affiliate-get";
 import { STAT_TINTS } from "@/components/sponsor/affiliate-program/data";
@@ -37,7 +38,7 @@ export default function OrgAffiliateProgram() {
         <LoadProblem message={`Couldn't load the Affiliate Program: ${program.error}`} onRetry={program.reload} />
       ) : (
         <>
-          <div className="grid gap-5 sm:grid-cols-2">
+          <StatGrid className="gap-5 sm:grid-cols-2">
             <StatCard
               label="Active merchants"
               value={String(overview.merchantCounts.active)}
@@ -50,7 +51,7 @@ export default function OrgAffiliateProgram() {
               tint={STAT_TINTS[1]}
               caption="including removed ones"
             />
-          </div>
+          </StatGrid>
           {overview.share.orgSharePercent > 0 && <SplitCard split={overview.share} />}
           <OrgMerchants />
         </>

@@ -9,6 +9,7 @@ import { ALL } from "@/components/common/multi-select";
 import Pagination from "@/components/common/pagination";
 import Select from "@/components/common/select";
 import StatCard, { type Stat } from "@/components/common/stat-card";
+import StatGrid from "@/components/common/stat-grid";
 import { CARD } from "@/components/sponsor/styles";
 import EventList from "@/components/sponsor/find-organizations/event-list";
 import OrgCard from "@/components/sponsor/find-organizations/org-card";
@@ -222,11 +223,11 @@ export default function FindOrganizations() {
 
       {search && (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-10">
+          <StatGrid className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-10">
             {stats.map((stat) => (
               <StatCard key={stat.label} {...stat} />
             ))}
-          </div>
+          </StatGrid>
     
           <div className="flex flex-wrap gap-6 items-start">
             <section
