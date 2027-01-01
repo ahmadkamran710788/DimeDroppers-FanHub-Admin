@@ -41,7 +41,7 @@ export default function SponsorHeader({ title, onMenuClick }: SponsorHeaderProps
           onClick={onMenuClick}
           className="lg:hidden size-8 max-sm:-ml-1 shrink-0 bg-transparent backdrop-blur-none"
         />
-        <h1 className="font-display font-black text-xl max-[359px]:text-lg max-sm:leading-[22px] max-[359px]:leading-5 max-sm:line-clamp-2 lg:text-[28px] uppercase tracking-wide">{title}</h1>
+        <h1 className="font-display font-black text-xl max-[359px]:text-lg max-sm:leading-[22px] max-[22.4375rem]:leading-5 max-sm:line-clamp-2 lg:text-[28px] uppercase tracking-wide">{title}</h1>
       </div>
       <div className="shrink-0 flex items-center gap-6 max-sm:gap-3">
         <Link

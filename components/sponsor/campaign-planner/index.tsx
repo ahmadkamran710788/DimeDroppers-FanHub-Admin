@@ -11,6 +11,7 @@ import { routes } from "@/utils/routes";
 import Button from "@/components/common/button";
 import Loader from "@/components/common/loader";
 import StatCard, { type Stat } from "@/components/common/stat-card";
+import StatGrid from "@/components/common/stat-grid";
 import ActivatedSummary, { type ActivatedDone } from "@/components/sponsor/checkout/activated-summary";
 import { activeActivations, sponsorRequest, type ActiveActivations } from "@/components/sponsor/sponsor-api";
 import { CARD, HINT, LINK_BUTTON, OUTLINE_BUTTON, PRIMARY_BUTTON } from "@/components/sponsor/styles";
@@ -264,11 +265,11 @@ export default function CampaignPlanner({ tier }: CampaignPlannerProps) {
           </div>
 
           <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-6">
+            <StatGrid className="grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-6">
               {planStats(summary).map((stat) => (
                 <StatCard key={stat.label} {...stat} />
               ))}
-            </div>
+            </StatGrid>
             {/* Why the plan left money: each organization is capped, and only so many are near the stores (or in a
                 split row). Not after a removal, when the sponsor's own removals left it. */}
             {excluded.size === 0 && summary.remainingCents > 0 && (

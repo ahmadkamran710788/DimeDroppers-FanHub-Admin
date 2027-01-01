@@ -9,6 +9,7 @@ import PageHeading from "@/components/common/page-heading";
 import SearchInput from "@/components/common/search-input";
 import Select from "@/components/common/select";
 import StatCard, { type Stat } from "@/components/common/stat-card";
+import StatGrid from "@/components/common/stat-grid";
 import Tabs from "@/components/common/tabs";
 import CampaignCard from "@/components/organization/buy-tickets/campaign-card";
 import { plural } from "@/components/organization/buy-tickets/data";
@@ -147,11 +148,11 @@ export default function BuyTicketsPage() {
         }
       />
 
-      <div className={cn("grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-10", !isTournament && "xl:grid-cols-4")}>
+      <StatGrid className={cn("grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-10", !isTournament && "xl:grid-cols-4")}>
         {stats.map((stat) => (
           <StatCard key={stat.label} {...stat} tall />
         ))}
-      </div>
+      </StatGrid>
 
       <CampaignCard
         campaigns={campaigns}

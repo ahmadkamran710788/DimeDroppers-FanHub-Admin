@@ -8,6 +8,7 @@ import { formatInstantDate } from "@/utils/helper";
 import { periodLabel } from "@/utils/time-zone";
 import Loader from "@/components/common/loader";
 import StatCard from "@/components/common/stat-card";
+import StatGrid from "@/components/common/stat-grid";
 import LoadProblem from "@/components/sponsor/load-problem";
 import { formatCents } from "@/components/sponsor/sponsor-api";
 import { useAffiliateGet } from "@/components/sponsor/affiliate-program/use-affiliate-get";
@@ -70,12 +71,12 @@ export default function StatementDetail({ statementId }: StatementDetailProps) {
       </div>
       {note && <p className="text-[15px] text-[#bdbdbd] -mt-3">{note}</p>}
 
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <StatGrid className="gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Commission" value={formatCents(statement.grossCents, currency)} tint={STAT_TINTS[0]} caption="on credited purchases" />
         <StatCard label="Reversals" value={formatCents(statement.reversalsCents, currency)} tint={STAT_TINTS[3]} caption="returns and corrections" />
         <StatCard label="Commission owed" value={formatCents(statement.netCents, currency)} tint={STAT_TINTS[2]} caption="net of reversals" />
         <StatCard label="Entries" value={String(statement.entryCount)} tint={STAT_TINTS[1]} caption="approvals and reversals" />
-      </div>
+      </StatGrid>
 
       {statement.invoice && (
         <div className="flex flex-col gap-2">

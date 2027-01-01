@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/common/button";
 import type { Stat } from "@/components/common/stat-card";
+import StatGrid from "@/components/common/stat-grid";
 import EmptyState from "@/components/common/empty-state";
 import PageHeading from "@/components/common/page-heading";
 import Tabs from "@/components/common/tabs";
@@ -118,11 +119,11 @@ function SchoolFundraising() {
       />
 
       {/* Figma: four 250px tiles 40px apart at 1440. */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 xl:gap-10">
+      <StatGrid className="grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 xl:gap-10">
         {statCards(stats).map((stat) => (
           <StatCard key={stat.label} {...stat} tall singleLineWide />
         ))}
-      </div>
+      </StatGrid>
 
       {/* How the money raised splits across the teams (paid donations). */}
       <GivingOverview teams={teamDonations} loading={donationsLoading} />

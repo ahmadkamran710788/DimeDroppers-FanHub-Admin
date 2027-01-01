@@ -11,6 +11,7 @@ import Loader from "@/components/common/loader";
 import PageHeading from "@/components/common/page-heading";
 import Pagination from "@/components/common/pagination";
 import StatCard, { type Stat } from "@/components/common/stat-card";
+import StatGrid from "@/components/common/stat-grid";
 import { STAT_TINTS } from "@/components/common/badge-stat-card";
 import NeedRow from "@/components/organization/fundable-needs/need-row";
 import NeedTypes from "@/components/organization/fundable-needs/need-types";
@@ -159,11 +160,11 @@ export default function FundableNeeds() {
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-10">
+      <StatGrid className="grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-10">
         {statsOf(summary?.key === summaryKey ? summary.view : undefined).map((stat) => (
           <StatCard key={stat.label} {...stat} />
         ))}
-      </div>
+      </StatGrid>
 
       <NeedTypes
         categories={options?.categories ?? null}

@@ -9,6 +9,7 @@ import Loader from "@/components/common/loader";
 import SearchInput from "@/components/common/search-input";
 import Select from "@/components/common/select";
 import StatCard, { type Stat } from "@/components/common/stat-card";
+import StatGrid from "@/components/common/stat-grid";
 import Tabs from "@/components/common/tabs";
 import { useOrgGames } from "@/components/organization/media/use-org-games";
 import EventSelect from "@/components/organization/event-select";
@@ -408,11 +409,11 @@ export default function SchedulePage() {
       </div>
 
       {/* KPI cards: one row of four. */}
-      <div className={cn("grid grid-cols-1 gap-6 lg:gap-10", !isTournament && "sm:grid-cols-2 xl:grid-cols-4")}>
+      <StatGrid className={cn("grid-cols-1 gap-6 lg:gap-10", !isTournament && "sm:grid-cols-2 xl:grid-cols-4")}>
         {stats.map((stat) => (
           <StatCard key={stat.label} {...stat} tall />
         ))}
-      </div>
+      </StatGrid>
 
       <div className="flex flex-col xl:flex-row items-start gap-6 lg:gap-10">
         {/* Games panel: 6% white. At 1440px Figma gives it 736px (the 688px table and its padding) and lets the

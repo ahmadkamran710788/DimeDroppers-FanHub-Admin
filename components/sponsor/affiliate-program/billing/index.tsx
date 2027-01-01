@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { plural } from "@/utils/helper";
 import Loader from "@/components/common/loader";
 import StatCard from "@/components/common/stat-card";
+import StatGrid from "@/components/common/stat-grid";
 import LoadProblem from "@/components/sponsor/load-problem";
 import { formatCents } from "@/components/sponsor/sponsor-api";
 import { useAffiliateProgram } from "@/context/affiliate-program";
@@ -58,7 +59,7 @@ export default function AffiliateBilling() {
         />
       )}
       {billing.autoCharge && <AutoCharge autoCharge={billing.autoCharge} currency={currency} />}
-      <div className="grid gap-5 sm:grid-cols-3">
+      <StatGrid className="gap-5 sm:grid-cols-3">
         <StatCard
           label="Due"
           value={formatCents(balance.openCents, currency)}
@@ -77,7 +78,7 @@ export default function AffiliateBilling() {
           tint={STAT_TINTS[0]}
           caption="taken off your next invoice"
         />
-      </div>
+      </StatGrid>
       <AutopayCard billing={billing} onSetUp={openSetup} />
       <InvoiceList refreshKey={refreshKey} onNeedsMethod={openSetup} />
 
