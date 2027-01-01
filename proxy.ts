@@ -26,10 +26,6 @@ const SPONSOR_PANEL = "/sponsor";
 const SPONSOR_HOME = "/sponsor/sponsorships";
 // The super admin's only page, and the files it draws with (public/graphics-studio: fonts, mobile.js).
 const STUDIO = routes.ui.superAdmin.graphicsStudio;
-// The backend has no super admin role yet, so until it does an organiser can open the studio by its
-// link (nothing in the panel points to it). Set this to false once the role signs in: then only a
-// super admin gets in.
-const STUDIO_OPEN_TO_ORGANISERS = true;
 
 // The same sign-in serves organisers, sponsors and the super admin; the `accountRole` cookie (set by it)
 // keeps each in its own panel. No cookie (a session from before it existed) is an organiser.
@@ -61,10 +57,9 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(home, request.url));
   }
 
-  // A super admin only has the studio. Nobody else has it, except an organiser while the role doesn't exist.
+  // A super admin only has the studio, and nobody else has it.
   if (hasSession && isSuperAdmin !== isStudioPage) {
-    const organiserByLink = isStudioPage && !isSponsor && STUDIO_OPEN_TO_ORGANISERS;
-    if (!organiserByLink) return NextResponse.redirect(new URL(home, request.url));
+    return NextResponse.redirect(new URL(home, request.url));
   }
 
   // A sponsor only has the sponsor panel; an organiser doesn't have it.
