@@ -87,7 +87,7 @@ export function EndDateCell({ campaign }: { campaign: Campaign }) {
   );
 }
 
-// The campaign's name (Medium 16/24) over its description (12/19 at 70%).
+// The campaign's name (Medium 16/24) over its description (Captions, 14/19 at 70%).
 export function CampaignNameCell({ campaign }: { campaign: Campaign }) {
   return (
     <div className="min-w-0 flex flex-col gap-1 text-white">

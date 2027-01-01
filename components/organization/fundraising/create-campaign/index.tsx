@@ -1,141 +1,83 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import DateField from "@/components/common/date-field";
-import FormPage, { FIELD_LABEL } from "@/components/common/form-page";
-import CheckboxGroup from "@/components/common/checkbox-group";
-import Input from "@/components/common/input";
-import SectionCard from "@/components/common/section-card";
-import Select from "@/components/common/select";
-import Textarea from "@/components/common/textarea";
 import WizardFooter from "@/components/common/wizard-footer";
+import CampaignStepper from "@/components/organization/fundraising/create-campaign/campaign-stepper";
 import {
-  IMPACT_OPTIONS,
-  createCampaignSchema,
-  tournamentCampaignEditSchema,
-  tournamentCampaignSchema,
-  DESCRIPTION_MAX,
-  NAME_MAX,
-  type CampaignImpact,
+  INITIAL_WIZARD,
+  NEW_CHALLENGE,
+  NEW_PLEDGE,
+  STEPS,
+  endOfDay,
+  type WizardForm,
+} from "@/components/organization/fundraising/create-campaign/data";
+import EditCampaign from "@/components/organization/fundraising/create-campaign/edit-campaign";
+import {
+  addOnsStepSchema,
+  goalStepSchema,
+  purposeStepSchema,
+  saveCampaignSchema,
+  storyStepSchema,
 } from "@/components/organization/fundraising/create-campaign/schema";
-import EventSelect from "@/components/organization/event-select";
+import StepAddOns from "@/components/organization/fundraising/create-campaign/step-add-ons";
+import StepGoal from "@/components/organization/fundraising/create-campaign/step-goal";
+import StepPurpose from "@/components/organization/fundraising/create-campaign/step-purpose";
+import StepReview from "@/components/organization/fundraising/create-campaign/step-review";
+import StepStory from "@/components/organization/fundraising/create-campaign/step-story";
+import WizardPage from "@/components/organization/fundraising/create-campaign/wizard-page";
 import { useEventTeams } from "@/components/organization/fundraising/use-event-teams";
-import { useOrgTeams } from "@/components/organization/teams/use-org-teams";
+import { findTeam, useOrgTeams } from "@/components/organization/teams/use-org-teams";
 import { orgKindOf, useAuth } from "@/context/auth";
 import { useSelectedEvent } from "@/context/selected-event";
 import apiCall from "@/utils/api-call";
 import { routes } from "@/utils/routes";
-import type { Campaign, CreateCampaignPayload, TournamentTeamRef, UpdateCampaignPayload } from "@/utils/types/campaign";
-import { validateAndSetErrors } from "@/utils/validation";
+import type { CreateCampaignPayload } from "@/utils/types/campaign";
+import { validateAndSetErrors, validateForm } from "@/utils/validation";
 
-const INITIAL_FORM = {
-  name: "",
-  teamId: "",
-  // Tournament: the team of the event the campaign raises for, picked within a division ("" for
-  // every division). Campaigns are per team for now, not per game.
-  divisionId: "",
-  fanHubTeamId: "",
-  goal: "",
-  startDate: "",
-  endDate: "",
-  description: "",
-  impact: [] as CampaignImpact[],
-};
-type Form = typeof INITIAL_FORM;
+const LAST = STEPS.length - 1;
 
-// "2026-11-30T23:59:59.000Z" → "2026-11-30" for the date fields.
-const datePart = (iso: string) => iso.slice(0, 10);
+// The fields each step asks for, to open the first step with a problem when a save is refused.
+const STEP_FIELDS: (keyof WizardForm)[][] = [
+  ["purpose", "name", "teamId", "fanHubTeamId"],
+  ["goal", "startDate", "endDate", "playerGoal"],
+  ["description", "photoName"],
+];
 
-// The campaign runs through the end of the chosen day.
-const endOfDay = (date: string) => `${date}T23:59:59.000Z`;
-
-const formFor = (c: Campaign): Form => ({
-  name: c.title,
-  teamId: c.teamId ?? "",
-  divisionId: "",
-  fanHubTeamId: c.fanHubTeamId ?? "",
-  goal: String(c.goalAmount),
-  // The API has no start date; a campaign starts when it is created.
-  startDate: datePart(c.createdAt),
-  endDate: datePart(c.endDate),
-  description: c.description ?? "",
-  impact: [],
-});
-
-// Only what changed; a cleared description is sent as null.
-const changesFrom = (before: Form, form: Form): UpdateCampaignPayload => {
-  const description = form.description.trim();
-  return {
-    ...(form.name.trim() !== before.name && { title: form.name.trim() }),
-    // A tournament campaign's game and team are fixed once created (its teamId stays "").
-    ...(form.teamId && form.teamId !== before.teamId && { teamId: form.teamId }),
-    ...(Number(form.goal) !== Number(before.goal) && { goalAmount: Number(form.goal) }),
-    ...(form.endDate !== before.endDate && { endDate: endOfDay(form.endDate) }),
-    ...(description !== before.description && { description: description || null }),
-  };
-};
-
-// "5000.5" → "$5,000.5": the goal with its dollar sign and thousands commas, as Figma shows it.
-const goalDisplay = (raw: string) => {
-  if (!raw) return "";
-  const [whole, decimals] = raw.split(".");
-  const grouped = whole ? Number(whole).toLocaleString("en-US") : "0";
-  return `$${grouped}${decimals !== undefined ? `.${decimals}` : ""}`;
-};
-
-interface CampaignFormProps {
-  // Set to edit that campaign instead of creating one.
-  campaignId?: string;
-  // Tournament: the team to start the new campaign with (from a team's "Create donation").
+interface CreateCampaignWizardProps {
+  // Tournament: the team to start the new campaign with (from a team's "Create donation"); a school team otherwise.
   initialTeamId?: string;
 }
 
-// Create a campaign (live, or as a draft only the organisation sees), or edit one.
-export default function CreateCampaignPage({ campaignId, initialTeamId }: CampaignFormProps) {
+// Figma 15.4a–e Create campaign: Purpose → Goal → Story → Add-ons → Review, then Publish (live) or Save As Draft (only
+// the organisation sees it) from any step. Moving between steps calls no API.
+function CreateCampaignWizard({ initialTeamId }: CreateCampaignWizardProps) {
   const router = useRouter();
-  // A tournament raises on one game of an event (the event shared with the other pages); only a school
-  // picks one of its own teams.
-  const { org } = useAuth();
-  const kind = orgKindOf(org);
-  const isTournament = kind === "tournament";
-  const { teams } = useOrgTeams(kind === "school");
+  // A tournament raises for one team of an event (the event shared with the other pages); a school for one of its teams.
+  const isTournament = orgKindOf(useAuth().org) === "tournament";
+  const { departments, teams } = useOrgTeams(!isTournament);
   const { event, setEvent } = useSelectedEvent();
-  // An edited tournament campaign's team, division and event (shown, not changed).
-  const [tournamentTeam, setTournamentTeam] = useState<TournamentTeamRef | null>(null);
-  // `initialTeamId` (from ?team=) is a school team, or a tournament event team.
-  const [form, setForm] = useState<Form>(() => ({ ...INITIAL_FORM, teamId: initialTeamId ?? "", fanHubTeamId: initialTeamId ?? "" }));
-  const pickingFromEvent = isTournament && !campaignId ? (event?.id ?? "") : "";
-  const { teams: eventTeams, loading: teamsLoading } = useEventTeams(pickingFromEvent);
-  // The loaded campaign's values, to send only what changed.
-  const [original, setOriginal] = useState<Form | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const { teams: eventTeams, loading: teamsLoading } = useEventTeams(isTournament ? (event?.id ?? "") : "");
+  const [form, setForm] = useState<WizardForm>(() => ({ ...INITIAL_WIZARD, teamId: initialTeamId ?? "", fanHubTeamId: initialTeamId ?? "" }));
+  const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [submitting, setSubmitting] = useState<"DRAFT" | "ACTIVE" | "SAVE" | null>(null);
-  const editing = !!campaignId;
+  const [submitting, setSubmitting] = useState<"DRAFT" | "ACTIVE" | null>(null);
 
-  useEffect(() => {
-    if (!campaignId) return;
-    let cancelled = false;
-    apiCall<{ data: Campaign[] }>({ endpoint: routes.api.campaign(campaignId), method: "GET" }).then((result) => {
-      if (cancelled) return;
-      const campaign = result.success ? result.data?.data?.[0] : undefined;
-      if (!campaign) {
-        setLoadFailed(true);
-        return;
-      }
-      const values = formFor(campaign);
-      setTournamentTeam(campaign.tournamentTeam ?? null);
-      setOriginal(values);
-      setForm(values);
+  const update = <K extends keyof WizardForm>(key: K, value: WizardForm[K]) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    // A field's error, or any error under it (e.g. statPledges[0].min once the stats change).
+    setErrors((prev) => {
+      const k = String(key);
+      const stale = Object.keys(prev).filter((e) => prev[e] && (e === k || e.startsWith(`${k}[`)));
+      if (!stale.length) return prev;
+      const next = { ...prev };
+      stale.forEach((e) => delete next[e]);
+      return next;
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [campaignId]);
+  };
 
+  // School: its teams. Tournament: the event's divisions (from its teams) and the picked division's teams.
   const teamOptions = teams.map((t) => ({ label: `${t.name} · ${t.sport}`, value: t.id }));
-  // The event's divisions (from its teams), and the teams of the picked one.
   const divisionOptions = [
     { label: "All divisions", value: "" },
     ...[...new Map(eventTeams.filter((t) => t.division).map((t) => [t.division!.id, t.division!.name ?? "Division"])).entries()].map(
@@ -149,26 +91,71 @@ export default function CreateCampaignPage({ campaignId, initialTeamId }: Campai
       value: t.id,
     }));
 
-  const update = <K extends keyof Form>(key: K, value: Form[K]) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
-    if (errors[key]) setErrors((prev) => ({ ...prev, [key]: "" }));
+  // The picked team: its name for the review, its photo and its roster size.
+  const schoolTeam = isTournament ? undefined : findTeam(departments, form.teamId)?.team;
+  const eventTeam = isTournament ? eventTeams.find((t) => t.id === form.fanHubTeamId) : undefined;
+  const teamLabel = isTournament
+    ? eventTeam
+      ? [eventTeam.name, eventTeam.division?.name, event?.name].filter(Boolean).join(" · ")
+      : ""
+    : (schoolTeam?.name ?? "");
+
+  // What the add-ons schema checks: only the stats and games picked, in order.
+  const addOnsData = () => ({
+    statOn: form.statOn,
+    stats: form.stats,
+    statPledges: form.statOn ? form.stats.map((s) => form.statPledges[s] ?? NEW_PLEDGE) : [],
+    arcadeOn: form.arcadeOn,
+    games: form.games,
+    challenges: form.arcadeOn ? form.games.map((g) => form.challenges[g] ?? NEW_CHALLENGE) : [],
+  });
+
+  const stepValid = (i: number) => {
+    if (i === 0) return validateAndSetErrors(purposeStepSchema(isTournament), form, setErrors);
+    if (i === 1) return validateAndSetErrors(goalStepSchema, form, setErrors);
+    if (i === 2) return validateAndSetErrors(storyStepSchema, form, setErrors);
+    if (i === 3) return validateAndSetErrors(addOnsStepSchema, addOnsData(), setErrors);
+    return Promise.resolve(true);
+  };
+
+  // The content scrolls inside the layout's <main>, not the window.
+  const goTo = (i: number) => {
+    setStep(i);
+    document.querySelector("main")?.scrollTo({ top: 0 });
   };
 
   const back = () => router.push(routes.ui.fundraising);
 
-  // An ACTIVE creation goes live and notifies the school's followers; a DRAFT stays private.
-  const handleCreate = async (status: "DRAFT" | "ACTIVE") => {
-    if (!(await validateAndSetErrors(isTournament ? tournamentCampaignSchema : createCampaignSchema, form, setErrors))) return;
+  const next = async () => {
+    if (!(await stepValid(step))) return;
+    // Clears what a switched option left behind (e.g. a photo error after going back to the team photo).
+    setErrors({});
+    goTo(step + 1);
+  };
 
-    // startDate and impact are UI-only until the backend supports them.
+  // A live campaign (Publish, after every step is checked) notifies the followers; a draft needs only what the API
+  // needs. Either way, a problem opens the step it is on. Only the fields the API takes are sent.
+  const save = async (status: "DRAFT" | "ACTIVE") => {
+    if (status === "ACTIVE") {
+      for (let i = 0; i < LAST; i++) {
+        if (!(await stepValid(i))) return goTo(i);
+      }
+    }
+    const problems = await validateForm(saveCampaignSchema(isTournament), form);
+    if (Object.keys(problems).length) {
+      setErrors(problems);
+      const first = STEP_FIELDS.findIndex((fields) => fields.some((f) => problems[f]));
+      return goTo(first === -1 ? 0 : first);
+    }
+
+    const description = form.description.trim();
     const payload: CreateCampaignPayload = {
       title: form.name.trim(),
       goalAmount: Number(form.goal),
       endDate: endOfDay(form.endDate),
-      // A school raises for one of its teams; a tournament for one team of an event (no game).
       ...(isTournament ? { eventId: event?.id, fanHubTeamId: form.fanHubTeamId } : { teamId: form.teamId }),
       status,
-      ...(form.description.trim() && { description: form.description.trim() }),
+      ...(description && { description }),
     };
 
     setSubmitting(status);
@@ -178,215 +165,80 @@ export default function CreateCampaignPage({ campaignId, initialTeamId }: Campai
       method: "POST",
       data: { ...payload },
       showSuccessToast: true,
-      successMessage: status === "DRAFT" ? "Draft saved" : "Campaign created",
+      successMessage: status === "DRAFT" ? "Draft saved" : "Campaign published",
     });
     setSubmitting(null);
     if (success) back();
   };
 
-  const handleSave = async () => {
-    if (!campaignId || !original) return;
-    if (!(await validateAndSetErrors(isTournament ? tournamentCampaignEditSchema : createCampaignSchema, form, setErrors))) return;
-    const changes = changesFrom(original, form);
-    if (Object.keys(changes).length === 0) return back();
-
-    setSubmitting("SAVE");
-    const { success } = await apiCall({
-      endpoint: isTournament ? routes.api.tournamentCampaign(campaignId) : routes.api.campaign(campaignId),
-      method: "PATCH",
-      data: { ...changes },
-      showSuccessToast: true,
-      successMessage: "Campaign updated",
-    });
-    setSubmitting(null);
-    if (success) back();
-  };
-
-  const footer = editing ? (
-    <WizardFooter
-      onBack={back}
-      backLabel="Cancel"
-      primaryLabel={submitting ? "Saving…" : "Save Changes"}
-      onPrimary={handleSave}
-      primaryDisabled={!!submitting || !original}
-    />
-  ) : (
-    <WizardFooter
-      onBack={back}
-      backLabel="Cancel"
-      secondaryLabel={submitting === "DRAFT" ? "Saving…" : "Save As Draft"}
-      secondaryVariant="glass"
-      onSecondary={submitting ? undefined : () => void handleCreate("DRAFT")}
-      primaryLabel={submitting === "ACTIVE" ? "Creating…" : "Create Campaign"}
-      onPrimary={() => void handleCreate("ACTIVE")}
-      primaryDisabled={!!submitting}
-    />
-  );
+  const current = STEPS[step];
+  const formSteps = [
+    <StepPurpose
+      key="purpose"
+      form={form}
+      errors={errors}
+      update={update}
+      isTournament={isTournament}
+      teamOptions={teamOptions}
+      tournament={{
+        event,
+        onEventChange: (id, name) => {
+          setEvent(id ? { id, name } : null);
+          // Teams belong to one event.
+          update("divisionId", "");
+          update("fanHubTeamId", "");
+        },
+        divisionOptions,
+        teamOptions: teamPickOptions,
+        teamsLoading,
+      }}
+    />,
+    <StepGoal key="goal" form={form} errors={errors} update={update} rosterSize={schoolTeam?.athleteCount} />,
+    <StepStory key="story" form={form} errors={errors} update={update} teamPhotoUrl={schoolTeam?.logoUrl ?? null} />,
+    <StepAddOns key="add-ons" form={form} errors={errors} update={update} />,
+  ];
 
   return (
-    <FormPage
-      back={{ href: routes.ui.fundraising, label: "Back to Fundraising" }}
-      title={editing ? "Edit campaign" : "Create campaign"}
-      description={
-        editing ? "Update the details of this fundraising campaign." : "Set up a fundraising campaign fans can support from the Fan Hub."
+    <WizardPage
+      stepper={<CampaignStepper steps={STEPS} current={step} />}
+      title={current.heading}
+      description={current.description}
+      info={{ title: "What happens next?", body: current.info }}
+      footer={
+        <WizardFooter
+          onBack={step === 0 ? back : () => goTo(step - 1)}
+          backLabel={step === 0 ? "Cancel" : "Back"}
+          secondaryLabel={submitting === "DRAFT" ? "Saving…" : "Save As Draft"}
+          secondaryVariant="glass"
+          onSecondary={() => void save("DRAFT")}
+          secondaryDisabled={!!submitting}
+          primaryLabel={step === LAST ? (submitting === "ACTIVE" ? "Publishing…" : "Publish Campaign") : "Next"}
+          onPrimary={step === LAST ? () => void save("ACTIVE") : () => void next()}
+          primaryDisabled={!!submitting}
+        />
       }
-      descriptionClassName="leading-6"
-      info={{
-        title: "What happens next?",
-        body: editing
-          ? "Fans see your changes in Support a Team right after you save. The start date can't be changed once the campaign is live."
-          : "Fans see the campaign in Support a Team on the Fan Hub from the start date. Save as draft to finish it later.",
-      }}
-      footer={footer}
     >
-      {editing && !original ? (
-        <p className="py-16 text-center text-sm text-white/60">
-          {loadFailed ? "This campaign could not be found." : "Loading campaign…"}
-        </p>
-      ) : (
-        <SectionCard title="Campaign information" relaxed>
-          <Input
-            label="Campaign name"
-            required
-            name="name"
-            value={form.name}
-            onChange={(e) => update("name", e.target.value)}
-            placeholder={isTournament ? "e.g. Ballhawks: Game Day Fund" : "e.g. Boys Basketball: New Uniforms"}
-            maxLength={NAME_MAX}
-            counterInLabel
-            error={errors.name}
-            labelClassName={FIELD_LABEL}
-          />
-          {!isTournament ? (
-            <Select
-              label="Team"
-              // Figma 1401:13162: the team can be changed while editing, so it isn't marked required there.
-              required={!editing}
-              name="teamId"
-              value={form.teamId}
-              onChange={(e) => update("teamId", e.target.value)}
-              options={teamOptions}
-              placeholder="Select team"
-              error={errors.teamId}
-              labelClassName={FIELD_LABEL}
-            />
-          ) : editing ? (
-            // A tournament campaign's team can't change once created.
-            <div className="flex flex-col gap-2 text-white">
-              <span className="text-base font-medium leading-6">Team</span>
-              <span className="text-sm leading-5 text-white/80">
-                {tournamentTeam
-                  ? [tournamentTeam.name, tournamentTeam.division?.name, tournamentTeam.event.name].filter(Boolean).join(" · ")
-                  : "—"}
-              </span>
-            </div>
-          ) : (
-            <>
-              <div className="flex flex-col gap-2">
-                <span className="text-base font-medium leading-6 text-white">Event</span>
-                <EventSelect
-                  value={event?.id ?? ""}
-                  onChange={(id, name) => {
-                    setEvent(id ? { id, name } : null);
-                    // Teams belong to one event.
-                    update("divisionId", "");
-                    update("fanHubTeamId", "");
-                  }}
-                  allowAll={false}
-                  selectedName={event?.name}
-                />
-              </div>
-              <Select
-                label="Division"
-                name="divisionId"
-                value={form.divisionId}
-                onChange={(e) => {
-                  update("divisionId", e.target.value);
-                  update("fanHubTeamId", "");
-                }}
-                options={divisionOptions}
-                labelClassName={FIELD_LABEL}
-              />
-              <Select
-                label="Team"
-                required
-                name="fanHubTeamId"
-                value={form.fanHubTeamId}
-                onChange={(e) => update("fanHubTeamId", e.target.value)}
-                options={teamPickOptions}
-                placeholder={teamsLoading ? "Loading teams…" : teamPickOptions.length ? "Select team" : "No teams in this event"}
-                error={errors.fanHubTeamId}
-                labelClassName={FIELD_LABEL}
-              />
-            </>
-          )}
-          <Input
-            label="Goal amount"
-            required
-            name="goal"
-            // Shown as "$5,000"; kept as plain digits ("5000").
-            value={goalDisplay(form.goal)}
-            onChange={(e) => {
-              const v = e.target.value.replace(/[^\d.]/g, "");
-              if (/^\d*(\.\d{0,2})?$/.test(v)) update("goal", v);
-            }}
-            placeholder="$0.00"
-            error={errors.goal}
-            labelClassName={FIELD_LABEL}
-            inputMode="decimal"
-          />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <DateField
-              label="Start date"
-              required
-              name="startDate"
-              value={form.startDate}
-              onChange={(v) => update("startDate", v)}
-              // Figma: "Select date" beside a 24px calendar.
-              placeholder="Select date"
-              iconSize={24}
-              error={errors.startDate}
-              // A campaign starts when it is created; the date can't be moved afterwards.
-              disabled={editing}
-            />
-            <DateField
-              label="End date"
-              required
-              name="endDate"
-              value={form.endDate}
-              min={form.startDate || undefined}
-              onChange={(v) => update("endDate", v)}
-              // Figma: "Select date" beside a 24px calendar.
-              placeholder="Select date"
-              iconSize={24}
-              error={errors.endDate}
-            />
-          </div>
-          {!editing && (
-            <CheckboxGroup
-              label="Purpose"
-              variant="outline"
-              options={IMPACT_OPTIONS}
-              value={form.impact}
-              onChange={(v) => update("impact", v)}
-              error={errors.impact}
-            />
-          )}
-          <Textarea
-            label="Description (optional)"
-            name="description"
-            value={form.description}
-            onChange={(e) => update("description", e.target.value)}
-            placeholder="Help our team cover tournament entry fees, travel and meals this season."
-            maxLength={DESCRIPTION_MAX}
-            counterInLabel
-            plainCounter
-            labelClassName="leading-6"
-            fieldClassName="h-[120px]"
-            error={errors.description}
-          />
-        </SectionCard>
+      {/* Every form step stays mounted (the others only hidden), so a picked photo and half-typed answers survive Back. */}
+      {formSteps.map((content, i) => (
+        <div key={i} className={i === step ? "contents" : "hidden"}>
+          {content}
+        </div>
+      ))}
+      {step === LAST && (
+        <StepReview form={form} teamLabel={teamLabel} rosterSize={schoolTeam?.athleteCount} onEdit={goTo} />
       )}
-    </FormPage>
+    </WizardPage>
   );
+}
+
+interface CreateCampaignPageProps {
+  // Set to edit that campaign instead of creating one.
+  campaignId?: string;
+  // Create: the team to start with (from ?team=).
+  initialTeamId?: string;
+}
+
+// /fundraising/create (the wizard) and /fundraising/{id}/edit (Figma 15.5).
+export default function CreateCampaignPage({ campaignId, initialTeamId }: CreateCampaignPageProps) {
+  return campaignId ? <EditCampaign campaignId={campaignId} /> : <CreateCampaignWizard initialTeamId={initialTeamId} />;
 }

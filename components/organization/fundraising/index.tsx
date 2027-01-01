@@ -118,10 +118,10 @@ function SchoolFundraising() {
         }
       />
 
-      {/* Figma: four 250px tiles 40px apart at 1440. */}
+      {/* Figma: four 250px tiles 40px apart at 1440, the caption "Captions" (Inter Regular 14/19). */}
       <StatGrid className="grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 xl:gap-10">
         {statCards(stats).map((stat) => (
-          <StatCard key={stat.label} {...stat} tall singleLineWide />
+          <StatCard key={stat.label} {...stat} tall singleLineWide captionClassName="text-sm leading-[19px]" />
         ))}
       </StatGrid>
 
