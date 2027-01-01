@@ -36,7 +36,8 @@ export default function GivingOverview({ teams, loading }: GivingOverviewProps) 
               <ProgressBar percent={(t.totalRaised / total) * 100} className="flex-1 min-w-0 shadow-none max-sm:order-1 max-sm:basis-full" />
               <div className="sm:w-[120px] shrink-0 flex flex-col items-end gap-1 whitespace-nowrap">
                 <span className="text-base font-semibold leading-6 text-white">{formatMoney(t.totalRaised)}</span>
-                <span className="text-xs leading-[19px] text-[#ffffff99]">{percentOf(t.totalRaised, total)}</span>
+                {/* Figma "Captions": Inter Regular 14/19 at 60%. */}
+                <span className="text-sm leading-[19px] text-[#ffffff99]">{percentOf(t.totalRaised, total)}</span>
               </div>
             </div>
           ))}

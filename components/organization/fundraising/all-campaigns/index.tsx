@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Image from "next/image";
 import FilterDropdown from "@/components/common/filter-dropdown";
 import Loader from "@/components/common/loader";
 import Pagination from "@/components/common/pagination";
@@ -89,6 +90,8 @@ export default function AllCampaigns({ campaigns, loading, onChanged }: AllCampa
         />
         <FilterDropdown
           variant="glass"
+          // Figma 1754:1798: the check-circle before the label (16px in, 8px gaps, on 15% white).
+          icon={<Image src="/icons/icon-filter-status-24.svg" alt="" width={24} height={24} className="size-6 shrink-0" />}
           label={statusOptions[0].label}
           options={statusOptions}
           value={status}
@@ -101,7 +104,8 @@ export default function AllCampaigns({ campaigns, loading, onChanged }: AllCampa
           checkSelected
           // "All Statuses" stays picked when chosen again.
           clearable={false}
-          className="shrink-0"
+          // Figma 1401:11677: a 1px white stroke inside the trigger while the menu is open.
+          className="shrink-0 [&>button[aria-expanded=true]]:ring-1 [&>button[aria-expanded=true]]:ring-inset [&>button[aria-expanded=true]]:ring-white"
         />
       </div>
 

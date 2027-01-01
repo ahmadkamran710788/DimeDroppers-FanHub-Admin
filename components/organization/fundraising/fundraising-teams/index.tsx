@@ -15,7 +15,7 @@ import { campaignStatusLabel } from "@/components/organization/fundraising/campa
 import TeamCampaigns from "@/components/organization/fundraising/team-campaigns";
 import TeamCrest from "@/components/organization/teams/team-crest";
 import { sportRowIcon } from "@/components/organization/teams/sport-icons";
-import type { Department, DepartmentTeam } from "@/components/organization/teams/use-org-teams";
+import { headCoachNames, type Department, type DepartmentTeam } from "@/components/organization/teams/use-org-teams";
 import { cn } from "@/utils/cn";
 import { plural } from "@/utils/helper";
 import { routes } from "@/utils/routes";
@@ -80,7 +80,7 @@ export default function FundraisingTeams({ departments, campaignsByTeam, loading
     (!f.gender || r.team.gender === f.gender) &&
     (!f.level || r.team.level === f.level) &&
     (!f.fundraising || (f.fundraising === "Active") === r.active) &&
-    (!q || [r.team.name, r.sport.name, r.team.level ?? ""].some((v) => v.toLowerCase().includes(q)));
+    (!q || [r.team.name, r.sport.name, r.team.level ?? "", headCoachNames(r.team) ?? ""].some((v) => v.toLowerCase().includes(q)));
 
   const q = query.trim().toLowerCase();
   const shown = rows.filter((r) => matches(r, filters, q));
@@ -108,6 +108,9 @@ export default function FundraisingTeams({ departments, campaignsByTeam, loading
           className="flex-1 min-w-0 max-sm:basis-full"
         />
         <FiltersPopover
+          // Figma 1375:13252 draws this trigger as the 15% white input-base, 16px in (like the Fundraisers status
+          // selector), not the 25% light-glass Secondary Button FiltersPopover uses elsewhere.
+          className="[&>button]:bg-[#ffffff26] [&>button]:px-4 [&>button]:hover:bg-[#ffffff33]"
           activeCount={Object.values(filters).filter(Boolean).length}
           onOpen={() => setDraft(filters)}
           onClear={() => setDraft(NO_FILTERS)}
@@ -197,12 +200,12 @@ export default function FundraisingTeams({ departments, campaignsByTeam, loading
                       <div data-label="Level" className="min-w-0 px-2">
                         <p className={cn(BODY, "truncate")}>{r.team.level ?? "—"}</p>
                       </div>
-                      {/* HEAD COACH and ATHLETES: not in the teams API yet. */}
+                      {/* HEAD COACH and ATHLETES: the departments list's head coach and active roster count. */}
                       <div data-label="Head coach" className="min-w-0 px-2">
-                        <p className={BODY}>—</p>
+                        <p className={cn(BODY, "truncate")}>{headCoachNames(r.team) || "—"}</p>
                       </div>
                       <div data-label="Athletes" className="pl-2 pr-4 flex justify-end">
-                        <p className={BODY}>—</p>
+                        <p className={cn(BODY, "whitespace-nowrap")}>{r.team.athleteCount ?? "—"}</p>
                       </div>
                       {/* FUNDRAISING: Active while one of its campaigns takes donations. */}
                       <div data-label="Fundraising" className="px-2 flex">
@@ -249,8 +252,8 @@ export default function FundraisingTeams({ departments, campaignsByTeam, loading
             page={current}
             pageCount={pageCount}
             onChange={setPage}
+            // Figma's teams bar keeps the summary 16px in (the Pagination default).
             summary={`Showing ${from} to ${to} of ${plural(shown.length, "team")}`}
-            className="px-2"
           />
         )}
       </div>
