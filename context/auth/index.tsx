@@ -11,7 +11,13 @@ import {
 import { backendFetch, forceSignOut } from "@/utils/api-call";
 import { routes } from "@/utils/routes";
 import { setFanhubSchoolId, SCHOOL_ID_KEY } from "@/utils/auth/session";
-import type { AccountRole, AuthOrganization, OrganizationProfile, SponsorProfile } from "@/utils/types/auth";
+import {
+  SUPER_ADMIN_ROLE,
+  type AccountRole,
+  type AuthOrganization,
+  type OrganizationProfile,
+  type SponsorProfile,
+} from "@/utils/types/auth";
 
 // The sponsor panel's routes (app/(sponsor)).
 const SPONSOR_PANEL = "/sponsor";
@@ -70,6 +76,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setSponsor(me.sponsor);
           return;
         }
+        // A super admin has no organisation or sponsor profile to load; proxy.ts keeps them on the studio.
+        if (me?.role === SUPER_ADMIN_ROLE) return;
         const organization = me?.organization;
         if (!organization?.id) return;
         // An organiser (no role: a backend older than the field) only uses the organisation panel.

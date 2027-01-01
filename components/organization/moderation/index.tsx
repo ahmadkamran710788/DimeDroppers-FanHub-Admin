@@ -7,6 +7,7 @@ import FilterDropdown from "@/components/common/filter-dropdown";
 import PageHeading from "@/components/common/page-heading";
 import SearchInput from "@/components/common/search-input";
 import StatCard, { type Stat } from "@/components/common/stat-card";
+import StatGrid from "@/components/common/stat-grid";
 import Tabs from "@/components/common/tabs";
 import EventSelect from "@/components/organization/event-select";
 import { PHOTO_FILTERS, STAFF_FILTERS } from "@/components/organization/moderation/data";
@@ -87,11 +88,11 @@ export default function ModerationPage() {
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-10">
+      <StatGrid className="grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-10">
         {stats.map((stat) => (
           <StatCard key={stat.label} {...stat} tall />
         ))}
-      </div>
+      </StatGrid>
 
       <section className="rounded-[8px] p-4 lg:p-6 flex flex-col gap-6 bg-[#ffffff0f] isolate">
         <Tabs

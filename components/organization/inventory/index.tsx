@@ -13,6 +13,8 @@ import Loader from "@/components/common/loader";
 import { orgKindOf, useAuth } from "@/context/auth";
 import { useSelectedEvent, type SelectedEvent } from "@/context/selected-event";
 import type { ActivationCategory } from "@/utils/types/activations";
+import StatGrid, { PHONE_CARD_PADDING, phoneValueStyle } from "@/components/common/stat-grid";
+import { cn } from "@/utils/cn";
 
 interface Stat {
   label: string;
@@ -22,16 +24,17 @@ interface Stat {
   icon: LucideIcon | "dot";
 }
 
-// Compact stat: icon badge on the left, then the label, the figure and a caption.
+// Compact stat: icon badge on the left, then the label, the figure and a caption. On phones the badge sits in the
+// top right corner, so the card is as short as the other pages'.
 function StatCard({ label, value, caption, icon: Icon }: Stat) {
   return (
-    <div className="rounded-[10px] px-4 py-4 flex max-[480px]:flex-col items-start gap-3 border border-white/10 bg-[rgba(11,20,36,0.7)] isolate">
-      <span className="size-11 shrink-0 rounded-[8px] bg-[rgba(255,255,255,0.08)] flex items-center justify-center">
-        {Icon === "dot" ? <span className="size-5 rounded-full bg-success" /> : <Icon className="size-6 text-white" strokeWidth={1.5} />}
+    <div className={cn("relative min-w-0 rounded-[10px] px-4 py-4 flex items-start gap-3 border border-white/10 bg-[rgba(11,20,36,0.7)] isolate", PHONE_CARD_PADDING)}>
+      <span className="size-11 max-sm:size-8 max-sm:absolute max-sm:top-3 max-sm:right-3 shrink-0 rounded-[8px] bg-[rgba(255,255,255,0.08)] flex items-center justify-center">
+        {Icon === "dot" ? <span className="size-5 max-sm:size-4 rounded-full bg-success" /> : <Icon className="size-6 max-sm:size-5 text-white" strokeWidth={1.5} />}
       </span>
-      <div className="flex flex-col gap-1.5 min-w-0">
-        <h3 className="font-display font-black text-base uppercase text-white leading-none">{label}</h3>
-        <span className="font-display font-black text-[26px] text-white leading-none">{value}</span>
+      <div className="flex flex-col gap-1.5 max-sm:gap-1 min-w-0 max-sm:w-full">
+        <h3 className="max-sm:pr-9 max-sm:min-h-8 font-display font-black text-base uppercase text-white leading-none">{label}</h3>
+        <span className={cn("font-display font-black text-[26px] text-white leading-none max-sm:whitespace-nowrap", phoneValueStyle(value))}>{value}</span>
         <span className="text-xs text-white/70">{caption}</span>
       </div>
     </div>
@@ -168,11 +171,11 @@ export default function InventoryPage() {
           {/* A tournament has the setup card here instead of the stat cards. */}
           {/* A tournament has the setup card here instead of the stat cards. */}
           {setup || (
-            <div className="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-5 gap-4">
+            <StatGrid className="grid-cols-2 md:grid-cols-3 2xl:grid-cols-5 gap-4">
               {stats.map((stat) => (
                 <StatCard key={stat.label} {...stat} />
               ))}
-            </div>
+            </StatGrid>
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4 items-stretch">
             {(["PRE_GAME", "LIVE", "POST_GAME"] as ActivationCategory[]).map((c) => column(c, "stacked"))}

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { routes } from "@/utils/routes";
+import { SUPER_ADMIN_ROLE } from "@/utils/types/auth";
 
 // Next.js 16 renamed the `middleware` file convention to `proxy`. This runs the
 // auth guard before routes render: unauthenticated users are sent to sign-in,
@@ -23,9 +24,11 @@ const SETUP_WIZARD_DEFAULT = "/setup-wizard/organization-details";
 const SIGN_IN = "/auth/sign-in";
 const SPONSOR_PANEL = "/sponsor";
 const SPONSOR_HOME = "/sponsor/sponsorships";
+// The super admin's only page, and the files it draws with (public/graphics-studio: fonts, mobile.js).
+const STUDIO = routes.ui.superAdmin.graphicsStudio;
 
-// The same sign-in serves organisers and sponsors; the `accountRole` cookie (set by it) keeps each in
-// its own panel. No cookie (a session from before it existed) is an organiser.
+// The same sign-in serves organisers, sponsors and the super admin; the `accountRole` cookie (set by it)
+// keeps each in its own panel. No cookie (a session from before it existed) is an organiser.
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -38,20 +41,30 @@ export function proxy(request: NextRequest) {
 
   const hasSession = request.cookies.has("refreshToken");
   const isAuthPage = pathname.startsWith("/auth");
-  const isSponsor = request.cookies.get("accountRole")?.value === "SPONSOR";
+  const role = request.cookies.get("accountRole")?.value;
+  const isSponsor = role === "SPONSOR";
+  const isSuperAdmin = role === SUPER_ADMIN_ROLE;
   const isSponsorPage = pathname === SPONSOR_PANEL || pathname.startsWith(`${SPONSOR_PANEL}/`);
+  const isStudioPage = pathname === STUDIO || pathname.startsWith(`${STUDIO}/`);
+  // Where each account lands after sign-in, and is sent back to from a page that isn't its own.
+  const home = isSuperAdmin ? STUDIO : isSponsor ? SPONSOR_HOME : SETUP_WIZARD_DEFAULT;
 
   if (!hasSession && !isAuthPage) {
     return NextResponse.redirect(new URL(SIGN_IN, request.url));
   }
 
   if (hasSession && isAuthPage) {
-    return NextResponse.redirect(new URL(isSponsor ? SPONSOR_HOME : SETUP_WIZARD_DEFAULT, request.url));
+    return NextResponse.redirect(new URL(home, request.url));
+  }
+
+  // A super admin only has the studio, and nobody else has it.
+  if (hasSession && isSuperAdmin !== isStudioPage) {
+    return NextResponse.redirect(new URL(home, request.url));
   }
 
   // A sponsor only has the sponsor panel; an organiser doesn't have it.
   if (hasSession && isSponsor !== isSponsorPage) {
-    return NextResponse.redirect(new URL(isSponsor ? SPONSOR_HOME : SETUP_WIZARD_DEFAULT, request.url));
+    return NextResponse.redirect(new URL(home, request.url));
   }
 
   return NextResponse.next();

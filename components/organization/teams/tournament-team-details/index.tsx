@@ -195,16 +195,16 @@ export default function TournamentTeamDetails({ eventId, teamId, initialTab = "P
             {`${team.followerCount} ${team.followerCount === 1 ? "fan follows" : "fans follow"} this team. The list of followers is not available for tournament teams yet.`}
           </p>
         ) : tab === "Stats" ? (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 max-sm:gap-3">
             {[
               { label: "Games", value: games.length },
               { label: "Played", value: games.filter((g) => g.finalScore || g.result).length },
               { label: "Followers", value: team.followerCount },
               { label: "Players", value: loaded.players.length },
             ].map((s) => (
-              <div key={s.label} className="rounded-[8px] p-4 bg-white/5 border border-white/10 flex flex-col gap-1">
+              <div key={s.label} className="rounded-[8px] p-4 max-[389px]:p-3 bg-white/5 border border-white/10 flex flex-col gap-1">
                 <span className="text-xs text-white/60 uppercase">{s.label}</span>
-                <span className="font-display font-black text-3xl text-white leading-none">{s.value}</span>
+                <span className="font-display font-black max-sm:font-extrabold text-3xl max-sm:text-[28px] text-white leading-none">{s.value}</span>
               </div>
             ))}
             <p className="col-span-full text-xs text-white/50">

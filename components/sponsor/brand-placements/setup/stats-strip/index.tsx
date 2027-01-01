@@ -2,6 +2,7 @@ import { cn } from "@/utils/cn";
 import { CARD } from "@/components/sponsor/styles";
 import { SAMPLE_SLOTS } from "@/components/sponsor/brand-placements/data";
 import type { TemplateId } from "@/components/sponsor/brand-placements/purchased-inventory/data";
+import StatGrid, { PHONE_CARD_PADDING, PHONE_CARD_ROWS, phoneValueStyle } from "@/components/common/stat-grid";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -31,14 +32,14 @@ export default function StatsStrip({ logoSummary }: StatsStripProps) {
   ];
 
   return (
-    <div className="flex flex-wrap gap-[14px]">
+    <StatGrid className="sm:flex sm:flex-wrap gap-[14px]">
       {stats.map((s) => (
-        <div key={s.label} className={cn(CARD, "flex-[1_1_180px] rounded-[12px] px-[18px] py-4 flex flex-col gap-1")}>
-          <span className="text-xs font-semibold tracking-[1px] text-[#a8a8a8]">{s.label}</span>
-          <span className="font-display font-black text-[30px] leading-tight">{s.value}</span>
-          <span className="text-[13px] text-[#a8a8a8]">{s.sub}</span>
+        <div key={s.label} className={cn(CARD, "min-w-0 flex-[1_1_180px] rounded-[12px] px-[18px] py-4 flex flex-col gap-1", PHONE_CARD_ROWS, PHONE_CARD_PADDING)}>
+          <span className="text-xs font-semibold tracking-[1px] max-sm:tracking-[0.5px] text-[#a8a8a8]">{s.label}</span>
+          <span className={cn("font-display font-black text-[30px] leading-tight", phoneValueStyle(s.value))}>{s.value}</span>
+          <span className="text-[13px] max-sm:text-xs text-[#a8a8a8]">{s.sub}</span>
         </div>
       ))}
-    </div>
+    </StatGrid>
   );
 }

@@ -3,6 +3,7 @@ import Button from "@/components/common/button";
 import { GRADIENT_BUTTON, PANEL, SECTION_HEADING } from "@/components/sponsor/billing-info/data";
 import { money, shortDate } from "@/components/organization/billing-info/data";
 import type { OrgBalance } from "@/utils/types/org-billing";
+import StatGrid, { PHONE_CARD_PADDING, PHONE_CARD_ROWS, phoneValueStyle } from "@/components/common/stat-grid";
 
 interface BalanceCardsProps {
   balance: OrgBalance;
@@ -33,15 +34,15 @@ export default function BalanceCards({ balance, holdDays, withdrawEnabled, withd
       <h3 id="balance-title" className={SECTION_HEADING}>
         Earnings
       </h3>
-      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-3">
+      <StatGrid className="sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {cards.map((c) => (
-          <div key={c.label} className={cn(PANEL, "flex flex-col gap-2 p-4 sm:p-5", c.strong && "border-[#4338ca]")}>
+          <div key={c.label} className={cn(PANEL, "min-w-0 flex flex-col gap-2 p-4 sm:p-5", PHONE_CARD_ROWS, PHONE_CARD_PADDING, c.strong && "border-[#4338ca]")}>
             <span className="text-[13px] text-[#a1a1aa]">{c.label}</span>
-            <span className="font-display font-black text-[28px] leading-none tabular-nums">{money(c.value)}</span>
+            <span className={cn("font-display font-black text-[28px] leading-none tabular-nums max-sm:normal-nums max-sm:whitespace-nowrap", phoneValueStyle(money(c.value)))}>{money(c.value)}</span>
             <span className="text-xs text-[#71717a]">{c.note}</span>
           </div>
         ))}
-      </div>
+      </StatGrid>
       {balance.inProgressCents > 0 && (
         <p className="text-[13px] text-[#a1a1aa]">{money(balance.inProgressCents)} is on its way to your bank.</p>
       )}

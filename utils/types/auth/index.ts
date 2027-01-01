@@ -3,8 +3,14 @@
 import type { SponsorBrandProfile } from "@/utils/types/sponsor-profile";
 
 // The login account's role. The one sign-in serves both: ORGANISER → the organisation panel (school or
-// tournament by organizationType), SPONSOR → the sponsor panel.
-export type AccountRole = "ORGANISER" | "SPONSOR";
+// tournament by organizationType), SPONSOR → the sponsor panel, the super admin → the Graphics Studio.
+//
+// The backend's FanHubUserRole.SUPER_ADMIN, a staff account: its sign-in and GET /fanhub/org-auth/me answer
+// `{ role: "SUPER_ADMIN", user: { id, name, email, role } }`, with no organisation or sponsor. Sign-in,
+// proxy.ts and the auth context all read the name from here.
+export const SUPER_ADMIN_ROLE = "SUPER_ADMIN";
+
+export type AccountRole = "ORGANISER" | "SPONSOR" | typeof SUPER_ADMIN_ROLE;
 
 export interface AuthOrganization {
   id: string;

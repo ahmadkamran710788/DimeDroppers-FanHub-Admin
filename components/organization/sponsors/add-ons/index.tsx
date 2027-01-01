@@ -10,6 +10,7 @@ import Pagination from "@/components/common/pagination";
 import RowActionsMenu from "@/components/common/row-actions-menu";
 import SearchInput from "@/components/common/search-input";
 import StatCard, { type Stat } from "@/components/common/stat-card";
+import StatGrid from "@/components/common/stat-grid";
 import { BODY, HeadCell, RULE, SUB, TITLE } from "@/components/common/table-cells";
 import Tabs from "@/components/common/tabs";
 import {
@@ -88,11 +89,11 @@ export default function AddOnsPage() {
         actions={<Button variant="cta" label="Add Add-On" className="shrink-0" onClick={comingSoon} />}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-10">
+      <StatGrid className="grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-10">
         {stats.map((stat) => (
           <StatCard key={stat.label} {...stat} tall plainZero />
         ))}
-      </div>
+      </StatGrid>
 
       <section className="rounded-[8px] p-6 flex flex-col gap-6 isolate bg-surface-06 min-w-0">
         <Tabs

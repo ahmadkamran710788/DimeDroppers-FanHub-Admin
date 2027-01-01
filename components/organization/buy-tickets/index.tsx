@@ -10,6 +10,7 @@ import PageHeading from "@/components/common/page-heading";
 import SearchInput from "@/components/common/search-input";
 import Select from "@/components/common/select";
 import StatCard, { type Stat } from "@/components/common/stat-card";
+import StatGrid from "@/components/common/stat-grid";
 import Tabs from "@/components/common/tabs";
 import CampaignCard from "@/components/organization/buy-tickets/campaign-card";
 import { plural } from "@/components/organization/buy-tickets/data";
@@ -144,13 +145,13 @@ export default function BuyTicketsPage() {
         }
       />
 
-      {/* Figma 10.1: the three tiles side by side (a tournament has two). */}
-      <div className={cn("grid grid-cols-1 gap-4 lg:gap-10", isTournament ? "sm:grid-cols-2" : "sm:grid-cols-3")}>
+      {/* Figma 10.1: the three tiles side by side (a tournament has two); on phones StatGrid puts them two a row. */}
+      <StatGrid className={cn("grid-cols-1 gap-4 lg:gap-10", isTournament ? "sm:grid-cols-2" : "sm:grid-cols-3")}>
         {stats.map((stat) => (
           // Figma 10.1's captions are Inter 14/19.
           <StatCard key={stat.label} {...stat} tall captionClassName="text-sm leading-[19px]" />
         ))}
-      </div>
+      </StatGrid>
 
       <CampaignCard
         campaigns={campaigns}

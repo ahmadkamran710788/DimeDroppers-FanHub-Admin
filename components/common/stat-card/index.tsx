@@ -1,5 +1,6 @@
 import { Triangle } from "lucide-react";
 import { cn } from "@/utils/cn";
+import { PHONE_CARD_PADDING, PHONE_CARD_ROWS, phoneValueStyle } from "@/components/common/stat-grid";
 
 export interface Stat {
   label: string;
@@ -58,12 +59,21 @@ export default function StatCard({
   const showArrow = change !== undefined || trend !== undefined;
   return (
     // No backdrop blur: behind the card is only the already-blurred page background (`isolate` keeps its stacking context).
-    <div className="h-full min-w-0 rounded-[16px] p-6 flex flex-col gap-2 isolate bg-white/[0.04] border border-white/[0.08]">
+    // On phones the card is compact, and its label, value and caption line up with the card beside it.
+    <div
+      className={cn(
+        "h-full min-w-0 rounded-[16px] p-6 flex flex-col gap-2 isolate bg-white/[0.04] border border-white/[0.08]",
+        "max-sm:rounded-[12px]",
+        PHONE_CARD_ROWS,
+        PHONE_CARD_PADDING
+      )}
+    >
       <h3
         className={cn(
-          "text-base font-medium text-white",
+          "min-w-0 text-base max-sm:text-sm font-medium text-white wrap-break-word",
           roomy ? "leading-6" : "leading-[1.21]",
-          twoLineTitle && "min-h-[2lh]",
+          "max-sm:leading-[18px]",
+          twoLineTitle && "sm:min-h-[2lh]",
           singleLineWide && "min-[90rem]:whitespace-nowrap"
         )}
       >
@@ -73,24 +83,30 @@ export default function StatCard({
         className={cn(
           "font-display font-extrabold text-[48px] text-white whitespace-nowrap truncate",
           roomy ? "leading-[56px]" : "leading-[52px]",
+          // Level with the number beside it, even when one of them is a size smaller.
+          "max-sm:self-baseline max-sm:w-full",
+          // The unit counts too: with it, "12,480 ACTIVE" is as long as a big amount.
+          phoneValueStyle(unit ? `${value} ${unit}` : value),
           value === "0" && !plainZero && (relaxed ? "opacity-25" : "opacity-40")
         )}
       >
         {value}
-        {unit && <span className="text-[28px] leading-9 uppercase">{/^\w/.test(unit) ? ` ${unit}` : unit}</span>}
+        {/* On phones the unit shrinks with the number (28 beside 48; 16 beside the phones' 28). */}
+        {unit && <span className="text-[28px] leading-9 max-sm:text-base max-sm:leading-none uppercase">{/^\w/.test(unit) ? ` ${unit}` : unit}</span>}
       </p>
       <div
         className={cn(
-          "mt-auto flex items-center gap-1 text-[#9a9aa5]",
-          relaxed ? "text-sm" : "text-xs",
+          "mt-auto max-sm:mt-0 min-w-0 flex items-center gap-1 text-[#9a9aa5]",
+          relaxed ? "text-sm max-sm:text-xs" : "text-xs",
           roomy ? "leading-[19px]" : "leading-[1.21]",
+          "max-sm:items-start max-sm:leading-4",
           singleLineWide && "min-[90rem]:whitespace-nowrap"
         )}
       >
         {showArrow && (
           <>
             <Triangle
-              className={cn("size-2 shrink-0 fill-current", up ? "text-success" : "text-error rotate-180")}
+              className={cn("size-2 shrink-0 max-sm:mt-1 fill-current", up ? "text-success" : "text-error rotate-180")}
               strokeWidth={0}
             />
             {change !== undefined && <span className={up ? "text-success" : "text-error"}>{`${change}%`}</span>}

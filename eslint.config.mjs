@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The Graphics Studio's static files (the developer's mobile.js among them). They are served and put into
+    // exported ZIPs byte for byte, so they can't be edited to satisfy the linter.
+    "public/graphics-studio/**",
   ]),
 ]);
 
