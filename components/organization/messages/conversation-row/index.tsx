@@ -37,9 +37,9 @@ export default function ConversationRow({ conversation: c, onClick, active = fal
       <span className="flex-1 min-w-0 flex flex-col">
         <span className="flex items-start justify-between gap-2">
           <span className="min-w-0 truncate max-sm:line-clamp-2 max-sm:whitespace-normal max-sm:wrap-anywhere text-base font-semibold leading-6 text-white">{conversationName(c)}</span>
-          <span className="shrink-0 text-xs leading-[19px] text-[#ffffff99]">{formatInboxTime(at)}</span>
+          <span className="shrink-0 text-sm leading-[19px] text-[#ffffff99]">{formatInboxTime(at)}</span>
         </span>
-        {c.team && <span className="truncate text-xs leading-[19px] text-[#ffffff99]">{c.team.name}</span>}
+        {c.team && <span className="truncate text-sm leading-[19px] text-[#ffffff99]">{c.team.name}</span>}
         <span className="flex items-center gap-2">
           <span className={cn("flex-1 min-w-0 truncate text-sm leading-5", unread ? "font-medium text-white" : "text-[#ffffffcc]")}>
             {previewText(c)}

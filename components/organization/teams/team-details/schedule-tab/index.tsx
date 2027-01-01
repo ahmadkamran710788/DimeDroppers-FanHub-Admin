@@ -17,7 +17,7 @@ const SIDE: Record<string, string> = { home: "Home", away: "Away", neutral: "Neu
 
 type GameStatus = "Upcoming" | "Live" | "Final" | "Cancelled" | "Postponed";
 
-function statusOf(g: ScheduleItem, now: number): GameStatus {
+export function statusOf(g: ScheduleItem, now: number): GameStatus {
   if (g.status === "cancelled") return "Cancelled";
   if (g.status === "postponed") return "Postponed";
   if (g.matchStatus === "final" || g.status === "final" || g.result) return "Final";
@@ -37,7 +37,7 @@ const TAG_STATE: Record<GameStatus, GameStatusTagState> = {
 };
 
 // "Mon, Jan 11, 2027" in the venue's own time, as on the Schedule page (not the viewer's zone).
-const dateOf = (g: ScheduleItem) =>
+export const dateOf = (g: ScheduleItem) =>
   venueDate(g).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 const startOf = (g: ScheduleItem) => new Date(gameStart(g)).getTime();
@@ -88,7 +88,7 @@ export default function ScheduleTab({ games, loading, now }: ScheduleTabProps) {
               </span>
               <div className="flex-1 min-w-0 flex flex-col gap-1 text-white">
                 <span className="text-base font-medium leading-6 truncate @max-[980px]:whitespace-normal @max-[980px]:wrap-break-word">{`${g.homeAway === "away" ? "at" : "vs"} ${opponent}`}</span>
-                <span className="text-xs leading-[19px] opacity-70 truncate @max-[980px]:whitespace-normal @max-[980px]:wrap-break-word">{sub || "—"}</span>
+                <span className="text-sm leading-[19px] opacity-70 truncate @max-[980px]:whitespace-normal @max-[980px]:wrap-break-word">{sub || "—"}</span>
               </div>
             </div>
           );
@@ -101,8 +101,8 @@ export default function ScheduleTab({ games, loading, now }: ScheduleTabProps) {
         cls: "w-[184px] shrink-0",
         cell: (g) => {
           const status = statusOf(g, now);
-          // Figma 3.4a draws the tag 24px tall here (4px above and below the label).
-          return <GameStatusTag state={TAG_STATE[status]} label={status} className="py-1" />;
+          // Figma 3.4a draws the tag 24px tall here (4px above and below its Medium 14/16 label).
+          return <GameStatusTag state={TAG_STATE[status]} label={status} className="py-1 text-sm leading-4" />;
         },
       },
     ];

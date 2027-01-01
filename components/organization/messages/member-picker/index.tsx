@@ -194,7 +194,7 @@ export default function MemberPicker({
                       <ContactAvatar name={m.fan.name} src={m.fan.avatarUrl} className={CHAT_AVATAR} />
                       <span className="flex-1 min-w-0 flex flex-col">
                         <span className="truncate max-sm:whitespace-normal max-sm:wrap-anywhere text-base font-semibold leading-6 text-white">{m.fan.name}</span>
-                        <span className="truncate max-sm:whitespace-normal max-sm:wrap-anywhere text-xs leading-[19px] text-[#ffffff99]">{detail}</span>
+                        <span className="truncate max-sm:whitespace-normal max-sm:wrap-anywhere text-sm leading-[19px] text-[#ffffff99]">{detail}</span>
                       </span>
                       {!selecting &&
                         (openingFanId === m.fan.id ? (
@@ -219,7 +219,7 @@ export default function MemberPicker({
         </p>
         <Button
           variant="cta"
-          label={picking ? `Message selected (${selected.length})` : "Pick people for a group"}
+          label={picking ? `Message Selected (${selected.length})` : "Pick People For A Group"}
           onClick={picking ? () => onNewGroup("CUSTOM") : () => setSelecting(true)}
           disabled={picking ? selected.length === 0 : loading || failed || people.length === 0}
           className="cursor-pointer shrink-0 whitespace-nowrap disabled:opacity-40"

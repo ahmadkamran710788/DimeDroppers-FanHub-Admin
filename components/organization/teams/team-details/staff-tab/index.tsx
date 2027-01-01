@@ -116,7 +116,8 @@ export default function StaffTab({ teamId, staff, loading, reload }: StaffTabPro
           <Button
             variant="cta"
             label="Add Staff"
-            className="w-[177px] max-sm:w-auto max-sm:grow max-sm:px-3 whitespace-nowrap"
+            // Figma's Primary Button hugs its label (24px each side; 121px wide), so the search takes the rest of the row.
+            className="min-w-[121px] max-sm:min-w-0 max-sm:grow max-sm:px-3 whitespace-nowrap"
             onClick={() => router.push(routes.ui.addTeamStaff(teamId))}
           />
         }

@@ -2,10 +2,11 @@
 
 import Image from "next/image";
 import { SAMPLE_CAMPAIGN_TYPES, type CampaignTypeId } from "@/components/organization/engagement/data";
-import { overviewStats, saveType, TYPE_ID, typeRow } from "@/components/organization/engagement/engagement-rows";
+import { overviewStats, TYPE_ID, typeRow } from "@/components/organization/engagement/engagement-rows";
 import SettingsTable from "@/components/organization/engagement/settings-table";
 import TabBody from "@/components/organization/engagement/tab-body";
 import { useEngagementOverview } from "@/components/organization/engagement/use-engagement-overview";
+import { VIEW_ONLY } from "@/components/organization/engagement/tab-body";
 
 // Figma 13.1's 24px icon for each campaign type.
 const CAMPAIGN_ICON: Record<CampaignTypeId, string> = {
@@ -16,18 +17,15 @@ const CAMPAIGN_ICON: Record<CampaignTypeId, string> = {
   arcade: "/icons/icon-joystick-24.svg",
 };
 
-// Overview: the five tiles and the Campaign Types rows. Predictions, Voting and Challenges save
-// to the API; Quests and Arcade are still sample rows (no endpoint yet).
+// Overview (Figma 13.1): the five tiles and the Campaign Types rows, which Dime Droppers sets (view only).
+// Predictions, Voting and Challenges come from the API; Quests and Arcade are still sample rows (no endpoint yet).
 export default function OverviewTab() {
   const { overview, loading } = useEngagementOverview();
   const apiRows = overview?.types.map(typeRow) ?? [];
-  const sampleIds = new Set(SAMPLE_CAMPAIGN_TYPES.map((t) => t.id as string));
 
   return (
-    <TabBody stats={overviewStats(overview)} title="Campaign Types">
+    <TabBody stats={overviewStats(overview)} title="Campaign Types" description={VIEW_ONLY}>
       <SettingsTable
-        // Re-seed the table once the rows arrive.
-        key={loading ? "loading" : "overview"}
         rows={loading ? [] : [...apiRows, ...SAMPLE_CAMPAIGN_TYPES]}
         loading={loading}
         icon={(row) => (
@@ -39,7 +37,6 @@ export default function OverviewTab() {
             className="size-6"
           />
         )}
-        onSave={(row, patch) => (sampleIds.has(row.id) ? Promise.resolve(true) : saveType(row, patch))}
       />
     </TabBody>
   );

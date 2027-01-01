@@ -16,12 +16,13 @@ import type { GameRequest, GameRequestStatus } from "@/utils/types/game-request"
 
 // Figma 1019:4731 / 1020:5254 / 1020:5626 at the 1072px table: Fan 200, Date 80, Game 264, Rating 136, Requested
 // 112, and Actions the rest (280). With less room it never scrolls sideways:
-// - 880px up (small laptops): the same table, its fan and game columns narrower with their text wrapping;
+// - 880px up (small laptops): the same table, its fan and game columns narrower with their text wrapping (Rating and
+//   Requested keep Figma's widths, so "18 games scored" and the 14px "REQUESTED" title still fit);
 // - 600px up (tablets): a card of two lines, the fan beside the game, then rating, date and actions;
 // - under 600px (phones): a card with the fan, the game, rating beside date, then the buttons filling a row, and
 //   Message in the card's top right corner.
 const COLUMNS =
-  "grid grid-cols-[72px_minmax(0,1fr)_minmax(0,1fr)] @min-[600px]:@max-[880px]:grid-cols-[136px_minmax(0,1fr)_72px_minmax(0,1fr)] @min-[880px]:grid-cols-[minmax(0,4fr)_80px_minmax(0,5fr)_128px_96px_264px] @min-[1072px]:grid-cols-[200px_80px_264px_136px_112px_minmax(280px,1fr)]";
+  "grid grid-cols-[72px_minmax(0,1fr)_minmax(0,1fr)] @min-[600px]:@max-[880px]:grid-cols-[136px_minmax(0,1fr)_72px_minmax(0,1fr)] @min-[880px]:grid-cols-[minmax(0,4fr)_80px_minmax(0,5fr)_136px_112px_264px] @min-[1072px]:grid-cols-[200px_80px_264px_136px_112px_minmax(280px,1fr)]";
 
 // Text that is cut with "…" in the full table wraps where there is less room.
 const WRAP = "@max-[1072px]:whitespace-normal @max-[1072px]:wrap-anywhere";
@@ -29,8 +30,9 @@ const WRAP = "@max-[1072px]:whitespace-normal @max-[1072px]:wrap-anywhere";
 // Each row and the header sit on a 1px bottom rule (Figma's inset shadow).
 const RULE = "shadow-[inset_0px_-1px_0px_0px_#ffffff33]";
 
-const HEAD_TEXT = "text-xs font-medium leading-4 uppercase text-white whitespace-nowrap";
-const SMALL = "text-xs leading-[19px] text-[#ffffff99] whitespace-nowrap";
+// Figma "Caption Button" (Medium 14/16) for the column titles, "Captions" (Regular 14/19) for the second lines.
+const HEAD_TEXT = "text-sm font-medium leading-4 uppercase text-white whitespace-nowrap";
+const SMALL = "text-sm leading-[19px] text-[#ffffff99] whitespace-nowrap";
 
 // Tab names: the API's ACCEPTED reads "Approved" (designer note 2).
 export const STATUS_LABEL: Record<GameRequestStatus, string> = {
@@ -114,7 +116,6 @@ function CardLabel({ children }: { children: string }) {
 export interface RequestActions {
   onApprove: (r: GameRequest) => void;
   onReject: (r: GameRequest) => void;
-  onRevoke: (r: GameRequest) => void;
   onMessage: (r: GameRequest) => void;
   onViewProfile: (r: GameRequest) => void;
 }
@@ -140,8 +141,8 @@ function RequestRow({ request: r, config, context, ...actions }: RowProps) {
         <ContactAvatar
           name={name}
           src={context?.avatarUrl}
-          // Figma sets the initials 1px under centre.
-          className="bg-[#ffffff1f] shadow-[inset_0px_-1px_0px_0px_#ffffff33] text-xs font-medium leading-4 pt-0.5"
+          // Figma: Medium 14/16 initials, set 1px under centre.
+          className="bg-[#ffffff1f] shadow-[inset_0px_-1px_0px_0px_#ffffff33] text-sm font-medium leading-4 pt-0.5"
         />
         <Button
           variant="text"
@@ -156,7 +157,8 @@ function RequestRow({ request: r, config, context, ...actions }: RowProps) {
       </div>
       {/* DATE */}
       <div className="px-4 @max-[880px]:pr-0 flex items-center justify-center @max-[880px]:justify-start">
-        {day ? <DateBadge day={day.day} month={day.month} weekday={day.weekday} /> : <span className="text-sm text-white/40">—</span>}
+        {/* Figma's 46x76 tile: 4px in, the three lines one under the other. */}
+        {day ? <DateBadge spaced day={day.day} month={day.month} weekday={day.weekday} /> : <span className="text-sm text-white/40">—</span>}
       </div>
       {/* GAME: the opponent's logo, "vs Sparks" and "1:00 PM · Girls Basketball". With no opponent logo it shows their
           initials, never the school's own logo (that put our crest on the opponent's side). */}
@@ -188,7 +190,9 @@ function RequestRow({ request: r, config, context, ...actions }: RowProps) {
           {r.status === "PENDING" ? timeAgo(r.createdAt) : decidedOn(r.reviewedAt)}
         </p>
       </div>
-      {/* ACTIONS: Approve / Reject (or Revoke Approval) and Message, right-aligned. */}
+      {/* ACTIONS, right-aligned. Until the game is live a decision can be switched (manager's rule; there is no revoke):
+          a pending request gets Approve and Reject, an approved one Reject, a rejected one Approve. Once the game is live
+          (canAnswer false) only Message. */}
       <div
         className={cn(
           "@max-[600px]:col-span-3 @min-[600px]:@max-[880px]:col-span-2 px-4 flex items-center justify-end gap-2",
@@ -205,17 +209,8 @@ function RequestRow({ request: r, config, context, ...actions }: RowProps) {
             className={cn(SMALL_BUTTON, "bg-[#63b762] hover:bg-[#6fc46e]")}
           />
         )}
-        {canAnswer && r.status === "PENDING" && (
+        {canAnswer && r.status !== "REJECTED" && (
           <Button variant="glass" size="compact" label="Reject" onClick={() => actions.onReject(r)} className={SMALL_BUTTON} />
-        )}
-        {canAnswer && r.status === "ACCEPTED" && (
-          <Button
-            variant="glass"
-            size="compact"
-            label="Revoke Approval"
-            onClick={() => actions.onRevoke(r)}
-            className={cn(SMALL_BUTTON, "text-[#f05c5c]")}
-          />
         )}
         <span className="@max-[600px]:absolute @max-[600px]:top-4 @max-[600px]:right-4 shrink-0 flex">
           <IconButton
@@ -270,7 +265,8 @@ export default function RequestsTable({
             <div className="pl-4 pr-2 flex items-center">
               <span className={HEAD_TEXT}>Fan</span>
             </div>
-            <div className="px-4 flex items-center justify-center">
+            {/* Figma 1020:4882, 1020:5254 and 1020:5626 set the title 16px in, over the centred tile. */}
+            <div className="pl-4 pr-2 flex items-center">
               <span className={HEAD_TEXT}>Date</span>
             </div>
             <div className="pl-4 pr-2 flex items-center">

@@ -28,6 +28,7 @@ import { gameFormSchema } from "@/components/organization/schedule/game-form-pag
 import useTeamMatch from "@/components/organization/schedule/game-form-page/use-team-match";
 import { schoolCardSide } from "@/components/organization/schedule/school-card-name";
 import { useSetup } from "@/context/setup";
+import { cn } from "@/utils/cn";
 import apiCall from "@/utils/api-call";
 import { routes } from "@/utils/routes";
 import type { ScheduleItem, ScheduleItemResponse, ScheduleOpponent } from "@/utils/types/schedule";
@@ -250,12 +251,14 @@ export default function GameFormPage({ mode, gameId }: GameFormPageProps) {
           <WizardFooter
             onBack={backToSchedule}
             backLabel="Cancel"
+            // Figma: Cancel 24px in from each side, and Delete game's 48px frame starting 8px inside Cancel's
+            // right edge (so its trash icon sits 4px after it), hence -24px against the 16px gap.
+            backClassName={cn("px-6", mode === "edit" && "sm:-mr-6")}
             destructiveLabel={mode === "edit" ? "Delete Game" : undefined}
             onDestructive={mode === "edit" ? () => setConfirmDelete(true) : undefined}
             primaryLabel={saving ? "Saving…" : copy.primary}
             onPrimary={handleSave}
             primaryDisabled={saving}
-            primaryClassName="lg:w-[177px]"
           />
 
           {mode === "edit" && (

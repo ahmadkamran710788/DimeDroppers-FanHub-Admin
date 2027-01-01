@@ -1,12 +1,17 @@
 "use client";
 
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import Image from "next/image";
 import { ArrowLeft, Paperclip } from "lucide-react";
+import toast from "react-hot-toast";
 import Button from "@/components/common/button";
 import Loader from "@/components/common/loader";
+import RowActionsMenu from "@/components/common/row-actions-menu";
+import ChatBar from "@/components/organization/messages/chat-bar";
 import { fetchMessages, markRead, MESSAGES_PAGE_SIZE, sendMessage } from "@/components/organization/messages/chat-api";
 import ContactAvatar from "@/components/organization/messages/contact-avatar";
+import MessageMenu, { type MessageAction } from "@/components/organization/messages/message-menu";
+import SelectionFooter from "@/components/organization/messages/selection-footer";
 import {
   attachmentPreview,
   CHAT_AVATAR,
@@ -84,6 +89,28 @@ function MessageContent({ message: m }: { message: OrgChatMessage }) {
   );
 }
 
+// What the backend can't do yet (pin, reply, reactions, forward, delete, chat settings) shows in the chat only and
+// says so; nothing is saved or sent.
+const soon = (what: string) => toast(`${what} is coming soon.`);
+
+// The preview line of a pinned or replied-to message.
+const quote = (m: OrgChatMessage) => m.body || m.attachmentFileName || "Attachment";
+
+// Figma 1404:12350: the 20px selection box, the CTA gradient with an 18px tick when picked, a 1.5px 40% ring when not.
+function SelectBox({ checked }: { checked: boolean }) {
+  return checked ? (
+    <span
+      aria-hidden
+      className="size-5 shrink-0 rounded-[4px] flex items-center justify-center"
+      style={{ backgroundImage: "var(--gradient-cta-button)", backgroundSize: "100% 100%" }}
+    >
+      <Image src="/icons/icon-check-white-18-bold.svg" alt="" width={18} height={18} className="size-[18px]" />
+    </span>
+  ) : (
+    <span aria-hidden className="size-5 shrink-0 rounded-[4px] border-[1.5px] border-[#ffffff66]" />
+  );
+}
+
 interface ChatBoxProps {
   conversation: OrgConversation;
   // Back to the chats list (phones only: from lg up the list stays beside the chat).
@@ -109,6 +136,16 @@ export default function ChatBox({ conversation, onBack, onActivity }: ChatBoxPro
   // Distance from the bottom, saved before older messages go on top so the view doesn't jump.
   const keepFromBottom = useRef<number | null>(null);
   const prevLastId = useRef<string | undefined>(undefined);
+  // Chat-only states (Figma 7.5–7.9): the message whose menu is open, the pinned and replied-to ones, reactions, and
+  // selection mode. None is saved: the backend has no pins, replies, reactions or deletes yet.
+  const [menuFor, setMenuFor] = useState<OrgChatMessage | null>(null);
+  const menuAnchor = useRef<HTMLElement | null>(null);
+  const [pinned, setPinned] = useState<OrgChatMessage | null>(null);
+  const [replyTo, setReplyTo] = useState<OrgChatMessage | null>(null);
+  const [reactions, setReactions] = useState<Record<string, string>>({});
+  const [selecting, setSelecting] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(() => new Set());
+  const closeMenu = useCallback(() => setMenuFor(null), []);
 
   // The latest page: on open, and again whenever polling moves the conversation's lastMessageAt.
   useEffect(() => {
@@ -159,6 +196,10 @@ export default function ChatBox({ conversation, onBack, onActivity }: ChatBoxPro
   const send = async () => {
     const text = draft.trim();
     if (!text) return;
+    if (replyTo) {
+      toast("Replies are coming soon. Close the reply bar to send it as a normal message.");
+      return;
+    }
     const clientMessageId = newClientId();
     setDraft("");
     setMessages((prev) => [...prev, pendingMessage(id, text, clientMessageId)]);
@@ -184,6 +225,48 @@ export default function ChatBox({ conversation, onBack, onActivity }: ChatBoxPro
     return m.status === "SEEN" ? "Seen" : "Sent";
   };
 
+  const openMenu = (m: OrgChatMessage, e: MouseEvent<HTMLElement>) => {
+    // A tap on an attachment link opens the file instead.
+    if ((e.target as HTMLElement).closest("a")) return;
+    menuAnchor.current = e.currentTarget;
+    setMenuFor(m);
+  };
+
+  const togglePicked = (messageId: string) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (next.has(messageId)) next.delete(messageId);
+      else next.add(messageId);
+      return next;
+    });
+
+  const stopSelecting = () => {
+    setSelecting(false);
+    setPicked(new Set());
+  };
+
+  const onMessageAction = (m: OrgChatMessage, action: MessageAction) => {
+    if (action === "reply") setReplyTo(m);
+    else if (action === "pin") {
+      setPinned(m);
+      toast("Pinned here for now. Pinned messages aren't saved yet.");
+    } else if (action === "copy") {
+      void navigator.clipboard.writeText(m.body ?? "").then(
+        () => toast.success("Copied"),
+        () => toast.error("Couldn't copy the text")
+      );
+    } else if (action === "select") {
+      setSelecting(true);
+      setPicked(new Set([m.id]));
+    } else if (action === "forward") soon("Forwarding messages");
+    else soon("Deleting messages");
+  };
+
+  const react = (m: OrgChatMessage, emoji: string) => {
+    setReactions((prev) => ({ ...prev, [m.id]: emoji }));
+    toast("Shown here for now. Reactions aren't saved yet.");
+  };
+
   const fan = conversation.participants[0]?.fan;
   const subtitle = isGroup
     ? [`${conversation.participants.length} people`, conversation.team?.name].filter(Boolean).join(" · ")
@@ -192,7 +275,7 @@ export default function ChatBox({ conversation, onBack, onActivity }: ChatBoxPro
   return (
     <div className="flex-1 min-h-0 flex flex-col">
       {/* Conversation header */}
-      <div className="shrink-0 flex items-center gap-3 px-4 py-3 sm:px-6 sm:py-4 border-b border-[#ffffff14]">
+      <div className="shrink-0 flex items-center gap-3 px-4 py-3 sm:px-6 sm:py-4 sm:h-20 border-b border-[#ffffff14]">
         <button
           type="button"
           onClick={onBack}
@@ -204,9 +287,40 @@ export default function ChatBox({ conversation, onBack, onActivity }: ChatBoxPro
         <ContactAvatar name={name} src={isGroup ? null : fan?.avatarUrl} group={isGroup} className={CHAT_AVATAR} />
         <div className="flex-1 min-w-0 flex flex-col">
           <span className="truncate text-base font-semibold leading-6 text-white">{name}</span>
-          {subtitle && <span className="truncate text-xs leading-[19px] text-[#ffffff99]">{subtitle}</span>}
+          {subtitle && <span className="truncate text-sm leading-[19px] text-[#ffffff99]">{subtitle}</span>}
         </div>
+        {/* Figma 7.5 "Chat settings": the 106px Actions button (the kebab alone on phones) and its 248px menu. */}
+        <RowActionsMenu
+          ariaLabel="Chat actions"
+          trigger={
+            <>
+              <span className="max-sm:sr-only text-base font-medium leading-6 text-white">Actions</span>
+              <Image src="/icons/icon-kebab.svg" alt="" width={18} height={18} className="size-[18px]" />
+            </>
+          }
+          className="size-auto h-10 pl-3 pr-2 gap-2 shadow-none max-sm:w-10 max-sm:px-2"
+          menuClassName="min-w-[248px]"
+          items={[
+            { label: "Mute Chat", icon: <Image src="/icons/menu/mute.svg" alt="" width={18} height={18} />, onSelect: () => soon("Muting chats") },
+            { label: "Manage Members", icon: <Image src="/icons/menu/users.svg" alt="" width={18} height={18} />, onSelect: () => soon("Managing members") },
+            {
+              label: "Restrict Messaging",
+              icon: <Image src="/icons/menu/restrict.svg" alt="" width={18} height={18} />,
+              onSelect: () => soon("Restricting messaging"),
+            },
+            {
+              label: "Delete Chat",
+              variant: "destructive",
+              icon: <Image src="/icons/menu/trash.svg" alt="" width={18} height={18} />,
+              onSelect: () => soon("Deleting chats"),
+            },
+          ]}
+        />
       </div>
+
+      {pinned && (
+        <ChatBar icon="/icons/icon-pin-message-24.svg" title="Pinned Message" body={quote(pinned)} closeLabel="Unpin message" onClose={() => setPinned(null)} />
+      )}
 
       {/* Messages: pinned to the bottom while they fit, scrolling once they don't. */}
       <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto panel-scroll max-sm:no-scrollbar p-4 sm:p-6 flex flex-col">
@@ -230,72 +344,152 @@ export default function ChatBox({ conversation, onBack, onActivity }: ChatBoxPro
             {messages.map((m, i) => (
               <Fragment key={m.id}>
                 {(i === 0 || !sameDay(messages[i - 1].createdAt, m.createdAt)) && (
-                  <p className="self-center text-xs leading-[19px] text-[#ffffff80]">{formatDayLabel(m.createdAt)}</p>
+                  <p className="self-center text-sm leading-[19px] text-[#ffffff80]">{formatDayLabel(m.createdAt)}</p>
                 )}
-                {m.senderIsOrg ? (
-                  <div className="self-end max-w-[80%] flex flex-col items-end gap-1">
-                    <div
-                      className={cn(
-                        "max-w-full px-4 py-2 rounded-[16px] rounded-br-[4px] text-base leading-6 text-white flex flex-col gap-2",
-                        m.pending && "opacity-70"
+                {(() => {
+                  const own = m.senderIsOrg;
+                  // A message that is still sending or was deleted has no actions.
+                  const actionable = !m.pending && !m.deletedAt;
+                  const reaction = reactions[m.id];
+                  const message = (
+                    <div className={cn("max-w-[80%] flex flex-col gap-1", own ? "items-end" : "items-start", !selecting && (own ? "self-end" : "self-start"))}>
+                      {/* Tapping a message opens its menu (Figma 7.6); in selection mode the row around it picks it. */}
+                      <div
+                        role={actionable && !selecting ? "button" : undefined}
+                        tabIndex={actionable && !selecting ? 0 : undefined}
+                        aria-haspopup={actionable && !selecting ? "menu" : undefined}
+                        aria-label={actionable && !selecting ? "Message actions" : undefined}
+                        onClick={actionable && !selecting ? (e) => openMenu(m, e) : undefined}
+                        onKeyDown={
+                          actionable && !selecting
+                            ? (e) => {
+                                if (e.key !== "Enter" && e.key !== " ") return;
+                                e.preventDefault();
+                                menuAnchor.current = e.currentTarget;
+                                setMenuFor(m);
+                              }
+                            : undefined
+                        }
+                        className={cn(
+                          "max-w-full px-4 py-2 rounded-[16px] text-base leading-6 text-white flex flex-col gap-2 outline-none focus-visible:ring-2 focus-visible:ring-steel-blue",
+                          own ? "rounded-br-[4px]" : "rounded-bl-[4px] bg-[#ffffff14]",
+                          actionable && !selecting && "cursor-pointer",
+                          m.pending && "opacity-70"
+                        )}
+                        style={own ? { backgroundImage: "var(--gradient-cta-button)", backgroundSize: "100% 100%" } : undefined}
+                      >
+                        <MessageContent message={m} />
+                      </div>
+                      {reaction && (
+                        <span className="h-6 inline-flex items-center gap-1 px-2 py-1 rounded-[12px] bg-[#ffffff1f] text-sm font-medium leading-4 text-white">
+                          <span aria-hidden>{reaction}</span>1
+                        </span>
                       )}
-                      style={{ backgroundImage: "var(--gradient-cta-button)", backgroundSize: "100% 100%" }}
+                      {/* Figma 7.6: "Marcus Bell · Parent · 2:34 PM" under a fan's message; the API has no role yet. */}
+                      <span className="max-w-full wrap-break-word text-sm leading-[19px] text-[#ffffff80]">
+                        {own
+                          ? `${formatTime(m.createdAt)} · ${statusLabel(m)}`
+                          : [m.sender?.name ?? (isGroup ? null : name), formatTime(m.createdAt)].filter(Boolean).join(" · ")}
+                      </span>
+                    </div>
+                  );
+                  if (!selecting) return message;
+                  const on = picked.has(m.id);
+                  return (
+                    // A whole clickable row (the box and the message), not an action button. Figma 1404:11774.
+                    <div
+                      role="checkbox"
+                      aria-checked={on}
+                      aria-disabled={!actionable || undefined}
+                      tabIndex={actionable ? 0 : -1}
+                      onClick={() => actionable && togglePicked(m.id)}
+                      onKeyDown={(e) => {
+                        if (!actionable || (e.key !== "Enter" && e.key !== " ")) return;
+                        e.preventDefault();
+                        togglePicked(m.id);
+                      }}
+                      className={cn(
+                        "w-full flex items-center px-4 py-2 rounded-[8px] outline-none focus-visible:ring-2 focus-visible:ring-steel-blue transition-colors",
+                        own ? "justify-between gap-4" : "gap-4",
+                        on ? "bg-[#ffffff0f]" : actionable && "hover:bg-white/[0.04]",
+                        actionable ? "cursor-pointer" : "opacity-50"
+                      )}
                     >
-                      <MessageContent message={m} />
+                      <SelectBox checked={on} />
+                      {message}
                     </div>
-                    <span className="text-xs leading-[19px] text-[#ffffff80]">{`${formatTime(m.createdAt)} · ${statusLabel(m)}`}</span>
-                  </div>
-                ) : (
-                  <div className="self-start max-w-[80%] flex flex-col items-start gap-1">
-                    {isGroup && m.sender && (
-                      <span className="max-w-full wrap-break-word text-xs font-semibold leading-[19px] text-[#ffffff99]">{m.sender.name}</span>
-                    )}
-                    <div className="max-w-full px-4 py-2 rounded-[16px] rounded-bl-[4px] bg-[#ffffff14] text-base leading-6 text-white flex flex-col gap-2">
-                      <MessageContent message={m} />
-                    </div>
-                    <span className="text-xs leading-[19px] text-[#ffffff80]">{formatTime(m.createdAt)}</span>
-                  </div>
-                )}
+                  );
+                })()}
               </Fragment>
             ))}
           </div>
         )}
       </div>
 
-      {/* Composer: Figma's white 48px field and the square send button, 16px apart. */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send();
-        }}
-        className="shrink-0 flex items-end gap-4 max-sm:gap-3 px-4 py-3 sm:px-6 sm:py-4 border-t border-[#ffffff14]"
-      >
-        <textarea
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            // Enter sends; Shift+Enter adds a new line.
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              void send();
-            }
+      {menuFor && (
+        <MessageMenu
+          anchorRef={menuAnchor}
+          own={menuFor.senderIsOrg}
+          onClose={closeMenu}
+          onReact={(emoji) => react(menuFor, emoji)}
+          onMoreReactions={() => soon("More reactions")}
+          onAction={(action) => onMessageAction(menuFor, action)}
+        />
+      )}
+
+      {replyTo && !selecting && (
+        <ChatBar
+          icon="/icons/icon-corner-up-left-24.svg"
+          title={`Reply to ${replyTo.senderIsOrg ? "yourself" : (replyTo.sender?.name ?? name)}`}
+          body={quote(replyTo)}
+          closeLabel="Cancel reply"
+          onClose={() => setReplyTo(null)}
+        />
+      )}
+
+      {selecting ? (
+        <SelectionFooter
+          count={picked.size}
+          onCancel={stopSelecting}
+          onForward={() => soon("Forwarding messages")}
+          onDelete={() => soon("Deleting messages")}
+        />
+      ) : (
+        /* Composer: Figma's white 48px field and the square send button, 16px apart. */
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send();
           }}
-          rows={1}
-          maxLength={4000}
-          placeholder="Type a message"
-          aria-label="Message"
-          // Grows with its lines (field-sizing) up to five, from Figma's single 48px line.
-          className="flex-1 min-w-0 min-h-12 max-h-[136px] field-sizing-content resize-none rounded-[8px] border-2 border-[#0b1c2d1c] bg-white px-[14px] py-[10px] text-base font-medium leading-6 text-midnight-navy shadow-[inset_0px_1px_0px_0px_#ffffff29] placeholder:text-midnight-navy/60 focus:outline-none focus:ring-2 focus:ring-steel-blue"
-        />
-        {/* Never faded: Figma 7.1 shows it at full strength over the empty field; an empty send does nothing. */}
-        <Button
-          type="submit"
-          variant="cta"
-          icon={<Image src="/icons/icon-send-24.svg" alt="" width={24} height={24} />}
-          aria-label="Send message"
-          className="cursor-pointer shrink-0 w-12 px-0"
-        />
-      </form>
+          className="shrink-0 flex items-end gap-4 max-sm:gap-3 px-4 py-3 sm:px-6 sm:py-4 border-t border-[#ffffff14]"
+        >
+          <textarea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter sends; Shift+Enter adds a new line.
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                void send();
+              }
+            }}
+            rows={1}
+            maxLength={4000}
+            placeholder="Type a message"
+            aria-label="Message"
+            // Grows with its lines (field-sizing) up to five, from Figma's single 48px line.
+            className="flex-1 min-w-0 min-h-12 max-h-[136px] field-sizing-content resize-none rounded-[8px] border-2 border-[#0b1c2d1c] bg-white px-[14px] py-[10px] text-base font-medium leading-6 text-midnight-navy shadow-[inset_0px_1px_0px_0px_#ffffff29] placeholder:text-midnight-navy/60 focus:outline-none focus:ring-2 focus:ring-steel-blue"
+          />
+          {/* Never faded: Figma 7.1 shows it at full strength over the empty field; an empty send does nothing. */}
+          <Button
+            type="submit"
+            variant="cta"
+            icon={<Image src="/icons/icon-send-24.svg" alt="" width={24} height={24} />}
+            aria-label="Send message"
+            className="cursor-pointer shrink-0 w-12 px-0"
+          />
+        </form>
+      )}
     </div>
   );
 }

@@ -57,6 +57,9 @@ export const routes = {
     communications: "/communications",
     // Communications with one conversation open (Figma 7.1's deep link per chat).
     communicationsChat: (conversationId: string) => `/communications/${conversationId}`,
+    // Communications on its Announcements tab, and the page that writes a new announcement.
+    communicationsAnnouncements: "/communications?tab=announcements",
+    newAnnouncement: "/communications/announcements/new",
     docsGeneralInfo: "/docs-general-info",
     // The Communications chat under an "Inbox" title; ?chat= opens one conversation (the header
     // messages box links here).

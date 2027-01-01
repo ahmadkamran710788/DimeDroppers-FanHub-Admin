@@ -18,8 +18,8 @@ import { routes } from "@/utils/routes";
 
 type Confirm = { kind: "withdraw" | "remove"; parent: RosterParent };
 
-// "Mother of #14 Ravi Trainer", or just the player when the relationship isn't set.
-const playerLine = (p: RosterParent) => (p.relationship ? `${RELATIONSHIP_LABEL[p.relationship]} of ${p.player}` : p.player);
+// Figma's Player cell: the player's name ("Jaylen Brooks"), without the jersey number the roster puts before it.
+const playerName = (p: RosterParent, players: RosterPlayer[]) => players.find((pl) => pl.id === p.playerId)?.name || p.player;
 
 const search = (p: RosterParent) => [p.name, p.email, p.player, p.relationship ? RELATIONSHIP_LABEL[p.relationship] : ""];
 
@@ -81,9 +81,9 @@ export default function ParentsTab({ teamId, rows, players, loading, reload }: P
       { label: "Remove", variant: "destructive", onSelect: () => setConfirm({ kind: "remove", parent: p }) },
     ];
     return [
-      // Not in the design: laid out like the Staff tab (Figma 3.5), Player and Phone in its Role / Access places.
+      // Figma 3.5b at its 1072px table: Parent takes what is left (336), Player 216, Phone 192, Status 168, Actions 160.
       { header: "Parent", cls: PERSON_COL, cell: (p) => <PersonCell name={p.name} subtitle={p.email} size="lg" avatarUrl={p.avatarUrl} /> },
-      { header: "Player", cls: "w-[216px] shrink-0", cell: (p) => <Text>{playerLine(p)}</Text> },
+      { header: "Player", cls: "w-[216px] shrink-0", cell: (p) => <Text>{playerName(p, players)}</Text> },
       { header: "Phone", cls: "w-[192px] shrink-0", cell: (p) => <Text>{p.phone || "—"}</Text> },
       { header: "Status", cls: "w-[168px] shrink-0", cell: (p) => <TeamStatusPill label={p.status} /> },
       {
@@ -92,7 +92,7 @@ export default function ParentsTab({ teamId, rows, players, loading, reload }: P
         cell: (p) => <RowActionsMenu items={actionsFor(p)} ariaLabel={`Actions for ${p.name}`} />,
       },
     ];
-  }, []);
+  }, [players]);
 
   const confirmParent = confirm?.parent;
 
@@ -110,7 +110,8 @@ export default function ParentsTab({ teamId, rows, players, loading, reload }: P
           <Button
             variant="cta"
             label="Invite Parent"
-            className="w-[177px] max-sm:w-auto max-sm:grow max-sm:px-3 whitespace-nowrap"
+            // Figma's Primary Button hugs its label (24px each side; 145px wide), so the search takes the rest of the row.
+            className="min-w-[145px] max-sm:min-w-0 max-sm:grow max-sm:px-3 whitespace-nowrap"
             onClick={() => {
               setEditing(null);
               setFormOpen(true);

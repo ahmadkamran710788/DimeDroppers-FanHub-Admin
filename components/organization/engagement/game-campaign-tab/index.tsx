@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import FilterDropdown from "@/components/common/filter-dropdown";
 import GameStatusTag, { type GameStatusTagState } from "@/components/common/game-status-tag";
 import Loader from "@/components/common/loader";
 import Pagination from "@/components/common/pagination";
 import SearchInput from "@/components/common/search-input";
-import Select from "@/components/common/select";
 import type { Stat } from "@/components/common/stat-card";
 import StatusPill from "@/components/common/status-pill";
 import Tabs from "@/components/common/tabs";
@@ -96,21 +96,21 @@ const PHASE_TAG: Record<GamePhase, { state: GameStatusTagState; label: string | 
 };
 
 // The status chips: Active is the solid green pill with navy text (as on Challenges and Team Shop), Finalized and
-// Off the grey one; Upcoming, Locked and Cancelled keep their tinted fills.
+// Off Figma's grey one (#ffffff2e, #ccc text); Upcoming, Locked and Cancelled keep their tinted fills.
 const STATUS_CHIP: Record<EngagementDisplayStatus, { label: string; fill: string; text: string }> = {
   OPEN: { label: "Active", fill: "bg-[#65c162]", text: "text-[#0b1c2d]" },
   UPCOMING: { label: "Upcoming", fill: "bg-[#4f80ff2e]", text: "text-[#8fb0ff]" },
   CLOSED: { label: "Locked", fill: "bg-[#f5a82e2e]", text: "text-[#ffc766]" },
-  RESOLVED: { label: "Finalized", fill: "bg-[#ffffff1f]", text: "text-[#ffffffb3]" },
+  RESOLVED: { label: "Finalized", fill: "bg-[#ffffff2e]", text: "text-[#cccccc]" },
   CANCELLED: { label: "Cancelled", fill: "bg-[#f05c5c2e]", text: "text-[#ff9494]" },
-  OFF: { label: "Off", fill: "bg-[#ffffff1f]", text: "text-[#ffffffb3]" },
+  OFF: { label: "Off", fill: "bg-[#ffffff2e]", text: "text-[#cccccc]" },
 };
 
 // Figma's columns: the campaign takes what is left of 1072px.
 const COLUMNS = "grid grid-cols-[minmax(0,1fr)_272px_120px_136px_152px_120px_92px] items-center @max-[1072px]:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_112px_112px_120px_112px_80px]";
 const RULE = "shadow-[inset_0px_-1px_0px_0px_#ffffff33]";
-const HEAD_TEXT = "text-xs font-medium leading-4 uppercase text-[#ffffffb3] whitespace-nowrap @max-[1072px]:whitespace-normal";
-const SMALL = "text-xs leading-[19px] text-[#ffffff99]";
+const HEAD_TEXT = "text-sm font-medium leading-4 uppercase text-[#ffffffb3] whitespace-nowrap @max-[1072px]:whitespace-normal";
+const SMALL = "text-sm leading-[19px] text-[#ffffff99]";
 
 const count = (n: number) => n.toLocaleString("en-US");
 // "Dec 16, 11:00 AM".
@@ -142,6 +142,9 @@ function timeLeft(endsAt: string, now: number) {
   return `${Math.floor(m / 1440)}d ${Math.floor((m % 1440) / 60)}h ${m % 60}m`;
 }
 
+// A filter's 24px icon (Figma "Filter icon · sort" / "· calendar").
+const FilterIcon = ({ src }: { src: string }) => <Image src={src} alt="" width={24} height={24} className="size-6 shrink-0" />;
+
 // A team's 28px round logo: its own, else the organisation's (like the other pages), else the neutral crest.
 function TeamLogo({ team }: { team: CampaignMatch["home"] }) {
   const { savedSchool } = useSetup();
@@ -158,11 +161,11 @@ function tiles(tab: GameTab, stats: PredictionStats | VotingStats | null, finali
   const { available, plural, entries, total } = COPY[tab];
   const v = (n: number | null | undefined) => (n == null ? "—" : count(n));
   return [
-    { label: available, value: v(stats?.available), caption: "All generated, not cancelled" },
+    { label: available, value: v(stats?.available), caption: "Not cancelled" },
     {
       label: "Active",
       value: v(stats?.active),
-      caption: stats?.lockingIn24h != null ? `${count(stats.lockingIn24h)} locks in the next 24 hours` : `Open for ${entries.toLowerCase()} now`,
+      caption: stats?.lockingIn24h != null ? `${count(stats.lockingIn24h)} locks in 24 hours` : `Open for ${entries.toLowerCase()} now`,
     },
     { label: "Finalized", value: v(finalized), caption: "Results sent to fans" },
     { label: `Total ${entries.toLowerCase()}`, value: v(stats && total(stats)), caption: `Across all ${plural}` },
@@ -246,32 +249,39 @@ export default function GameCampaignTab({ tab }: { tab: GameTab }) {
             aria-label={`Search ${copy.plural}`}
             className="sm:flex-1 sm:min-w-0"
           />
-          <Select
-            label="Order"
-            name={`${tab}-order`}
-            value={order}
-            onChange={(e) => {
-              setOrder(e.target.value as "newest" | "oldest");
-              setPage(1);
-            }}
+          {/* Figma's "Sort" and phase filters: 48px glass with a 24px icon, 16px in, 8px gaps; the search takes the rest. */}
+          <FilterDropdown
+            label="Newest generated"
+            variant="glass"
+            icon={<FilterIcon src="/icons/icon-arrow-down-24.svg" />}
             options={SORTS}
-            variant="glass"
-            className="shrink-0"
-          />
-          <Select
-            label="Game phase"
-            name={`${tab}-phase`}
-            value={phase}
-            onChange={(e) => {
-              setPhase(e.target.value);
+            value={order}
+            clearable={false}
+            align="right"
+            onChange={(v) => {
+              setOrder(v as "newest" | "oldest");
               setPage(1);
             }}
-            options={PHASES}
-            variant="glass"
-            className="shrink-0"
-            // Older APIs can't filter by phase.
-            disabled={!!stats && !newApi}
+            // Figma's 238px box, the chevron at its end (Chrome sets "Newest generated" 2px narrower than Figma).
+            className="shrink-0 sm:w-[238px] [&>button]:w-full [&>button>img:last-child]:ml-auto"
           />
+          {/* Older APIs can't filter by phase. */}
+          {(!stats || newApi) && (
+            <FilterDropdown
+              label="All phases"
+              variant="glass"
+              icon={<FilterIcon src="/icons/icon-calendar-24.svg" />}
+              options={PHASES}
+              value={phase}
+              clearable={false}
+              align="right"
+              onChange={(v) => {
+                setPhase(v);
+                setPage(1);
+              }}
+              className="shrink-0"
+            />
+          )}
         </div>
 
         <div className="flex flex-col">
@@ -304,7 +314,15 @@ export default function GameCampaignTab({ tab }: { tab: GameTab }) {
                   return (
                     <div key={r.id} data-row className={cn(COLUMNS, "bg-[#ffffff0a]", RULE)}>
                       <div data-main className="min-w-0 pl-4 pr-2 py-4 flex flex-col gap-1">
-                        <p className="text-base font-semibold leading-6 text-white">{r.title}</p>
+                        {/* Figma 13.3 underlines the prediction's name; 13.7 leaves the poll's plain. */}
+                        <p
+                          className={cn(
+                            "text-base font-semibold leading-6 text-white",
+                            tab === "predictions" && "underline decoration-from-font [text-decoration-skip-ink:none] [text-underline-position:from-font]"
+                          )}
+                        >
+                          {r.title}
+                        </p>
                         <p className={cn(SMALL, "truncate")}>{r.sponsorName ? `Presented by ${r.sponsorName}` : "No sponsor"}</p>
                       </div>
 
@@ -314,7 +332,7 @@ export default function GameCampaignTab({ tab }: { tab: GameTab }) {
                             <div className="flex items-center gap-2 min-w-0">
                               <TeamLogo team={r.match.home} />
                               <span className="min-w-0 truncate text-sm leading-5 text-white">{r.match.home.name}</span>
-                              <span className="shrink-0 text-xs leading-[19px] text-[#ffffff80]">vs</span>
+                              <span className="shrink-0 text-sm leading-[19px] text-[#ffffff80]">vs</span>
                               <TeamLogo team={r.match.away} />
                               <span className="min-w-0 truncate text-sm leading-5 text-white">{r.match.away.name}</span>
                             </div>
@@ -330,7 +348,6 @@ export default function GameCampaignTab({ tab }: { tab: GameTab }) {
                           <GameStatusTag
                             state={PHASE_TAG[r.phase].state}
                             label={PHASE_TAG[r.phase].label ?? copy.live}
-                            className="py-1"
                           />
                         ) : (
                           <span className="text-sm leading-5 text-white/40">—</span>

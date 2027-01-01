@@ -197,8 +197,6 @@ export default function AddOnsPage() {
                     <div data-menu className="pl-2 pr-4 flex justify-end">
                       <RowActionsMenu
                         ariaLabel={`Actions for ${a.name}`}
-                        // Figma 16.6b: the open menu's button turns to a 12% fill with a white border.
-                        className="aria-expanded:border-white aria-expanded:bg-[#ffffff1f]"
                         items={[
                           { label: "Edit Add-On", icon: MENU_ICON("/icons/menu/edit.svg"), onSelect: comingSoon },
                           {

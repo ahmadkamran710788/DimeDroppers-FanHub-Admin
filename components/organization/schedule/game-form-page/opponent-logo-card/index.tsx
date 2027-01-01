@@ -23,6 +23,8 @@ export default function OpponentLogoCard({ existingUrl, onFile, onClear }: Oppon
         existingUrl={existingUrl ?? undefined}
         onFile={onFile}
         onClear={onClear}
+        // Figma: as wide as its label, 24px each side (138px).
+        chooseButtonClassName="w-auto px-6"
       />
     </SectionCard>
   );

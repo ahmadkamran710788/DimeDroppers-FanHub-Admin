@@ -22,7 +22,7 @@ import type { TicketScheduleGame } from "@/utils/types/tickets";
 
 // Figma 10.1's columns (Game 340, Date & time 152, Home / Away 120, Location 224, Tickets 120) without its Actions
 // column, which was taken out: Game and Location share any other width in that ratio; narrower, they shrink to their
-// minimums and then the table scrolls sideways. A tournament has no home side.
+// minimums and then the rows become cards. A tournament has no home side.
 const COLUMNS = {
   school: "grid-cols-[minmax(200px,340fr)_152px_120px_minmax(140px,224fr)_120px] min-w-[732px]",
   tournament: "grid-cols-[minmax(240px,340fr)_152px_minmax(160px,224fr)_120px] min-w-[672px]",
@@ -31,7 +31,8 @@ const COLUMNS = {
 // Each row and the header sit on a 1px bottom rule (Figma's inset shadow).
 const RULE = "shadow-[inset_0px_-1px_0px_0px_#ffffff33]";
 
-const HEAD = "py-3 px-2 text-xs font-medium leading-4 uppercase text-[#ffffffb3] whitespace-nowrap";
+// Figma's header labels: Inter Medium 14/16 at 70%.
+const HEAD = "py-3 px-2 text-sm font-medium leading-4 uppercase text-[#ffffffb3] whitespace-nowrap";
 
 interface GamesTableProps {
   games: TicketScheduleGame[];
@@ -96,7 +97,14 @@ export default function GamesTable({
               const details = [g.sports, g.level, knownGender(g.gender)].filter(Boolean).join(" · ");
               return (
                 <Fragment key={g.id}>
-                  <div data-row className={cn("col-span-full grid grid-cols-subgrid bg-[#ffffff0a]", RULE)}>
+                  {/* "Click a game to see the tickets sold for it": the whole row opens it, as does its toggle. */}
+                  <div
+                    data-row
+                    onClick={(e) => {
+                      if (!(e.target as HTMLElement).closest("button")) onToggle(g.id);
+                    }}
+                    className={cn("col-span-full grid grid-cols-subgrid bg-[#ffffff0a] cursor-pointer", RULE)}
+                  >
                     {/* GAME */}
                     <div data-main className="min-w-0 pl-4 pr-2 py-4 flex items-center gap-3">
                       <ExpandToggle expanded={expanded} onToggle={() => onToggle(g.id)} label="tickets sold" />
@@ -106,13 +114,13 @@ export default function GamesTable({
                         <span className="text-base font-semibold leading-6 text-white truncate" title={name}>
                           {name}
                         </span>
-                        {details && <span className="text-xs leading-[19px] text-[#ffffff99] truncate">{details}</span>}
+                        {details && <span className="text-sm leading-[19px] text-[#ffffff99] truncate">{details}</span>}
                       </div>
                     </div>
                     {/* DATE & TIME (the venue's) */}
                     <div data-label="Date & time" className="px-2 py-4 flex flex-col justify-center gap-1 whitespace-nowrap">
                       <span className="text-sm leading-5 text-white">{gameDay(g)}</span>
-                      <span className="text-xs leading-[19px] text-[#ffffff99]">{gameTime(g)}</span>
+                      <span className="text-sm leading-[19px] text-[#ffffff99]">{gameTime(g)}</span>
                     </div>
                     {/* HOME / AWAY */}
                     {!isTournament && (
@@ -120,7 +128,7 @@ export default function GamesTable({
                         {g.homeAway ? (
                           <span className="flex items-center gap-1">
                             <span className={cn("size-3 shrink-0 rounded-full", HOME_AWAY_COLOR[g.homeAway])} />
-                            <span className="text-xs font-medium leading-4 uppercase text-white whitespace-nowrap">
+                            <span className="text-sm font-medium leading-4 uppercase text-white whitespace-nowrap">
                               {HOME_AWAY_LABEL[g.homeAway]}
                             </span>
                           </span>

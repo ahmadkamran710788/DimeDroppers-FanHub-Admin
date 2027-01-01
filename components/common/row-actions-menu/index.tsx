@@ -56,8 +56,9 @@ export default function RowActionsMenu({
         aria-label={ariaLabel}
         onClick={() => (open ? close() : setOpen(true))}
         className={cn(
-          // Figma "Row actions": 40px, 1px border inside, 10px corners, a 1px bottom rule and an 18px kebab.
-          "size-10 shrink-0 px-2 bg-[#ffffff0f] border border-[#ffffff1f] rounded-[10px] shadow-[inset_0px_-1px_0px_0px_#ffffff33] isolate flex items-center justify-center hover:bg-white/[0.12] transition-colors",
+          // Figma "Row actions": 40px, 1px border inside, 10px corners, a 1px bottom rule and an 18px kebab. While its
+          // menu is open: a white border on a 12% fill.
+          "size-10 shrink-0 px-2 bg-[#ffffff0f] border border-[#ffffff1f] rounded-[10px] shadow-[inset_0px_-1px_0px_0px_#ffffff33] isolate flex items-center justify-center hover:bg-white/[0.12] transition-colors aria-expanded:border-white aria-expanded:bg-[#ffffff1f]",
           className
         )}
       >

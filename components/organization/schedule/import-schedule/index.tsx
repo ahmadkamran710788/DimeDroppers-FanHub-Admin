@@ -377,6 +377,7 @@ export default function ImportScheduleContent({ variant }: { variant: ImportVari
       <WizardFooter
         onBack={backToSchedule}
         backLabel="Cancel"
+        backClassName="px-6"
         primaryLabel={primary.label}
         onPrimary={() => void primary.onClick()}
         primaryDisabled={primary.disabled}

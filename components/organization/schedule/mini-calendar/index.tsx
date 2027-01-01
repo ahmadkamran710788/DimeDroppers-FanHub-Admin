@@ -162,7 +162,7 @@ export default function MiniCalendar({ initialDate, refreshKey = 0 }: MiniCalend
           <div className="flex max-xl:justify-between opacity-70">
             {WEEKDAYS.map((d, i) => (
               <div key={d} className={cn("w-[42px] shrink-0 p-1 flex items-center justify-center", i < 6 && "-mr-[1.667px]", NARROW_CELL)}>
-                <span className="w-[26px] p-2 flex justify-center text-xs leading-[19px] text-white uppercase">{d}</span>
+                <span className="w-[26px] p-2 flex justify-center text-sm leading-[19px] text-white uppercase">{d}</span>
               </div>
             ))}
           </div>

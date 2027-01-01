@@ -12,6 +12,8 @@ export interface ExternalLinkConfig {
     alt: string;
     // Where Figma draws the logo inside the box (an `inset-[…]` utility).
     inset: string;
+    // How Figma crops the image inside that area (position and size utilities), when it does.
+    crop?: string;
   };
   label: string;
   placeholder: string;
@@ -40,9 +42,11 @@ export const EXTERNAL_LINKS: ExternalLinkConfig[] = [
     title: "Ticketing",
     description: "Add your GoFan link so fans can buy tickets for your games.",
     logo: {
-      src: "/images/external-links/gofan-logo.png",
+      // Figma 1025:5458: the white GoFan logo on a clear background, 64×24, cropped from a larger image.
+      src: "/images/external-links/gofan-logo-light.png",
       alt: "GoFan",
-      inset: "inset-[calc(33.55%-0.33px)_calc(12.5%-0.75px)]",
+      inset: "inset-[calc(31.25%-0.38px)_calc(16.67%-0.67px)]",
+      crop: "h-[105.37%] left-[-12.07%] top-[-2.68%] w-[124.14%]",
     },
     label: "GoFan link",
     placeholder: "https://gofan.co/your-organization",
