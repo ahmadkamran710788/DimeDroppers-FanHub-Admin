@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useBrandEditor } from "@/components/super-admin/graphics-studio/brand-editor/provider";
 import StudioButton from "@/components/super-admin/graphics-studio/button";
 import Icon from "@/components/super-admin/graphics-studio/icon";
+import SignOutButton from "@/components/super-admin/graphics-studio/sign-out";
 import { useGraphicsStudio } from "@/context/graphics-studio";
 import { cn } from "@/utils/cn";
 import { TABS } from "@/utils/graphics-studio/library";
@@ -89,6 +90,8 @@ export default function Navbar({ onHelp }: { onHelp: () => void }) {
             <span className="overflow-hidden text-ellipsis">{kit?.brand.school || (lib.tab === "sports" ? "School branding" : "Brand kit")}</span>
             <Icon name="chevron" size={16} />
           </StudioButton>
+          {/* Ours, not in the developer's studio: how the super admin signs out. */}
+          <SignOutButton />
         </div>
       </nav>
     </header>
