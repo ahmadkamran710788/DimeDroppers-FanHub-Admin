@@ -53,12 +53,13 @@ const isActive = (c: ChallengeCampaign, now: number) => {
   return c.status === "ACTIVE" && (!end || new Date(end).getTime() > now);
 };
 
-// Figma's columns: the challenge takes what is left of 1072px.
-const COLUMNS = "grid grid-cols-[minmax(0,1fr)_152px_152px_176px_128px_84px] items-center @max-[1072px]:grid-cols-[minmax(0,360fr)_minmax(0,152fr)_minmax(0,152fr)_minmax(0,168fr)_minmax(0,112fr)_minmax(0,72fr)]";
+// Figma 13.8's columns: the challenge takes what is left of 1072px (348px). Fans checked in and Dimes offered are
+// right-aligned 32px in.
+const COLUMNS = "grid grid-cols-[minmax(0,1fr)_168px_152px_192px_128px_84px] items-center @max-[1072px]:grid-cols-[minmax(0,348fr)_minmax(0,168fr)_minmax(0,152fr)_minmax(0,192fr)_minmax(0,128fr)_minmax(0,84fr)]";
 const RULE = "shadow-[inset_0px_-1px_0px_0px_#ffffff33]";
-const HEAD_TEXT = "text-xs font-medium leading-4 uppercase text-[#ffffffb3] whitespace-nowrap @max-[1072px]:whitespace-normal";
+const HEAD_TEXT = "text-sm font-medium leading-4 uppercase text-[#ffffffb3] whitespace-nowrap @max-[1072px]:whitespace-normal";
 const VALUE = "text-base font-semibold leading-6 text-white whitespace-nowrap @max-[1072px]:whitespace-normal";
-const SMALL = "text-xs leading-[19px] text-[#ffffff99]";
+const SMALL = "text-sm leading-[19px] text-[#ffffff99]";
 
 const count = (n: number) => n.toLocaleString("en-US");
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -129,9 +130,9 @@ export default function ChallengesTab() {
             <div data-table>
               <div data-head className={cn(COLUMNS, "h-10 bg-[#ffffff14]", RULE)}>
                 <span className={cn(HEAD_TEXT, "pl-4 pr-2")}>Challenge</span>
-                <span className={cn(HEAD_TEXT, "px-2")}>Fans Checked In</span>
+                <span className={cn(HEAD_TEXT, "pl-2 pr-8 text-right")}>Fans Checked In</span>
                 <span className={cn(HEAD_TEXT, "px-2")}>Completed</span>
-                <span className={cn(HEAD_TEXT, "px-2")}>Dimes Offered</span>
+                <span className={cn(HEAD_TEXT, "pl-2 pr-8 text-right")}>Dimes Offered</span>
                 <span className={cn(HEAD_TEXT, "px-2")}>Status</span>
                 <span className={cn(HEAD_TEXT, "pl-2 pr-4 text-right")}>Actions</span>
               </div>
@@ -154,13 +155,13 @@ export default function ChallengesTab() {
                         <p className="text-base font-semibold leading-6 text-white">{c.title}</p>
                         {c.description && <p className={SMALL}>{c.description}</p>}
                         {end && (
-                          <p className="text-xs leading-[19px] text-[#ffffff80]">
+                          <p className="text-sm leading-[19px] text-[#ffffff80]">
                             {`${new Date(end).getTime() > now ? "Ends" : "Ended"} ${day(end)}`}
                           </p>
                         )}
                       </div>
 
-                      <div data-label="Fans checked in" className="px-2 py-4 flex flex-col gap-1">
+                      <div data-label="Fans checked in" className="pl-2 pr-8 py-4 flex flex-col items-end text-right gap-1 @max-[800px]:items-start @max-[800px]:text-left">
                         <p className={VALUE}>{count(c.startedCount)}</p>
                         <p className={SMALL}>fans checked in</p>
                       </div>
@@ -173,7 +174,7 @@ export default function ChallengesTab() {
                         <p className={SMALL}>{goal(c)}</p>
                       </div>
 
-                      <div data-label="Dimes offered" className="px-2 py-4 flex flex-col gap-1">
+                      <div data-label="Dimes offered" className="pl-2 pr-8 py-4 flex flex-col items-end text-right gap-1 @max-[800px]:items-start @max-[800px]:text-left">
                         <p className="flex items-center gap-1">
                           <Image src="/icons/icon-dime-20.svg" alt="Dimes" width={20} height={20} className="size-5" />
                           <span className={cn(VALUE, "text-[#ffffff99]")}>{count(c.baseDimeReward)}</span>

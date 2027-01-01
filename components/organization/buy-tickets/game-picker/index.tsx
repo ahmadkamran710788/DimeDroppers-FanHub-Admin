@@ -50,7 +50,7 @@ export function SelectAllRow({ pickable, selected, total, onChange }: SelectAllR
       <Checkbox variant="light" checked={all} />
       <span className="flex-1 min-w-0 flex items-start justify-between gap-4">
         <span className="text-sm leading-5 text-white">{`Select all (${pickable.length})`}</span>
-        <span className="text-xs leading-[19px] text-[#ffffff99] whitespace-nowrap">{`${selected.length} of ${total} selected`}</span>
+        <span className="text-sm leading-[19px] text-[#ffffff99] whitespace-nowrap">{`${selected.length} of ${total} selected`}</span>
       </span>
     </button>
   );
@@ -73,10 +73,15 @@ export function GameRow({ game, name, details, checked, onToggle }: GameRowProps
       <Checkbox variant="light" checked={checked} className={cn(reason && "opacity-40")} />
       <span className={cn("flex-1 min-w-0 flex flex-col gap-1", reason && "opacity-60")}>
         <span className="text-base font-semibold leading-6 text-white sm:truncate">{name}</span>
-        <span className="text-xs leading-[19px] text-[#ffffff99] sm:truncate">{details}</span>
+        <span className="text-sm leading-[19px] text-[#ffffff99] sm:truncate">{details}</span>
       </span>
-      {reason && <StatusPill label={reason} color="bg-[#ffffff1a]" textClassName="text-[#cccccc]" className="max-w-[45%]" />}
-      {!reason && game.ended && <StatusPill label="Ended" color="bg-[#ffffff1a]" textClassName="text-[#cccccc]" />}
+      {/* A long campaign name ends in "…" inside the chip. */}
+      {reason && (
+        <span title={reason} className="max-w-[45%] min-w-0 flex">
+          <StatusPill label={reason} color="bg-[#ffffff1a]" textClassName="min-w-0 truncate text-sm leading-4 text-[#cccccc]" className="max-w-full" />
+        </span>
+      )}
+      {!reason && game.ended && <StatusPill label="Ended" color="bg-[#ffffff1f]" textClassName="text-sm leading-4 text-[#ffffffb3]" />}
     </button>
   );
 }

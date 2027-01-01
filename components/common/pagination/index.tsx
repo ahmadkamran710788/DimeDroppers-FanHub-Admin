@@ -20,10 +20,11 @@ function pageItems(page: number, pageCount: number): (number | "…")[] {
   return sorted.flatMap((p, i) => (i > 0 && p - sorted[i - 1] > 1 ? ["…" as const, p] : [p]));
 }
 
-// Figma "Pagination": 24px circles at 10% white, the current page in steel blue, Inter Medium 12/16. A long page
+// Figma "Pagination": 24px circles at 10% white, the current page in steel blue, Inter Medium 14/16 (12px before
+// the Dec 2026 update). A long page
 // number (1,000 and up) widens its circle.
 const circle =
-  "h-6 min-w-6 px-0.5 shrink-0 rounded-full flex items-center justify-center text-xs font-medium leading-4 text-white transition-colors";
+  "h-6 min-w-6 px-0.5 shrink-0 rounded-full flex items-center justify-center text-sm font-medium leading-4 text-white transition-colors";
 
 function Pages({ page, pageCount, onChange }: Omit<PaginationProps, "summary" | "className">) {
   return (
@@ -76,7 +77,8 @@ export default function Pagination({ page, pageCount, onChange, summary, classNa
           className
         )}
       >
-        <span className="text-xs leading-[19px] text-white">{summary}</span>
+        {/* Figma "Captions": Inter Regular 14/19, 16px in. */}
+        <span className="text-sm leading-[19px] text-white">{summary}</span>
         {pageCount > 1 && (
           <nav aria-label="Pagination" className="flex items-center gap-2 max-sm:flex-wrap">
             <Pages page={page} pageCount={pageCount} onChange={onChange} />

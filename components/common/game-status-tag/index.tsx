@@ -27,7 +27,8 @@ export default function GameStatusTag({ state, label, size = "sm", className }: 
     <span
       className={cn(
         "inline-flex shrink-0 items-center gap-1 font-medium text-white whitespace-nowrap",
-        small ? "py-0.5 rounded-[12px] text-xs leading-4" : "py-1 rounded-[16px] text-base leading-6",
+        // Small: Figma "Game status tag" Small, 24px tall, Inter Medium 14/16 (12px before the Dec 2026 update).
+        small ? "py-1 rounded-[12px] text-sm leading-4" : "py-1 rounded-[16px] text-base leading-6",
         live ? "pl-1 pr-2" : "px-2",
         FILL[state],
         className

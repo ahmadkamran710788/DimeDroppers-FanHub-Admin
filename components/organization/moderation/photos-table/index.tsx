@@ -119,7 +119,6 @@ export default function PhotosTable({ photos, loading, error, filtered, onRemove
                   {photo.onWall ? (
                     <RowActionsMenu
                       ariaLabel={`Actions for the photo by ${photo.fanName}`}
-                      className="aria-expanded:border-white aria-expanded:bg-[#ffffff1f]"
                       items={[{ label: "Remove from wall", variant: "destructive", onSelect: () => onRemove(photo) }]}
                     />
                   ) : (

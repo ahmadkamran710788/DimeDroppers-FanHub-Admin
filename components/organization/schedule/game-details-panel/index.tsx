@@ -77,7 +77,7 @@ export default function GameDetailsPanel({ gameId, completed }: GameDetailsPanel
         />
       </div>
       {!completed && (
-        <p className="text-xs leading-[19px] text-[#8a8a94]">Recap and Highlights unlock after the game is completed.</p>
+        <p className="text-sm leading-[19px] text-[#8a8a94]">Recap and Highlights unlock after the game is completed.</p>
       )}
       <div className="rounded-[12px] p-4 flex flex-col sm:flex-row sm:items-center gap-4 bg-[#ffffff0a] border border-[#ffffff14] overflow-hidden">
         <div

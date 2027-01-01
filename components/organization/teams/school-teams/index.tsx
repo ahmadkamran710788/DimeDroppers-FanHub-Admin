@@ -131,11 +131,11 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
         return (
           <div className="flex-1 min-w-0 flex items-center gap-2">
             <TeamCrest logoUrl={team.logoUrl} />
-            {/* Figma: the name Inter Medium 16/24, the line under it Captions 12/19 at 70%. Figma's 79px row draws its
+            {/* Figma: the name Inter Medium 16/24, the line under it Captions 14/19 at 70%. Figma's 79px row draws its
                 rule inside the 16px padding, so the text runs 1px into it here. */}
             <div className="flex-1 min-w-0 -mb-px flex flex-col gap-1 text-white">
               <span className="text-base font-medium leading-6 truncate @max-[980px]:whitespace-normal @max-[980px]:wrap-break-word">{team.name}</span>
-              {subtitle && <span className="text-xs leading-[19px] opacity-70 truncate @max-[980px]:whitespace-normal @max-[980px]:wrap-break-word">{subtitle}</span>}
+              {subtitle && <span className="text-sm leading-[19px] opacity-70 truncate @max-[980px]:whitespace-normal @max-[980px]:wrap-break-word">{subtitle}</span>}
             </div>
           </div>
         );
@@ -166,7 +166,8 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
     {
       header: "Status",
       cls: "w-26 shrink-0",
-      cell: () => <StatusPill label={STATUS} color="bg-success" className="shadow-[inset_0px_-1px_0px_0px_#ffffff33]" />,
+      // Figma's pill label here is Caption Button, Inter Medium 14/16.
+      cell: () => <StatusPill label={STATUS} color="bg-success" className="shadow-[inset_0px_-1px_0px_0px_#ffffff33]" textClassName="text-sm leading-4" />,
     },
     {
       header: "Actions",
@@ -177,9 +178,9 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
           <RowActionsMenu
             ariaLabel={`Actions for ${row.team.name}`}
             items={[
-              { label: "Edit team", icon: menuIcon("edit"), onSelect: () => onEditTeam(row.team, row.sport) },
-              { label: "Duplicate team", icon: menuIcon("copy"), onSelect: () => router.push(routes.ui.duplicateTeam(row.team.id)) },
-              { label: "Delete team", icon: menuIcon("trash"), onSelect: () => setDeleting(row.team), variant: "destructive" },
+              { label: "Edit Team", icon: menuIcon("edit"), onSelect: () => onEditTeam(row.team, row.sport) },
+              { label: "Duplicate Team", icon: menuIcon("copy"), onSelect: () => router.push(routes.ui.duplicateTeam(row.team.id)) },
+              { label: "Delete Team", icon: menuIcon("trash"), onSelect: () => setDeleting(row.team), variant: "destructive" },
             ]}
           />
         </div>
@@ -207,8 +208,8 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
             [ALL, <MaskIcon key={ALL} src="/icons/icon-grid-20.svg" className="size-6" />],
             ...departments.map((d) => [d.id, <MaskIcon key={d.id} src={sportTabIcon(d.name)} className="size-6" />]),
           ])}
-          // Figma's "Tab item": a 24px label 10px under the bar's top; closed tabs are #a8a8a8.
-          size="item"
+          // Figma's "Tab item": a 24px label 6px under the bar's top, 12px above the underline; closed tabs are #a8a8a8.
+          size="panel"
         />
         {/* Not in the design: an open sport can be renamed from here. */}
         {sport && (
@@ -235,7 +236,9 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
           activeCount={activeFilters}
           onClear={() => setDraft(NO_FILTERS)}
           onCancel={() => setDraft(filters)}
-          applyLabel={`Show ${plural(draftCount, "team")}`}
+          // Figma 3.3: "Show 7 Teams", and a white stroke on the trigger while the panel is open.
+          applyLabel={`Show ${draftCount} ${draftCount === 1 ? "Team" : "Teams"}`}
+          openStroke="white"
           onApply={() => {
             setFilters(draft);
             setPage(1);
@@ -299,6 +302,7 @@ export default function SchoolTeams({ departments, loading, onEditTeam, onRename
             pageCount={pageCount}
             onChange={setPage}
             summary={`Showing ${from} to ${to} of ${plural(shown.length, "team")}`}
+            // Figma's summary is Captions, Inter Regular 14/19.
           />
         )}
       </div>

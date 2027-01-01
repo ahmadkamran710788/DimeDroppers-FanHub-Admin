@@ -16,6 +16,7 @@ import { ACTIONS_COL, PERSON_COL, Text } from "@/components/organization/teams/t
 import ParentsTab from "@/components/organization/teams/team-details/parents-tab";
 import PeopleList, { type PeopleFilter } from "@/components/organization/teams/team-details/people-list";
 import PersonCell from "@/components/organization/teams/team-details/person-cell";
+import MediaTab from "@/components/organization/teams/team-details/media-tab";
 import PlayersTab from "@/components/organization/teams/team-details/players-tab";
 import ScheduleTab from "@/components/organization/teams/team-details/schedule-tab";
 import StaffTab from "@/components/organization/teams/team-details/staff-tab";
@@ -81,7 +82,7 @@ const followerColumns = (
 ];
 const followerSearch = (f: TeamFollower) => [f.name, f.email, f.type];
 
-// Team detail (Figma 3.4–3.6): back link, the team's logo, name and summary with Edit Team, then the tabs card across
+// Team detail (Figma 3.4–3.7): back link, the team's logo, name and summary with Edit Team, then the tabs card across
 // the full width.
 interface TeamDetailsPageProps {
   teamId: string;
@@ -174,7 +175,8 @@ export default function TeamDetailsPage({ teamId, initialTab = "Schedule" }: Tea
               <h2 className="min-w-0 font-display font-extrabold text-[32px] sm:text-[40px] lg:text-[56px] lg:leading-[68px] uppercase leading-none break-words">
                 {team.name}
               </h2>
-              <StatusPill label="Active" color="bg-success" />
+              {/* Figma's chip label is Inter Medium 14/16 (the shared pill's is 12/16). */}
+              <StatusPill label="Active" color="bg-success" textClassName="text-sm leading-4" />
             </div>
             <div className="min-w-0 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-5 text-[#ffffffb3]">
               <span className="flex items-center gap-2 whitespace-nowrap">
@@ -190,7 +192,8 @@ export default function TeamDetailsPage({ teamId, initialTab = "Schedule" }: Tea
             </div>
           </div>
         </div>
-        <Button variant="glass" label="Edit Team" className="shrink-0 px-6 backdrop-blur-none" onClick={() => router.push(routes.ui.editTeam(teamId))} />
+        {/* Figma's "Button / Secondary": 124px wide. */}
+        <Button variant="glass" label="Edit Team" className="shrink-0 min-w-[124px] px-6 backdrop-blur-none" onClick={() => router.push(routes.ui.editTeam(teamId))} />
       </div>
 
       {/* Tabs card */}
@@ -199,7 +202,10 @@ export default function TeamDetailsPage({ teamId, initialTab = "Schedule" }: Tea
           tabs={SCHOOL_TEAM_TABS}
           active={tab}
           onChange={openTab}
-          size="card"
+          // Figma's "Tab item"s (38px, 24px labels 6px under the bar's top, #a8a8a8 when not open) side by side,
+          // their 8px side padding the only space between them.
+          size="panel"
+          className="gap-0"
           scroll
           counts={{
             Players: players.length,
@@ -217,6 +223,8 @@ export default function TeamDetailsPage({ teamId, initialTab = "Schedule" }: Tea
           <StaffTab teamId={team.id} staff={staff} loading={staffLoading} reload={reloadStaff} />
         ) : tab === "Parents" ? (
           <ParentsTab teamId={team.id} rows={parents} players={players} loading={rosterLoading} reload={reloadRoster} />
+        ) : tab === "Media" ? (
+          <MediaTab teamId={team.id} games={games} loading={gamesLoading} />
         ) : (
           <PeopleList
             key={tab}

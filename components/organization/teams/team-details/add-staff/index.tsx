@@ -35,6 +35,9 @@ import { routes } from "@/utils/routes";
 import { cn } from "@/utils/cn";
 import { validateAndSetErrors } from "@/utils/validation";
 
+// Figma's field hints are Small Body 14/20.
+const HINT = cn(FIELD_HINT, "leading-5");
+
 const INITIAL = { firstName: "", lastName: "", email: "", phone: "", role: "" };
 type Form = typeof INITIAL;
 
@@ -212,7 +215,7 @@ export function StaffForm({ team, member }: StaffFormProps) {
         )
       }
     >
-      <SectionCard title="Staff member">
+      <SectionCard title="Staff member" relaxed>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
           <Input
             label="First name"
@@ -245,7 +248,7 @@ export function StaffForm({ team, member }: StaffFormProps) {
             error={errors.email}
             disabled={emailLocked}
             hint={emailLocked ? "The email can't change while an invitation is pending or they are on the team." : undefined}
-            hintClassName={FIELD_HINT}
+            hintClassName={HINT}
             labelClassName={FIELD_LABEL}
           />
           <PhoneInput
@@ -263,7 +266,7 @@ export function StaffForm({ team, member }: StaffFormProps) {
         </div>
       </SectionCard>
 
-      <SectionCard title="Role & access">
+      <SectionCard title="Role & access" relaxed>
         <div className="flex flex-col gap-2">
           <Select
             label="Role"
@@ -277,7 +280,7 @@ export function StaffForm({ team, member }: StaffFormProps) {
             labelClassName={FIELD_LABEL}
           />
           {!errors.role && (
-            <p className={cn("text-sm", FIELD_HINT)}>
+            <p className={cn("text-sm", HINT)}>
               {member?.roleValue === "OTHER" && !form.role
                 ? `Keeps the imported title "${member.role}" unless you pick a role.`
                 : "Head Coach, Assistant Coach, Scorekeeper, Videographer"}
@@ -290,6 +293,8 @@ export function StaffForm({ team, member }: StaffFormProps) {
             key={key}
             label={label}
             labelPosition="right"
+            // Figma: Inter Medium 16/24.
+            labelClassName="leading-6"
             checked={access[key]}
             onChange={(on) => setOverrides((prev) => ({ ...prev, [key]: on }))}
           />

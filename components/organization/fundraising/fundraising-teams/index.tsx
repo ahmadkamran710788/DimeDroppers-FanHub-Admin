@@ -218,7 +218,6 @@ export default function FundraisingTeams({ departments, campaignsByTeam, loading
                       <div data-menu className="pl-2 pr-4 flex justify-end">
                         <RowActionsMenu
                           ariaLabel={`Actions for ${r.team.name}`}
-                          className="aria-expanded:border-white aria-expanded:bg-[#ffffff1f]"
                           // Figma 1401:11195: Create Campaign (plus) and View Campaigns (eye), which opens the team's
                           // campaigns under its row; a team with none has only Create Campaign.
                           items={[

@@ -41,7 +41,7 @@ export default function GameAttendance({ game }: { game: TicketScheduleGame }) {
     <div className="flex flex-col gap-4 px-6 max-sm:px-4 pt-4 pb-6 bg-[#ffffff0a] shadow-[inset_0px_-1px_0px_0px_#ffffff33]">
       <div className="flex flex-col gap-1">
         <h4 className="text-base font-semibold leading-6 text-white">Tickets sold</h4>
-        <p className="text-xs leading-[19px] text-[#ffffff99]">Tickets sold for this game, per ticket type.</p>
+        <p className="text-sm leading-[19px] text-[#ffffff99]">Tickets sold for this game, per ticket type.</p>
       </div>
       <AttendanceBody loading={loading} attendance={attendance} game={game} />
     </div>

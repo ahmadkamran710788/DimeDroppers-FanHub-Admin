@@ -76,7 +76,7 @@ export default function ConfirmBlock({ block, active, expired, onAnswer, hideSum
       ) : (
         active &&
         gone && (
-          <p className="flex items-center gap-1.5 text-xs leading-[19px] text-[#ffffff80]">
+          <p className="flex items-center gap-1.5 text-sm leading-[19px] text-[#ffffff80]">
             <Clock className="size-3.5" aria-hidden="true" />
             This confirmation expired. Ask again to make the change.
           </p>

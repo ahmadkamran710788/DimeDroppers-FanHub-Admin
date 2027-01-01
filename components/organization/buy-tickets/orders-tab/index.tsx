@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useMemo, useRef, useState } from "react";
 import FilterDropdown from "@/components/common/filter-dropdown";
 import FiltersPopover from "@/components/common/filters-popover";
@@ -8,7 +9,7 @@ import Pagination from "@/components/common/pagination";
 import SearchInput from "@/components/common/search-input";
 import Select from "@/components/common/select";
 import StatusPill from "@/components/common/status-pill";
-import { gameName, gameShortDay, plural } from "@/components/organization/buy-tickets/data";
+import { CHIP_TEXT, gameName, gameShortDay, plural } from "@/components/organization/buy-tickets/data";
 import OrderReceiptModal from "@/components/organization/buy-tickets/order-receipt-modal";
 import { ORDER_STATUS } from "@/components/organization/buy-tickets/order-status";
 import { useTicketOrders } from "@/components/organization/buy-tickets/use-ticket-orders";
@@ -44,7 +45,8 @@ const FILTER_LABEL = "text-white leading-6";
 // other width in that ratio; narrower, they shrink to their minimums and then the table scrolls sideways.
 const COLUMNS = "grid grid-cols-[minmax(180px,236fr)_minmax(232px,448fr)_120px_120px_148px] min-w-[800px]";
 const RULE = "shadow-[inset_0px_-1px_0px_0px_#ffffff33]";
-const HEAD = "py-3 px-2 text-xs font-medium leading-4 uppercase text-[#ffffffb3] whitespace-nowrap";
+// Figma's header labels: Inter Medium 14/16 at 70%.
+const HEAD = "py-3 px-2 text-sm font-medium leading-4 uppercase text-[#ffffffb3] whitespace-nowrap";
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
@@ -116,6 +118,7 @@ export default function OrdersTab({ campaigns }: OrdersTabProps) {
           <FilterDropdown
             label="All statuses"
             variant="glass"
+            icon={<Image src="/icons/icon-filter-status-24.svg" alt="" width={24} height={24} className="size-6 shrink-0" />}
             options={STATUS_OPTIONS}
             value={status}
             clearable={false}
@@ -163,9 +166,10 @@ export default function OrdersTab({ campaigns }: OrdersTabProps) {
             <div data-head className={cn("col-span-full grid grid-cols-subgrid h-10 bg-[#ffffff14]", RULE)}>
               <span className={cn(HEAD, "pl-4")}>Buyer</span>
               <span className={HEAD}>Tickets</span>
-              <span className={HEAD}>Total</span>
+              {/* Figma right-aligns Total 32px short of its column's end. */}
+              <span className={cn(HEAD, "pr-8 text-right")}>Total</span>
               <span className={HEAD}>Status</span>
-              <span className={cn(HEAD, "pr-4 text-right")}>Date</span>
+              <span className={cn(HEAD, "pr-4")}>Date</span>
             </div>
 
             {loading ? (
@@ -195,11 +199,11 @@ export default function OrdersTab({ campaigns }: OrdersTabProps) {
                     {/* BUYER */}
                     <span data-main className="min-w-0 pl-4 pr-2 py-4 flex flex-col gap-1">
                       <span className="text-base font-semibold leading-6 text-white truncate">{o.holderName || "Guest"}</span>
-                      <span className="text-xs leading-[19px] text-[#ffffff99] truncate">{o.holderEmail || "—"}</span>
+                      <span className="text-sm leading-[19px] text-[#ffffff99] truncate">{o.holderEmail || "—"}</span>
                     </span>
                     {/* TICKETS */}
                     <span data-label="Tickets" data-wide className="min-w-0 px-2 py-4 flex flex-col gap-1 text-sm leading-5">
-                      {o.lines.length === 0 && <span className="text-white">—</span>}
+                      {o.lines.length === 0 && <span className="text-[#ffffff99]">—</span>}
                       {o.lines.slice(0, LINES_SHOWN).map((l) => (
                         <span key={l.id} className="text-white truncate" title={lineText(l)}>
                           {lineText(l)}
@@ -210,20 +214,20 @@ export default function OrdersTab({ campaigns }: OrdersTabProps) {
                       )}
                     </span>
                     {/* TOTAL */}
-                    <span data-label="Total" className="px-2 py-4 flex flex-col gap-1">
+                    <span data-label="Total" className="pl-2 pr-8 py-4 flex flex-col items-end @max-[800px]/stack:items-start gap-1 text-right">
                       <span className="text-base font-semibold leading-6 text-white whitespace-nowrap">{formatMoney(o.total)}</span>
                       {o.dimesDiscount > 0 && (
-                        <span className="text-xs leading-[19px] text-[#ffffff99] whitespace-nowrap">
+                        <span className="text-sm leading-[19px] text-[#ffffff99] whitespace-nowrap">
                           {`−${formatMoney(o.dimesDiscount)} Dimes`}
                         </span>
                       )}
                     </span>
                     {/* STATUS */}
                     <span data-label="Status" className="px-2 py-4 flex">
-                      <StatusPill label={chip.label} color={chip.color} textClassName={chip.text} />
+                      <StatusPill label={chip.label} color={chip.color} textClassName={cn(CHIP_TEXT, chip.text)} />
                     </span>
                     {/* DATE */}
-                    <span data-label="Date" className="pl-2 pr-4 py-4 text-right text-sm leading-5 text-white whitespace-nowrap">
+                    <span data-label="Date" className="pl-2 pr-4 py-4 text-sm leading-5 text-white whitespace-nowrap">
                       {fmtDate(o.paidAt ?? o.createdAt)}
                     </span>
                   </button>

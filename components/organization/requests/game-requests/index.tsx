@@ -103,8 +103,8 @@ interface GameRequestsProps {
 }
 
 // Per-game request queue (Figma 1019:4731, 1020:5254, 1020:5626): a fan asks to be a game's official scorekeeper / videographer; the
-// org approves or rejects, and can revoke an approval until the game goes live. Shared by both roles — only
-// `config` differs.
+// org approves or rejects, and can switch an approved request to rejected (or back) until the game goes live.
+// Shared by both roles — only `config` differs.
 export default function GameRequests({ config }: GameRequestsProps) {
   const router = useRouter();
   const [tab, setTab] = useState<GameRequestStatus>("PENDING");
@@ -267,7 +267,6 @@ export default function GameRequests({ config }: GameRequestsProps) {
         onPageChange={setPage}
         onApprove={(r) => review(r, "accept")}
         onReject={(r) => review(r, "reject")}
-        onRevoke={(r) => review(r, "revoke")}
         onMessage={message}
         onViewProfile={() => toast("Fan profiles are coming soon.")}
       />

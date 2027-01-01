@@ -132,7 +132,7 @@ export default function MessagesWorkspace({
           paneOpen ? "hidden lg:flex" : "flex"
         )}
       >
-        <div className="shrink-0 flex items-center justify-between gap-4 px-4 pt-4 sm:px-6 sm:pt-6 pb-4">
+        <div className="shrink-0 flex items-center justify-between gap-4 p-4 sm:px-6 sm:py-5">
           <h3 className="font-display font-extrabold text-[28px] leading-9 uppercase text-white">Messages</h3>
           <Button
             variant="cta"

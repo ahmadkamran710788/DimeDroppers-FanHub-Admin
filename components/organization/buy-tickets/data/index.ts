@@ -15,31 +15,40 @@ export const HOME_AWAY_COLOR: Record<"home" | "away" | "neutral", string> = {
   neutral: "bg-teal-400",
 };
 
-// A Figma "Chip" / "Status chip": its fill and its text colour (24px tall, Inter Medium 12/16, via StatusPill).
+// A Figma "Chip" / "Status chip": its fill and its text (24px tall, Inter Medium 14/16, via StatusPill).
 export interface Chip {
   label: string;
   color: string;
   text: string;
 }
 
-// Grey chip ("Not on sale", "Ended").
-const MUTED = { color: "bg-[#ffffff1a]", text: "text-[#cccccc]" };
+// Figma's chips are Inter Medium 14/16 (StatusPill's default is 12px).
+export const CHIP_TEXT = "text-sm leading-4";
+
+// Solid green chip ("On sale", a campaign's "Active") with navy text.
+const GREEN = { color: "bg-[#65c162]", text: `${CHIP_TEXT} text-[#0b1c2d]` };
+
+// Grey chip ("Not on sale", an inactive campaign).
+const MUTED = { color: "bg-[#ffffff1a]", text: `${CHIP_TEXT} text-[#cccccc]` };
+
+// Fainter grey chip ("Ended").
+const ENDED = { color: "bg-[#ffffff1f]", text: `${CHIP_TEXT} text-[#ffffffb3]` };
 
 // The games table's Tickets column (10.1).
 export const TICKET_CHIP: Record<GameTicketStatus, Chip> = {
-  ON_SALE: { label: "On sale", color: "bg-[#4d8cff2e]", text: "text-[#99bfff]" },
+  ON_SALE: { label: "On sale", ...GREEN },
   NOT_ON_SALE: { label: "Not on sale", ...MUTED },
-  ENDED: { label: "Ended", ...MUTED },
+  ENDED: { label: "Ended", ...ENDED },
 };
 
 // Not in Figma: a cancelled game, in the red of External Links' "Connection failed".
-export const CANCELLED_CHIP: Chip = { label: "Cancelled", color: "bg-[#f24d4d33]", text: "text-[#ff8080]" };
+export const CANCELLED_CHIP: Chip = { label: "Cancelled", color: "bg-[#f24d4d33]", text: `${CHIP_TEXT} text-[#ff8080]` };
 
-// A campaign card's status (10.1 shows "Active"; the others follow the muted chip).
+// A campaign's status (10.1 shows "Active"; the others follow the grey chips).
 export const CAMPAIGN_CHIP: Record<TicketCampaignStatus, Chip> = {
-  ACTIVE: { label: "Active", color: "bg-[#33cc7333]", text: "text-[#73e599]" },
+  ACTIVE: { label: "Active", ...GREEN },
   INACTIVE: { label: "Inactive", ...MUTED },
-  ENDED: { label: "Ended", ...MUTED },
+  ENDED: { label: "Ended", ...ENDED },
 };
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;

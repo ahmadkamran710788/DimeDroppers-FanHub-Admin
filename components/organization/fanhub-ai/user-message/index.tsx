@@ -12,7 +12,7 @@ interface UserMessageProps {
 export default function UserMessage({ text, time, className }: UserMessageProps) {
   return (
     <div className={cn("w-full flex flex-col items-end gap-1", className)}>
-      <span className="text-xs leading-[19px] text-[#ffffff80]">{`You · ${time}`}</span>
+      <span className="text-sm leading-[19px] text-[#ffffff80]">{`You · ${time}`}</span>
       <p
         className="max-w-[80%] px-4 py-2 rounded-[16px] rounded-br-[4px] text-base leading-6 text-white whitespace-pre-line break-words"
         // Stretched to the bubble, as Figma draws the gradient at every width.

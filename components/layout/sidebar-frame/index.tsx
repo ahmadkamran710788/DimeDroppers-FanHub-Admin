@@ -82,13 +82,13 @@ function NavItem({ icon, label, href, badge, active }: NavLink & { active: boole
   );
 }
 
-// Redesign "Nav group header": the muted uppercase title, with a chevron when the group opens and closes.
-function NavGroup({ section, pathname, startsOpen }: { section: NavSection; pathname: string; startsOpen: boolean }) {
+// Redesign "Nav group header": the muted uppercase title, with a chevron when the group opens and closes. Every group
+// starts open; one the user closes stays closed while the sidebar is on screen.
+function NavGroup({ section, pathname }: { section: NavSection; pathname: string }) {
   const listId = useId();
   const collapsible = section.collapsible !== false;
-  // The user's own choice wins; until then a group starts as designed.
-  const [userClosed, setUserClosed] = useState<boolean | null>(null);
-  const closed = collapsible && (userClosed ?? !startsOpen);
+  const [userClosed, setUserClosed] = useState(false);
+  const closed = collapsible && userClosed;
 
   const title = (
     <span className="flex-1 min-w-0 text-left text-sm font-semibold leading-4 uppercase text-[#8a8a94]">
@@ -141,16 +141,12 @@ function NavGroup({ section, pathname, startsOpen }: { section: NavSection; path
 interface SidebarFrameProps {
   logo: ReactNode;
   sections: NavSection[];
-  // Only the group with the open page starts open, the rest closed (the admin sidebar in Figma); on a page that isn't
-  // in the sidebar (Organization Profile, FanHub AI) that is the first group. Off: every group starts open.
-  onlyCurrentOpen?: boolean;
   open: boolean;
   onClose: () => void;
 }
 
-export default function SidebarFrame({ logo, sections, onlyCurrentOpen = false, open, onClose }: SidebarFrameProps) {
+export default function SidebarFrame({ logo, sections, open, onClose }: SidebarFrameProps) {
   const pathname = usePathname();
-  const current = sections.find((s) => s.items.some((item) => isActive(pathname, item.href))) ?? sections[0];
 
   const sidebarContent = (
     <aside
@@ -170,12 +166,7 @@ export default function SidebarFrame({ logo, sections, onlyCurrentOpen = false, 
 
       <nav className="flex flex-col gap-4">
         {sections.map((section) => (
-          <NavGroup
-            key={section.title}
-            section={section}
-            pathname={pathname}
-            startsOpen={!onlyCurrentOpen || section === current}
-          />
+          <NavGroup key={section.title} section={section} pathname={pathname} />
         ))}
       </nav>
     </aside>

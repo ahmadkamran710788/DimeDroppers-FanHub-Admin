@@ -15,7 +15,7 @@ export interface TicketTableRow {
 interface TicketTableProps {
   columns: TicketTableColumn[];
   rows: TicketTableRow[];
-  // The 48px "Total" row under the rows (Tickets sold), in Medium 12/16; null for an empty cell.
+  // The 48px "Total" row under the rows (Tickets sold), in Regular 14/20 like the rows; null for an empty cell.
   footer?: ReactNode[];
   // The narrowest the table gets; with less room its rows become cards ("narrow" under 560px, "wide" under 800px).
   minWidth?: string;
@@ -32,7 +32,7 @@ const cell = (i: number, width?: string) => cn("px-4 min-w-0 flex", i === 0 ? "f
 const mark = (columns: TicketTableColumn[], i: number) => (i === 0 ? { "data-main": true } : { "data-label": columns[i]?.header });
 
 // Figma's small ticket tables: "Tickets sold" under an opened game (10.1) and an edited campaign's tickets (10.4).
-// A 32px header (Medium 12/16 at 70%), 14/20 rows 12px top and bottom on a 4% fill.
+// A 32px header (Medium 14/16 at 70%), 14/20 rows 12px top and bottom on a 4% fill.
 export default function TicketTable({ columns, rows, footer, minWidth = "min-w-[480px]", stack = "narrow" }: TicketTableProps) {
   return (
     <div className="w-full overflow-x-auto" data-stack={stack}>
@@ -40,7 +40,7 @@ export default function TicketTable({ columns, rows, footer, minWidth = "min-w-[
         <div data-head className={cn("flex items-center py-2 bg-[#ffffff14]", RULE)}>
           {columns.map((c, i) => (
             <div key={c.header} className={cell(i, c.width)}>
-              <span className="text-xs font-medium leading-4 uppercase text-[#ffffffb3] whitespace-nowrap">{c.header}</span>
+              <span className="text-sm font-medium leading-4 uppercase text-[#ffffffb3] whitespace-nowrap">{c.header}</span>
             </div>
           ))}
         </div>
@@ -55,7 +55,7 @@ export default function TicketTable({ columns, rows, footer, minWidth = "min-w-[
         ))}
         {footer && (
           // Figma's Total row is 48px: its empty Price cell holds a 24px line.
-          <div data-row className={cn("flex items-center min-h-12 py-3 bg-[#ffffff0a] text-xs font-medium leading-4 text-white", RULE)}>
+          <div data-row className={cn("flex items-center min-h-12 py-3 bg-[#ffffff0a] text-sm leading-5 text-white", RULE)}>
             {footer.map((content, i) => (
               <div
                 key={columns[i]?.header ?? i}

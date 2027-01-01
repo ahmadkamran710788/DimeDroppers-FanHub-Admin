@@ -217,7 +217,7 @@ export default function KeyValueList({ values, zone = null, hideEmpty = false, s
     .map(([key, value]): [string, unknown] =>
       key === "timezone" && typeof value === "string" && value ? [key, zoneLabel(value)] : [key, value]
     );
-  if (entries.length === 0) return <p className="text-xs leading-[19px] text-[#ffffff80]">No details.</p>;
+  if (entries.length === 0) return <p className="text-sm leading-[19px] text-[#ffffff80]">No details.</p>;
   // Narrow phones: the label over its value, so the value has the card's width.
   // Figma "Field · …": a 128px #ffffff99 label and the value 16px after it, Regular 14/20, 16px between rows.
   return (

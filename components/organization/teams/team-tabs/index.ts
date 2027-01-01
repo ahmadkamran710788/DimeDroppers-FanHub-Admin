@@ -1,8 +1,8 @@
 // The tabs of a team's page, and their ?tab= value (the name in lowercase), so a reload or a copied link
 // opens the same tab. Kept out of the client components so the route pages can read ?tab= on the server.
 
-// Figma 3.4a's tab order: the team's schedule first.
-export const SCHOOL_TEAM_TABS = ["Schedule", "Players", "Staff", "Parents", "Followers"] as const;
+// Figma 3.4a's tab order: the team's schedule first, its game media last.
+export const SCHOOL_TEAM_TABS = ["Schedule", "Players", "Staff", "Parents", "Followers", "Media"] as const;
 export type SchoolTeamTab = (typeof SCHOOL_TEAM_TABS)[number];
 
 export const TOURNAMENT_TEAM_TABS = ["Players", "Parents", "Staff", "Followers", "Stats", "Schedule"] as const;

@@ -29,6 +29,7 @@ import { findTeam, useOrgTeams, type DepartmentTeam } from "@/components/organiz
 import { useSetup } from "@/context/setup";
 import apiCall from "@/utils/api-call";
 import { routes } from "@/utils/routes";
+import { cn } from "@/utils/cn";
 import { validateAndSetErrors } from "@/utils/validation";
 
 // Positions by sport; a sport not listed gets a free-text position.
@@ -87,6 +88,9 @@ const splitName = (name: string) => {
 const idOf = (body: unknown) => (Array.isArray(body) ? body[0] : (body as { id?: string } | undefined))?.id;
 
 const OPTIONAL = <span className="text-[#a8a8b2]"> (optional)</span>;
+
+// Figma's field hints are Small Body 14/20.
+const HINT = cn(FIELD_HINT, "leading-5");
 
 interface PlayerFormProps {
   team: DepartmentTeam;
@@ -274,12 +278,15 @@ export function PlayerForm({ team, sport, player }: PlayerFormProps) {
         )
       }
     >
-      <SectionCard title="Player">
+      <SectionCard title="Player" relaxed>
         <div className="flex flex-col gap-2">
           <FileUpload
             key={photoKey}
             helperText="Shown on player cards and the Recognition wall"
             prompt="Drag & Drop a player photo here."
+            // Figma: the 14/20 helper line and a Choose File as wide as its label plus 24px each side (138px).
+            relaxed
+            chooseButtonClassName="w-auto px-6"
             accept={PLAYER_PHOTO_ACCEPT}
             existingUrl={player && !removePhoto ? (player.photoUrl ?? undefined) : undefined}
             onFile={(file) => {
@@ -326,7 +333,7 @@ export function PlayerForm({ team, sport, player }: PlayerFormProps) {
             inputMode="numeric"
             error={errors.number}
             hint="Must be unique on this team"
-            hintClassName={FIELD_HINT}
+            hintClassName={HINT}
             labelClassName={FIELD_LABEL}
           />
           {positions ? (
@@ -380,7 +387,7 @@ export function PlayerForm({ team, sport, player }: PlayerFormProps) {
 
       {player ? (
         // Parents are edited on the Parents tab; here, the player's own contact.
-        <SectionCard title="Player contact">
+        <SectionCard title="Player contact" relaxed>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <Input
               label="Email"
@@ -404,7 +411,7 @@ export function PlayerForm({ team, sport, player }: PlayerFormProps) {
           </div>
         </SectionCard>
       ) : (
-        <SectionCard title="Parent / guardian">
+        <SectionCard title="Parent / guardian" relaxed>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <Input
               label="Full name"

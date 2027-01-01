@@ -11,26 +11,26 @@ import apiCall from "@/utils/api-call";
 import type { GameRequest } from "@/utils/types/game-request";
 import { validateAndSetErrors } from "@/utils/validation";
 
-// "revoke" undoes an approval: the API's reject on an ACCEPTED request clears the fan from the game.
-export type ReviewAction = "accept" | "reject" | "revoke";
+// Until the game is live a decision can be switched with the same two calls (manager's rule; there is no revoke):
+// accept on a REJECTED request makes the fan the official, reject on an ACCEPTED one clears them from the game.
+export type ReviewAction = "accept" | "reject";
 
 const WORDING: Record<ReviewAction, { title: string; confirm: string; busy: string; done: string }> = {
   accept: { title: "Approve Request", confirm: "Approve", busy: "Approving…", done: "Request approved" },
   reject: { title: "Reject Request", confirm: "Reject", busy: "Rejecting…", done: "Request rejected" },
-  revoke: { title: "Revoke Approval", confirm: "Revoke", busy: "Revoking…", done: "Approval revoked" },
 };
 
 interface ReviewRequestModalProps {
   config: GameRequestConfig;
-  /** The request being approved, rejected or revoked; null = closed. */
+  /** The request being approved or rejected; null = closed. */
   target: GameRequest | null;
   action: ReviewAction;
   onClose: () => void;
   onDone: () => void;
 }
 
-// Approve or reject a per-game scorekeeper / videographer request, or revoke an approval, with an optional
-// note (shown to the fan).
+// Approve or reject a per-game scorekeeper / videographer request (or switch an earlier decision), with an
+// optional note (shown to the fan).
 export default function ReviewRequestModal({ config, target, action, onClose, onDone }: ReviewRequestModalProps) {
   const role = config.role.toLowerCase();
   const [note, setNote] = useState("");
@@ -82,11 +82,11 @@ export default function ReviewRequestModal({ config, target, action, onClose, on
               {target && !target.inPool && ` They'll also be added to your ${role} pool.`} This replaces any {role}{" "}
               already assigned to the game.
             </>
-          ) : action === "revoke" ? (
+          ) : target?.status === "ACCEPTED" ? (
             <>
-              Remove <span className="font-semibold">{name}</span> as the official {role} for{" "}
+              Reject <span className="font-semibold">{name}</span> as the official {role} for{" "}
               <span className="font-semibold">{game}</span>? Their request moves to Rejected, and you can approve
-              someone else.
+              someone else. You can change this until the game goes live.
             </>
           ) : (
             <>

@@ -74,7 +74,7 @@ function TeamColumn({ side, points, away }: { side: LiveGameSide | null; points:
     <div className={cn("flex-1 min-w-0 flex flex-col gap-3", away ? "items-end" : "items-start")}>
       <TeamLogo side={side} school={school} />
       <div className={cn(
-          "max-w-full flex items-center gap-2 @min-[300px]:gap-4",
+          "max-w-full flex items-center gap-1",
           away ? "flex-row-reverse max-[480px]:items-end" : "max-[480px]:items-start",
           "max-[480px]:flex-col-reverse max-[480px]:gap-1"
         )}>
@@ -123,9 +123,10 @@ export default function GameCard({ game }: { game: LiveGame }) {
       </div>
 
       <div className="pt-4 border-t border-[#ffffff1a] flex flex-col items-center gap-2">
-        <div className="w-full flex items-center gap-1">
+        {/* Hugs a short venue so it sits centred, as in Figma; a long one truncates. */}
+        <div className="max-w-full flex items-center gap-1">
           <Image src="/icons/icon-map-pin-18.svg" alt="" width={18} height={18} className="shrink-0" />
-          <span className="flex-1 min-w-0 text-sm leading-[19px] text-white/80 truncate" title={venue}>
+          <span className="min-w-0 text-sm leading-[19px] text-white/80 truncate" title={venue}>
             {venue || "—"}
           </span>
         </div>

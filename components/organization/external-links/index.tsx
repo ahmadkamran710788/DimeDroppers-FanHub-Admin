@@ -32,7 +32,9 @@ export default function ExternalLinksPage() {
             <ProfileLinksCard key={links.id} config={links} />
           ))}
         </div>
-        <InfoCard title="Where fans see links">{copy.whereFansSee}</InfoCard>
+        <InfoCard title="Where fans see links" className="backdrop-blur-[24px]">
+          {copy.whereFansSee}
+        </InfoCard>
       </div>
     </div>
   );

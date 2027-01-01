@@ -32,7 +32,7 @@ function StatusChip({ live }: { live: number }) {
     <span
       className={cn(
         "self-start inline-flex items-center gap-2 px-4 py-2 rounded-[99px] text-sm leading-5 whitespace-nowrap",
-        live > 0 ? "bg-[#ff455426] text-[#ff8c99]" : "bg-[#a8a8b324] text-[#a8a8b3]"
+        live > 0 ? "bg-[#ff455426] text-white" : "bg-[#a8a8b324] text-[#a8a8b3]"
       )}
     >
       <Image src={live > 0 ? "/icons/icon-dot-live.svg" : "/icons/icon-dot-idle.svg"} alt="" width={8} height={8} />

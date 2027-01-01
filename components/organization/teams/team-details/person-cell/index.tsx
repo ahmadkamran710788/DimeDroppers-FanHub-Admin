@@ -28,15 +28,15 @@ const breakable = (text: string) =>
 interface PersonCellProps {
   name: string;
   subtitle?: string | null;
-  // "md": the tournament team tables' (Semi Bold 12/18 over a 40% line, initials Semi Bold 14). "lg": the school
-  // Team detail tables' (Figma 3.4–3.6: Medium 16/24 over a 70% line, initials Medium 12/16).
+  // "md": the tournament team tables' (Semi Bold 12/18 over a 40% 12/19 line, initials Semi Bold 14). "lg": the
+  // school Team detail tables' (Figma 3.4–3.6: Medium 16/24 over a 70% 14/19 line, initials Medium 14/16).
   size?: "md" | "lg";
   // Their Fan Hub profile picture (the API's fan.avatarUrl, or a player's photo); the initials without one.
   avatarUrl?: string | null;
 }
 
 // Figma's first column in every Team detail table: the initials on a 40px 12% white circle with a faint bottom
-// edge, then the name over a faded line (12/19), 8px after it. The line is the email for staff and followers, the
+// edge, then the name over a faded line, 8px after it. The line is the email for staff and followers, the
 // grade for players ("—" when there is none). With a profile picture, it fills the circle instead of the initials.
 export default function PersonCell({ name, subtitle, size = "md", avatarUrl }: PersonCellProps) {
   const lg = size === "lg";
@@ -48,7 +48,7 @@ export default function PersonCell({ name, subtitle, size = "md", avatarUrl }: P
       <span
         className={cn(
           "relative size-10 shrink-0 overflow-hidden rounded-full bg-[#ffffff1f] shadow-[inset_0px_-1px_0px_0px_#ffffff33] flex items-center justify-center text-white",
-          lg ? "text-xs font-medium leading-4" : "text-sm font-semibold leading-[normal]"
+          lg ? "text-sm font-medium leading-4" : "text-sm font-semibold leading-[normal]"
         )}
       >
         {picture ? (
@@ -70,7 +70,7 @@ export default function PersonCell({ name, subtitle, size = "md", avatarUrl }: P
           the 80px row. */}
       <div className={cn("flex-1 min-w-0 flex flex-col gap-1 text-white", !lg && "-mb-px")}>
         <span className={cn("truncate", WRAP, lg ? "text-base font-medium leading-6" : "text-xs font-semibold leading-[18px]")}>{name}</span>
-        <span className={cn("text-xs leading-[19px] truncate", WRAP, lg ? "opacity-70" : "opacity-40")}>{subtitle ? breakable(subtitle) : "—"}</span>
+        <span className={cn("truncate", WRAP, lg ? "text-sm opacity-70" : "text-xs opacity-40", "leading-[19px]")}>{subtitle ? breakable(subtitle) : "—"}</span>
       </div>
     </div>
   );

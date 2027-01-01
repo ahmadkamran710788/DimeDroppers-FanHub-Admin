@@ -222,7 +222,7 @@ export default function AgentMessage({ message, ...actions }: AgentMessageProps)
           claude on the server).
         </p>
       )}
-      {status && <span className="text-xs leading-[19px] text-[#ffffff80]">{status}</span>}
+      {status && <span className="text-sm leading-[19px] text-[#ffffff80]">{status}</span>}
     </div>
   );
 }

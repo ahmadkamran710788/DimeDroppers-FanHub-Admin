@@ -155,8 +155,6 @@ export default function AllCampaigns({ campaigns, loading, onChanged }: AllCampa
                       <RowActionsMenu
                         ariaLabel={`Actions for ${c.title}`}
                         items={actionsFor(c)}
-                        // Figma 1401:12184: the open menu's button turns white-bordered on a 12% fill.
-                        className="aria-expanded:border-white aria-expanded:bg-[#ffffff1f]"
                       />
                     )}
                   </div>

@@ -25,6 +25,8 @@ export interface EngagementSetting {
   statusLocked?: boolean;
   // Why fans don't get the multiplier although the row allows it (its type has it switched off).
   multiplierNote?: string;
+  // The line under "Applied" on the Overview, e.g. "7 of 7 quests" (Figma 13.1); omitted when unknown.
+  multiplierDetail?: string;
 }
 
 // SAMPLE DATA — Quests and Arcade have no endpoint yet (they are not part of the engagement API
@@ -52,7 +54,8 @@ const curated = (
   visibility: true,
 });
 
-// Overview rows for the two types without an API, listed after the three real ones.
+// Overview rows for the two types without an API, listed after the three real ones. Arcade is off, as Figma 13.1
+// draws it (its tab is hidden too).
 export const SAMPLE_CAMPAIGN_TYPES: (EngagementSetting & { id: CampaignTypeId })[] = [
   {
     ...curated(
@@ -64,6 +67,7 @@ export const SAMPLE_CAMPAIGN_TYPES: (EngagementSetting & { id: CampaignTypeId })
       "Show quest progress and completion stats."
     ),
     id: "quests",
+    multiplierDetail: "5 of 5 quests",
   },
   {
     ...curated(
@@ -75,6 +79,8 @@ export const SAMPLE_CAMPAIGN_TYPES: (EngagementSetting & { id: CampaignTypeId })
       "Show arcade progress and completion stats."
     ),
     id: "arcade",
+    active: false,
+    multiplier: false,
   },
 ];
 
@@ -84,19 +90,22 @@ export const QUEST_STATS: Stat[] = [
   { label: "Active", value: "4", caption: "of 7 available" },
   { label: "Total started", value: "2,310", caption: "Last 30 days" },
   { label: "Avg. steps done", value: "3.4", caption: "Of 5 steps per quest" },
-  { label: "Completion rate", value: "44%", caption: "Of started quests" },
+  { label: "Completion rate", value: "44", unit: "%", caption: "Of started quests" },
 ];
 
 const quest = (id: string, name: string, description: string, liveSince: string, visibilityHint: string) =>
   curated("Quests do not require participation threshold", id, name, description, liveSince, visibilityHint);
 
-// Quests curated by Dime Droppers that this school can switch on.
+// Quests curated by Dime Droppers that this school can switch on. Tournament Champion is off, as Figma 13.6 draws it.
 export const QUESTS: EngagementSetting[] = [
   quest("season-loyalty", "Season Loyalty", "Attend, vote, and predict across the full season.", "2025-05-01", "Show quest progress and rewards."),
   quest("game-day-hero", "Game-Day Hero", "Complete every game-day activity in a single match.", "2025-05-01", "Show step-by-step progress."),
   quest("triple-threat", "Triple Threat", "Vote, predict, and complete a challenge in one game.", "2025-04-15", "Show progress checklist to fans."),
   quest("fan-of-the-month", "Fan of the Month", "Top engagement across all activities for the month.", "2025-04-10", "Show monthly leaderboard."),
-  quest("tournament-champion", "Tournament Champion", "Win predictions across an entire tournament bracket.", "2025-04-05", "Show bracket progress live."),
+  {
+    ...quest("tournament-champion", "Tournament Champion", "Win predictions across an entire tournament bracket.", "2025-04-05", "Show bracket progress live."),
+    active: false,
+  },
 ];
 
 export const ARCADE_STATS: Stat[] = [

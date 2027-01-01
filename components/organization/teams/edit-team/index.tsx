@@ -14,7 +14,11 @@ import { findTeam, useOrgTeams, type Department, type DepartmentTeam } from "@/c
 import { useSetup } from "@/context/setup";
 import apiCall from "@/utils/api-call";
 import { routes } from "@/utils/routes";
+import { cn } from "@/utils/cn";
 import { validateAndSetErrors } from "@/utils/validation";
+
+// Figma's field hints are Small Body 14/20.
+const HINT = cn(FIELD_HINT, "leading-5");
 
 interface EditTeamFormProps {
   team: DepartmentTeam;
@@ -98,7 +102,7 @@ function EditTeamForm({ team, sport, departments, fromTeams }: EditTeamFormProps
         />
       }
     >
-      <SectionCard title="Team details">
+      <SectionCard title="Team details" relaxed>
         <Input
           label="Team name"
           name="teamName"
@@ -116,7 +120,7 @@ function EditTeamForm({ team, sport, departments, fromTeams }: EditTeamFormProps
           placeholder="TLAM"
           error={errors.shortName}
           hint="Shown on scoreboards and game cards"
-          hintClassName={FIELD_HINT}
+          hintClassName={HINT}
           labelClassName={FIELD_LABEL}
         />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">

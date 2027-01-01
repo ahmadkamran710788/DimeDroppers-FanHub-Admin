@@ -197,11 +197,9 @@ function CampaignForm({ campaign, onPartialSave }: CampaignFormProps) {
         <WizardFooter
           onBack={() => router.push(routes.ui.buyTickets)}
           backLabel="Cancel"
-          primaryLabel={saving ? "Saving…" : isEdit ? "Save changes" : "Create campaign"}
+          primaryLabel={saving ? "Saving…" : isEdit ? "Save Changes" : "Create Campaign"}
           onPrimary={() => void handleSave()}
           primaryDisabled={saving}
-          // Figma: 177px, the label centred.
-          primaryClassName="w-[177px] px-0"
         />
       }
     >
@@ -256,10 +254,11 @@ function CampaignForm({ campaign, onPartialSave }: CampaignFormProps) {
             <Button
               variant="glass"
               size="compact"
-              label="+ Add ticket"
+              label="+ Add Ticket"
               onClick={() => setRows((prev) => [...prev, newRow()])}
               disabled={rows.length >= MAX_TICKETS}
-              className="self-start px-4"
+              // Figma "Button / Secondary small": 40px, 24px in.
+              className="self-start px-6"
             />
           </div>
         )}
