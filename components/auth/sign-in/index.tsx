@@ -19,7 +19,7 @@ import { setFanhubSchoolId, setSponsorAccount } from "@/utils/auth/session";
 import { getSavedSchool } from "@/utils/fanhub/get-saved-school";
 import { getPostAuthRoute } from "@/utils/fanhub/get-resume-step";
 import { useAuth } from "@/context/auth";
-import type { AuthSession } from "@/utils/types/auth";
+import { SUPER_ADMIN_ROLE, type AuthSession } from "@/utils/types/auth";
 import { signInSchema } from "@/components/auth/schema";
 
 interface SignInForm {
@@ -93,6 +93,11 @@ export default function SignIn({ legalLinks }: SignInProps) {
       if (session?.role === "SPONSOR") {
         if (session.sponsor) setSponsorAccount(session.sponsor);
         window.location.replace(routes.ui.sponsor.sponsorships);
+        return;
+      }
+      // The super admin has one page, the Graphics Studio; a full-page navigation for the same reason.
+      if (session?.role === SUPER_ADMIN_ROLE) {
+        window.location.replace(routes.ui.superAdmin.graphicsStudio);
         return;
       }
       if (session?.organization?.id) {

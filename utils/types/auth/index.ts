@@ -3,8 +3,13 @@
 import type { SponsorBrandProfile } from "@/utils/types/sponsor-profile";
 
 // The login account's role. The one sign-in serves both: ORGANISER → the organisation panel (school or
-// tournament by organizationType), SPONSOR → the sponsor panel.
-export type AccountRole = "ORGANISER" | "SPONSOR";
+// tournament by organizationType), SPONSOR → the sponsor panel, the super admin → the Graphics Studio.
+//
+// The backend has no super admin role yet, so this name is a guess: sign-in, proxy.ts and the auth context
+// all read it from here, and it's the one place to change when the backend decides.
+export const SUPER_ADMIN_ROLE = "SUPER_ADMIN";
+
+export type AccountRole = "ORGANISER" | "SPONSOR" | typeof SUPER_ADMIN_ROLE;
 
 export interface AuthOrganization {
   id: string;
