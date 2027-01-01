@@ -85,12 +85,14 @@ export default function StatCard({
           roomy ? "leading-[56px]" : "leading-[52px]",
           // Level with the number beside it, even when one of them is a size smaller.
           "max-sm:self-baseline max-sm:w-full",
-          phoneValueStyle(value),
+          // The unit counts too: with it, "12,480 ACTIVE" is as long as a big amount.
+          phoneValueStyle(unit ? `${value} ${unit}` : value),
           value === "0" && !plainZero && (relaxed ? "opacity-25" : "opacity-40")
         )}
       >
         {value}
-        {unit && <span className="text-[28px] leading-9 uppercase">{/^\w/.test(unit) ? ` ${unit}` : unit}</span>}
+        {/* On phones the unit shrinks with the number (28 beside 48; 16 beside the phones' 28). */}
+        {unit && <span className="text-[28px] leading-9 max-sm:text-base max-sm:leading-none uppercase">{/^\w/.test(unit) ? ` ${unit}` : unit}</span>}
       </p>
       <div
         className={cn(
