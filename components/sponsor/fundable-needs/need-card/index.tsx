@@ -32,7 +32,7 @@ export default function NeedCard({ need, selected, onSelect }: NeedCardProps) {
       )}
     >
       <div className="flex justify-between gap-2 items-center">
-        <span className="text-[12px] font-bold tracking-[1.2px] uppercase px-[10px] py-[5px] rounded-full bg-[#1f1f1f] text-[#e0e0e0] sm:truncate max-sm:rounded-xl">
+        <span className="text-[12px] font-bold tracking-[1.2px] uppercase px-[10px] py-[5px] max-sm:px-2 max-sm:py-0.5 rounded-full bg-[#1f1f1f] text-[#e0e0e0] sm:truncate max-sm:rounded-xl">
           {need.category.name}
         </span>
         <span
@@ -49,6 +49,7 @@ export default function NeedCard({ need, selected, onSelect }: NeedCardProps) {
         <div className="min-w-0">
           <div className="text-[14px] text-[#bdbdbd] sm:truncate">{need.organization.name}</div>
           <h3 className="mt-1 text-[19px] leading-[1.25] font-bold break-words">{need.title}</h3>
+          {need.subcategory && <p className="mt-1 text-[13px] leading-[1.4] text-[#a8a8a8]">{need.subcategory.name}</p>}
         </div>
       </div>
       <div className="flex flex-col gap-2">

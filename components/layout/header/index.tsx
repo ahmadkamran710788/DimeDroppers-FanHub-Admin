@@ -68,8 +68,8 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
         className={cn(
           // Redesign "Topbar": 80px with its 1px bottom border, 40px in, 24px between the parts.
           // z-20 keeps header tooltips above the page content (main is z-10).
-          // Phones: 12px between them, so the title has room.
-          "relative z-20 h-20 flex items-center gap-3 max-[359px]:gap-2 sm:gap-6 px-4 lg:px-10 shrink-0",
+          // Phones: 12px between them and 36px round buttons with 20px icons, so the title has room and isn't dwarfed.
+          "relative z-20 h-20 flex items-center gap-3 max-[359px]:gap-1.5 sm:gap-6 px-4 lg:px-10 shrink-0",
           "bg-[#00000099] border-b border-[#ffffff26]",
           className
         )}
@@ -78,25 +78,25 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
           <button
             type="button"
             onClick={onMenuClick}
-            className="lg:hidden w-8 h-8 shrink-0 flex items-center justify-center text-white"
+            className="lg:hidden w-8 h-8 max-sm:-ml-1 shrink-0 flex items-center justify-center text-white"
             aria-label="Open menu"
           >
             <Menu className="w-6 h-6" />
           </button>
         )}
         {/* On phones the title wraps onto a second line instead of being cut off. */}
-        <h1 className="flex-1 min-w-0 line-clamp-2 sm:line-clamp-1 font-display font-extrabold text-lg max-[359px]:text-base leading-5 sm:text-xl lg:text-[28px] lg:leading-9 uppercase text-white">
+        <h1 className="flex-1 min-w-0 line-clamp-2 sm:line-clamp-1 font-display font-extrabold text-xl max-[359px]:text-lg leading-[22px] max-[359px]:leading-5 sm:leading-5 lg:text-[28px] lg:leading-9 uppercase text-white">
           {title}
         </h1>
 
         {/* Figma "Ask FanHub AI": a 42px pill with a 1px pink-to-blue rim (the CTA gradient) and a 24px icon; on FanHub AI
-            itself (Figma 8.1–8.5) filled with that gradient and a white 24px zap. On phones only the icon shows, in a 40px circle. */}
+            itself (Figma 8.1–8.5) filled with that gradient and a white 24px zap. On phones only the icon shows, in a 36px circle. */}
         <Link
           href={routes.ui.fanhubAi}
           aria-label="Ask FanHub AI"
           aria-current={onFanhubAi ? "page" : undefined}
           className={cn(
-            "shrink-0 inline-flex items-center justify-center sm:justify-start gap-2 size-10 sm:size-auto sm:min-w-[180px] rounded-[99px] text-base font-semibold leading-6 text-white",
+            "shrink-0 inline-flex items-center justify-center sm:justify-start gap-2 size-9 sm:size-auto sm:min-w-[180px] rounded-[99px] text-base font-semibold leading-6 text-white",
             // Filled, the rim doesn't show in Figma: the gradient runs under a clear 1px border (same 180×42 size).
             onFanhubAi
               ? "sm:px-4 sm:py-2 border border-transparent bg-origin-border bg-[linear-gradient(197.5deg,#ff34bf_12.48%,#638bfe_100.02%)]"
@@ -107,7 +107,7 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
           {onFanhubAi ? (
             <Image src="/icons/icon-zap.svg" alt="" width={24} height={24} className="shrink-0 size-5 sm:size-6" />
           ) : (
-            <Image src="/icons/icon-sparkles.svg" alt="" width={24} height={24} className="shrink-0" />
+            <Image src="/icons/icon-sparkles.svg" alt="" width={24} height={24} className="shrink-0 size-5 sm:size-6" />
           )}
           <span className="hidden sm:inline">Ask FanHub AI</span>
         </Link>
@@ -115,10 +115,10 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
         {/* Nothing sends notifications yet, so the design's unread dot isn't shown. */}
         <button
           type="button"
-          className="relative size-10 shrink-0 rounded-full bg-[#ffffff0f]"
+          className="relative size-10 max-sm:size-9 shrink-0 rounded-full bg-[#ffffff0f]"
           aria-label="Notifications"
         >
-          <Image src="/icons/icon-bell-redesign.svg" alt="" width={24} height={24} className="absolute left-2 top-[8.5px]" />
+          <Image src="/icons/icon-bell-redesign.svg" alt="" width={24} height={24} className="absolute left-2 top-[8.5px] max-sm:top-2 max-sm:size-5" />
         </button>
 
         {/* Figma "Organization": the 200px name block, then the 40px avatar 16px after it. Below 1280px the name
@@ -147,7 +147,12 @@ export default function Header({ className, title = "Setup Wizard", onMenuClick 
             onClick={() => (open ? close() : setOpen(true))}
             className="flex shrink-0 items-center rounded-full focus:outline-none"
           >
-            <ProfileAvatar logoUrl={savedSchool?.logoUrl} initials={org?.name ? orgInitials(org.name) : undefined} />
+            <ProfileAvatar
+              logoUrl={savedSchool?.logoUrl}
+              initials={org?.name ? orgInitials(org.name) : undefined}
+              className="max-sm:size-9"
+              imageClassName="max-sm:w-[29px] max-sm:h-[30.5px]"
+            />
           </button>
         </div>
       </header>

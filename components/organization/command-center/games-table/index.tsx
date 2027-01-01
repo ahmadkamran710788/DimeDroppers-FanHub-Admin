@@ -81,7 +81,7 @@ function GameRow({ row, actions }: RowProps) {
         </div>
         {/* STATUS: Figma's 24px tag */}
         <div className="@max-[860px]:order-7 @max-[860px]:justify-end @max-[860px]:pr-4 @max-[860px]:py-2 min-w-0 px-2 py-4 flex items-center">
-          <GameStatusTag state={row.status.state} label={row.status.label} className="py-1 text-sm leading-4" />
+          <GameStatusTag state={row.status.state} label={row.status.label} className="py-1 max-sm:py-0.5 text-sm leading-4" />
         </div>
         {/* ACTIONS */}
         <div className="@max-[860px]:order-2 pr-4 py-4 flex items-center justify-end">

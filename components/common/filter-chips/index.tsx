@@ -63,8 +63,8 @@ export default function FilterChips<T extends string>(props: FilterChipsProps<T>
             className={cn(
               "max-w-full text-left disabled:opacity-40 disabled:cursor-not-allowed",
               pill
-                ? "min-h-11 px-4 py-1 rounded-full border text-[15px] font-semibold inline-flex items-center gap-1.5"
-                : "min-h-10 px-4 py-1 rounded-lg outline outline-1 text-sm font-medium transition-colors",
+                ? "min-h-11 max-sm:min-h-9 px-4 max-sm:px-3 py-1 rounded-full border text-[15px] font-semibold inline-flex items-center gap-1.5"
+                : "min-h-10 max-sm:min-h-9 px-4 max-sm:px-3 py-1 rounded-lg outline outline-1 text-sm font-medium transition-colors",
               pill
                 ? active
                   ? "bg-[#2a2148] text-white border-[#8b6dff]"

@@ -66,6 +66,8 @@ export default function FundableNeeds() {
   // The categories for the tiles; null while loading, undefined when it failed.
   const [options, setOptions] = useState<NeedOptions | null | undefined>(null);
   const [category, setCategory] = useState("");
+  // One of that category's subcategories; "" for all of them.
+  const [subcategory, setSubcategory] = useState("");
   const [status, setStatus] = useState<NeedStatus | "">("");
   const [page, setPage] = useState(1);
   // Bumped to load the list and the stats again (Retry, or after a cancel).
@@ -95,26 +97,35 @@ export default function FundableNeeds() {
     };
   }, [summaryKey]);
 
-  const listKey = `${category}|${status}|${page}|${reloads}`;
+  const listKey = `${category}|${subcategory}|${status}|${page}|${reloads}`;
   useEffect(() => {
     let cancelled = false;
     sponsorRequest<Paged<OrgNeedListItem>>("GET", routes.api.orgNeeds, {
-      params: { categoryCode: category || undefined, status: status || undefined, page, limit: NEEDS_PAGE_SIZE },
+      params: {
+        categoryCode: category || undefined,
+        subcategoryCode: subcategory || undefined,
+        status: status || undefined,
+        page,
+        limit: NEEDS_PAGE_SIZE,
+      },
     }).then((r) => {
       if (!cancelled) setList({ key: listKey, view: r.view, error: r.view ? undefined : r.message });
     });
     return () => {
       cancelled = true;
     };
-  }, [listKey, category, status, page]);
+  }, [listKey, category, subcategory, status, page]);
 
   const current = list?.key === listKey ? list : null;
   const needs = current?.view?.items ?? [];
   const total = current?.view?.pagination.total ?? 0;
-  const categoryName = options?.categories.find((c) => c.code === category)?.name;
-  const typeName = categoryName ? categoryName.toLowerCase() : "matching";
+  const picked = options?.categories.find((c) => c.code === category);
+  const categoryName = picked?.name;
+  const subcategories = picked?.subcategories ?? [];
+  const subcategoryName = subcategories.find((s) => s.code === subcategory)?.name;
+  const typeName = subcategoryName ? `“${subcategoryName}”` : categoryName ? categoryName.toLowerCase() : "matching";
   const statusLabel = NEED_STATUS_FILTERS.find((o) => o.value === status)?.label ?? "All statuses";
-  const openCreate = () => router.push(routes.ui.createFundableNeed(category || undefined));
+  const openCreate = () => router.push(routes.ui.createFundableNeed(category || undefined, subcategory || undefined));
 
   // A new filter starts again from page 1.
   const filter = (apply: () => void) => {
@@ -158,7 +169,12 @@ export default function FundableNeeds() {
         categories={options?.categories ?? null}
         failed={options === undefined}
         value={category}
-        onChange={(code) => filter(() => setCategory(code))}
+        onChange={(code) =>
+          filter(() => {
+            setCategory(code);
+            setSubcategory("");
+          })
+        }
       />
 
       <section className="rounded-[8px] bg-surface-06 isolate text-white">
@@ -166,14 +182,26 @@ export default function FundableNeeds() {
           <div className="flex flex-col gap-1">
             <h3 className="font-display font-black text-xl lg:text-[28px] uppercase leading-tight">Existing needs</h3>
             <span className="text-sm text-white/60">
-              {`${categoryName ?? "All types"}${current?.view ? ` · ${plural(total, "need")}` : ""}`}
+              {`${categoryName ?? "All types"}${subcategoryName ? ` · ${subcategoryName}` : ""}${current?.view ? ` · ${plural(total, "need")}` : ""}`}
             </span>
           </div>
-          <FilterChipMenu
-            label={statusLabel}
-            ariaLabel="Filter by status"
-            items={NEED_STATUS_FILTERS.map((o) => ({ label: o.label, onSelect: () => filter(() => setStatus(o.value)) }))}
-          />
+          <div className="flex min-w-0 flex-wrap gap-3">
+            {subcategories.length > 0 && (
+              <FilterChipMenu
+                label={subcategoryName ?? "All subcategories"}
+                ariaLabel="Filter by subcategory"
+                items={[{ code: "", name: "All subcategories" }, ...subcategories].map((s) => ({
+                  label: s.name,
+                  onSelect: () => filter(() => setSubcategory(s.code)),
+                }))}
+              />
+            )}
+            <FilterChipMenu
+              label={statusLabel}
+              ariaLabel="Filter by status"
+              items={NEED_STATUS_FILTERS.map((o) => ({ label: o.label, onSelect: () => filter(() => setStatus(o.value)) }))}
+            />
+          </div>
         </div>
         {!current ? (
           <div className="py-10">
@@ -188,7 +216,7 @@ export default function FundableNeeds() {
           <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
             <p className="font-semibold">{`No ${status ? `${statusLabel.toLowerCase()} ` : ""}${typeName} needs yet`}</p>
             <p className="max-w-[420px] text-sm leading-[1.5] text-white/60">Create one so sponsors can see what this would fund.</p>
-            <Button variant="outline" label={`Create a ${typeName} need`} onClick={openCreate} />
+            <Button variant="outline" label="Create a need" onClick={openCreate} />
           </div>
         ) : (
           <>

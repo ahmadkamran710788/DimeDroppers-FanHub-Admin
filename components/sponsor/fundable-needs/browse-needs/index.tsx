@@ -12,7 +12,7 @@ import Loader from "@/components/common/loader";
 import Pagination from "@/components/common/pagination";
 import StatCard, { type Stat } from "@/components/common/stat-card";
 import { type SponsorStore, useSponsorStores } from "@/components/sponsor/find-organizations/use-sponsor-stores";
-import { sponsorRequest } from "@/components/sponsor/sponsor-api";
+import { sponsorList, sponsorRequest } from "@/components/sponsor/sponsor-api";
 import { CARD, HINT, HINT_LINK, OUTLINE_BUTTON } from "@/components/sponsor/styles";
 import FundPanel from "@/components/sponsor/fundable-needs/fund-panel";
 import NeedCard from "@/components/sponsor/fundable-needs/need-card";
@@ -21,14 +21,13 @@ import {
   ALL_STORES,
   ANYWHERE,
   AREA_OPTIONS,
-  CATEGORY_CHIPS,
   DEFAULT_RADIUS,
   NEEDS_PAGE_SIZE,
   SORT_OPTIONS,
   URGENT_DAYS,
   dollars,
 } from "@/components/sponsor/fundable-needs/data";
-import type { NeedSponsorSort, Paged, SponsorNeedListItem, SponsorNeedsSummary } from "@/utils/types/needs";
+import type { NeedCategoryOption, NeedSponsorSort, Paged, SponsorNeedListItem, SponsorNeedsSummary } from "@/utils/types/needs";
 
 // A response for one set of filters (key); a newer key means it's still loading.
 interface Loaded<T> {
@@ -82,6 +81,16 @@ function storeNames(stores: SponsorStore[]): Map<string, string> {
   );
 }
 
+// "All" and one chip per category (or subcategory).
+const chipsOf = (rows: { code: string; name: string }[]) => [
+  { value: ALL_CATEGORIES, label: "All" },
+  ...rows.map((r) => ({ value: r.code, label: r.name })),
+];
+
+// On phones the chips are one row that scrolls sideways: up to 21 of them would push the needs off the screen.
+const CHIP_ROW =
+  "max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&>button]:shrink-0 max-sm:[&>button]:max-w-none";
+
 interface BrowseNeedsProps {
   // Bumped by the page after a payment: the stats and the list load again.
   refresh: number;
@@ -94,7 +103,11 @@ interface BrowseNeedsProps {
 export default function BrowseNeeds({ refresh, onFunded }: BrowseNeedsProps) {
   // null while the stores load; the area waits for them, so the list isn't loaded twice.
   const stores = useSponsorStores();
+  // The category chips; only "All" until they load (or when they don't: the needs still show).
+  const [categories, setCategories] = useState<NeedCategoryOption[]>([]);
   const [category, setCategory] = useState(ALL_CATEGORIES);
+  // One of that category's subcategories, or ALL_CATEGORIES.
+  const [subcategory, setSubcategory] = useState(ALL_CATEGORIES);
   // The store the needs are near: one of the sponsor's ids, or ALL_STORES.
   const [storeId, setStoreId] = useState(ALL_STORES);
   // null = the default: 25 mi around all stores, or anywhere for a sponsor without stores.
@@ -120,7 +133,17 @@ export default function BrowseNeeds({ refresh, onFunded }: BrowseNeedsProps) {
   const sortInUse: NeedSponsorSort = area === ANYWHERE && sort === "NEAREST" ? "CLOSING_SOONEST" : sort;
 
   const summaryKey = `${area}|${locationIds}|${reloads}|${refresh}`;
-  const listKey = `${category}|${area}|${locationIds}|${sortInUse}|${page}|${reloads}|${refresh}`;
+  const listKey = `${category}|${subcategory}|${area}|${locationIds}|${sortInUse}|${page}|${reloads}|${refresh}`;
+
+  useEffect(() => {
+    let cancelled = false;
+    sponsorList<NeedCategoryOption>(routes.api.sponsorNeedCategories).then((r) => {
+      if (!cancelled && r.items) setCategories(r.items.filter((c) => c.isEnabled));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -139,6 +162,7 @@ export default function BrowseNeeds({ refresh, onFunded }: BrowseNeedsProps) {
     sponsorRequest<Paged<SponsorNeedListItem>>("GET", routes.api.sponsorNeeds, {
       params: {
         categoryCode: category === ALL_CATEGORIES ? undefined : category,
+        subcategoryCode: subcategory === ALL_CATEGORIES ? undefined : subcategory,
         ...near,
         sort: sortInUse,
         page,
@@ -150,7 +174,7 @@ export default function BrowseNeeds({ refresh, onFunded }: BrowseNeedsProps) {
     return () => {
       cancelled = true;
     };
-  }, [category, area, locationIds, sortInUse, page, listKey]);
+  }, [category, subcategory, area, locationIds, sortInUse, page, listKey]);
 
   // Shown once the stores are in too: a sponsor without any never sees the answer for an area it doesn't have.
   const currentSummary = storesReady && summary?.key === summaryKey ? summary : null;
@@ -165,6 +189,7 @@ export default function BrowseNeeds({ refresh, onFunded }: BrowseNeedsProps) {
     setPage(1);
   };
 
+  const subcategories = categories.find((c) => c.code === category)?.subcategories ?? [];
   const areaLabel = AREA_OPTIONS.find((o) => o.value === area)?.label ?? "Anywhere";
   const sortLabel = SORT_OPTIONS.find((o) => o.value === sortInUse)?.label ?? "";
 
@@ -200,13 +225,32 @@ export default function BrowseNeeds({ refresh, onFunded }: BrowseNeedsProps) {
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap gap-4 items-center justify-between">
-          <FilterChips
-            variant="pill"
-            ariaLabel="Category"
-            options={CATEGORY_CHIPS}
-            value={category}
-            onChange={(value) => filter(() => setCategory(value))}
-          />
+          <div className="flex min-w-0 flex-col gap-4">
+            <FilterChips
+              variant="pill"
+              ariaLabel="Category"
+              options={chipsOf(categories)}
+              value={category}
+              onChange={(value) =>
+                filter(() => {
+                  setCategory(value);
+                  setSubcategory(ALL_CATEGORIES);
+                })
+              }
+              className={CHIP_ROW}
+            />
+            {/* The picked category's own needs, set in from the row above. */}
+            {subcategories.length > 0 && (
+              <FilterChips
+                variant="pill"
+                ariaLabel="Subcategory"
+                options={chipsOf(subcategories)}
+                value={subcategory}
+                onChange={(value) => filter(() => setSubcategory(value))}
+                className={cn(CHIP_ROW, "border-l-2 border-[#8b6dff] pl-4")}
+              />
+            )}
+          </div>
           <div className="flex gap-3 flex-wrap">
             {hasStores && (
               <>

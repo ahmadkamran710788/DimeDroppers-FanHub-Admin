@@ -120,7 +120,7 @@ function MainLogoCard({ option, main, logos, list, brandName, onChoose }: MainLo
           imageClassName={round ? "p-0" : "p-2"}
         />
         {main && (
-          <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap bg-[#2a2148] text-[#d9ccff]">
+          <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 max-sm:px-2 max-sm:py-0.5 text-xs font-bold whitespace-nowrap bg-[#2a2148] text-[#d9ccff]">
             <Check className="size-3.5" strokeWidth={3} />
             Main logo
           </span>

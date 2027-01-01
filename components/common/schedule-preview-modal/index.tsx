@@ -144,7 +144,7 @@ export default function SchedulePreviewModal({
                 </div>
               </div>
               {homeAway && (
-                <span className="shrink-0 rounded-full bg-midnight-navy/10 px-2.5 py-1 text-xs font-medium text-midnight-navy/70">
+                <span className="shrink-0 rounded-full bg-midnight-navy/10 px-2.5 py-1 max-sm:px-2 max-sm:py-0.5 text-xs font-medium text-midnight-navy/70">
                   {homeAway}
                 </span>
               )}

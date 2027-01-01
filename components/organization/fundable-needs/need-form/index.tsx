@@ -14,6 +14,7 @@ import SectionCard from "@/components/common/section-card";
 import Select from "@/components/common/select";
 import Textarea from "@/components/common/textarea";
 import WizardFooter from "@/components/common/wizard-footer";
+import NeedDetailFields from "@/components/organization/fundable-needs/need-detail-fields";
 import NeedPreview from "@/components/organization/fundable-needs/need-preview";
 import {
   COMING_SOON,
@@ -21,6 +22,8 @@ import {
   TITLE_MAX,
   WHY_MAX,
   categoryLook,
+  detailInputs,
+  detailValues,
   eventOptionLabel,
   forLabel,
   gameTime,
@@ -45,6 +48,9 @@ import type {
 // What's typed so far. The goal is the dollars as typed; it's sent as cents.
 interface Draft {
   categoryCode: string;
+  subcategoryCode: string;
+  // The subcategory's own fields as typed, by key.
+  details: Record<string, string>;
   eventId: string;
   teamId: string;
   // A school's end date, YYYY-MM-DD.
@@ -57,6 +63,8 @@ interface Draft {
 
 const EMPTY: Draft = {
   categoryCode: "",
+  subcategoryCode: "",
+  details: {},
   eventId: "",
   teamId: "",
   endDate: "",
@@ -67,22 +75,35 @@ const EMPTY: Draft = {
 };
 
 // The API's field names; a 400 naming one of them is shown under that field.
-const FIELD_PATHS = ["categoryCode", "eventId", "endDate", "teamId", "title", "description", "whyItMatters", "goalCents"];
+const FIELD_PATHS = [
+  "categoryCode",
+  "subcategoryCode",
+  "eventId",
+  "endDate",
+  "teamId",
+  "title",
+  "description",
+  "whyItMatters",
+  "goalCents",
+];
 
 // The form's fields → the error each one clears when it changes.
 const ERROR_KEY: Partial<Record<keyof Draft, string>> = { goal: "goalCents" };
 
 // A new need starts on the category it was created from when that one is switched on, or on the only one
-// that is.
-function newDraft(options: NeedOptions, initialCategory?: string): Draft {
+// that is; and on the subcategory it was created from when that category has it.
+function newDraft(options: NeedOptions, initialCategory?: string, initialSubcategory?: string): Draft {
   const enabled = options.categories.filter((c) => c.isEnabled);
   const start = enabled.find((c) => c.code === initialCategory) ?? (enabled.length === 1 ? enabled[0] : undefined);
-  return { ...EMPTY, categoryCode: start?.code ?? "" };
+  const subcategory = start?.subcategories?.find((s) => s.code === initialSubcategory);
+  return { ...EMPTY, categoryCode: start?.code ?? "", subcategoryCode: subcategory?.code ?? "" };
 }
 
 const draftOf = (need: OrgNeedDetail): Draft => ({
   ...EMPTY,
   categoryCode: need.category.code,
+  subcategoryCode: need.subcategory?.code ?? "",
+  details: detailInputs(need.details),
   eventId: need.event?.id ?? "",
   teamId: need.team?.id ?? "",
   title: need.title,
@@ -101,14 +122,15 @@ interface Loaded {
 interface NeedFormProps {
   // Set to edit that need instead of creating one.
   needId?: string;
-  // Create: the category code to start on (from the list's type filter).
+  // Create: the category and subcategory codes to start on (from the list's filters).
   initialCategory?: string;
+  initialSubcategory?: string;
 }
 
 // Create a fundable need (POST /fanhub/org/needs) or edit one (PATCH, while spending is open). A tournament's
 // need is for one of its events and ends with it; a school's ends at the end of the day it picks. Either can
 // name a team. The preview beside the form shows it as sponsors will see it.
-export default function NeedForm({ needId, initialCategory }: NeedFormProps) {
+export default function NeedForm({ needId, initialCategory, initialSubcategory }: NeedFormProps) {
   const router = useRouter();
   const editing = needId !== undefined;
   // Bumped to load again (Try again, or after a 409 on save).
@@ -139,9 +161,14 @@ export default function NeedForm({ needId, initialCategory }: NeedFormProps) {
   const need = current?.need;
   // The draft starts once everything it needs has loaded (again after a reload).
   if (!draft && options && !current?.error && (!editing || need)) {
-    setDraft(editing && need ? draftOf(need) : newDraft(options, initialCategory));
+    setDraft(editing && need ? draftOf(need) : newDraft(options, initialCategory, initialSubcategory));
   }
 
+  const category = options?.categories.find((c) => c.code === draft?.categoryCode);
+  const subcategories = category?.subcategories ?? [];
+  // The subcategory's own fields. Editing: from the need, so they show even if it has been switched off since.
+  const detailFields =
+    (editing ? need?.details : subcategories.find((s) => s.code === draft?.subcategoryCode)?.fields) ?? [];
   const scope = need?.scope ?? options?.scope;
   // Creating: a tournament's teams follow the chosen event; a school's are its own.
   const teamsKey =
@@ -169,12 +196,25 @@ export default function NeedForm({ needId, initialCategory }: NeedFormProps) {
     if (keys.some((k) => errors[k])) setErrors((prev) => ({ ...prev, ...Object.fromEntries(keys.map((k) => [k, ""])) }));
   };
 
+  // Another subcategory has other fields, so what was typed (and its errors) goes.
+  const pickSubcategory = (patch: Pick<Draft, "subcategoryCode"> & Partial<Pick<Draft, "categoryCode">>) => {
+    update({ ...patch, details: {} });
+    setErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => !k.startsWith("details."))));
+  };
+
+  const updateDetail = (key: string, value: string) => {
+    setDraft((prev) => prev && { ...prev, details: { ...prev.details, [key]: value } });
+    if (errors[`details.${key}`]) setErrors((prev) => ({ ...prev, [`details.${key}`]: "" }));
+  };
+
   async function save() {
     if (!draft || !options || saving || readOnly) return;
     const goalCents = dollarsToCents(draft.goal);
     const schema = needSchema({
       scope: scope ?? options.scope,
       editing,
+      hasSubcategories: subcategories.length > 0,
+      detailFields,
       goalMinCents: options.limits.goalCentsMin,
       goalMaxCents: options.limits.goalCentsMax,
       endDateRange: options.endDateRange,
@@ -182,6 +222,8 @@ export default function NeedForm({ needId, initialCategory }: NeedFormProps) {
     });
     const values = {
       categoryCode: draft.categoryCode,
+      subcategoryCode: draft.subcategoryCode,
+      details: draft.details,
       eventId: draft.eventId,
       endDate: draft.endDate,
       title: draft.title,
@@ -194,6 +236,7 @@ export default function NeedForm({ needId, initialCategory }: NeedFormProps) {
     const title = draft.title.trim();
     const description = draft.description.trim();
     const why = draft.whyItMatters.trim();
+    const details = detailValues(detailFields, draft.details);
     let request: Promise<{ status: number; view?: OrgNeedListItem; message?: string; errors?: { path: string; message: string }[] }>;
     if (editing && need) {
       // Only what changed; an emptied "why it matters" clears it.
@@ -202,6 +245,10 @@ export default function NeedForm({ needId, initialCategory }: NeedFormProps) {
       if (description !== need.description) body.description = description;
       if (why !== (need.whyItMatters ?? "")) body.whyItMatters = why || null;
       if (goalCents !== need.money.goalCents) body.goalCents = goalCents;
+      // The API replaces the whole set, so all of them go when one changed. Same fields in the same order on
+      // both sides, so equal text means nothing changed.
+      const savedDetails = detailValues(detailFields, detailInputs(need.details));
+      if (JSON.stringify(details) !== JSON.stringify(savedDetails)) body.details = details;
       if (Object.keys(body).length === 0) {
         toast("No changes to save.");
         return;
@@ -210,6 +257,7 @@ export default function NeedForm({ needId, initialCategory }: NeedFormProps) {
     } else {
       const body: CreateNeedRequest = {
         categoryCode: draft.categoryCode,
+        ...(draft.subcategoryCode && { subcategoryCode: draft.subcategoryCode }),
         ...(options.scope === "EVENT" ? { eventId: draft.eventId } : { endDate: draft.endDate }),
         // "No specific team" leaves it out: the API takes a team's id or nothing (null is a 400).
         ...(draft.teamId && { teamId: draft.teamId }),
@@ -217,6 +265,7 @@ export default function NeedForm({ needId, initialCategory }: NeedFormProps) {
         description,
         ...(why && { whyItMatters: why }),
         goalCents,
+        ...(Object.keys(details).length > 0 && { details }),
       };
       request = sponsorRequest<OrgNeedListItem>("POST", routes.api.orgNeeds, { body });
     }
@@ -241,7 +290,10 @@ export default function NeedForm({ needId, initialCategory }: NeedFormProps) {
     }
   }
 
-  const category = options?.categories.find((c) => c.code === draft?.categoryCode);
+  const subcategoryName = editing
+    ? need?.subcategory?.name
+    : subcategories.find((s) => s.code === draft?.subcategoryCode)?.name;
+  const typedDetails = detailValues(detailFields, draft?.details ?? {});
   const event = options?.events.find((e) => e.id === draft?.eventId);
   const goalCents = draft ? dollarsToCents(draft.goal) : NaN;
   const raised = need?.money.raisedCents ?? 0;
@@ -271,7 +323,7 @@ export default function NeedForm({ needId, initialCategory }: NeedFormProps) {
         title={editing ? "Edit need" : "Create a fundable need"}
         description={
           editing
-            ? "Change the name, what it covers, why it matters or the goal. Who it's for and its type stay as published."
+            ? "Change the name, the details, what it covers, why it matters or the goal. Who it's for and its type stay as published."
             : scope === "EVENT"
               ? "Tell sponsors what you need funded. It ends by itself when its event is over."
               : scope === "SCHOOL"
@@ -435,7 +487,7 @@ export default function NeedForm({ needId, initialCategory }: NeedFormProps) {
                   name="categoryCode"
                   required
                   value={draft.categoryCode}
-                  onChange={(e) => update({ categoryCode: e.target.value })}
+                  onChange={(e) => pickSubcategory({ categoryCode: e.target.value, subcategoryCode: "" })}
                   // Only the types switched on; when editing, the need's own type too (the field is locked
                   // then, and it may have been switched off since).
                   options={options.categories
@@ -449,10 +501,44 @@ export default function NeedForm({ needId, initialCategory }: NeedFormProps) {
                 />
                 {!errors.categoryCode && (
                   <p className={HINT}>
-                    {(category && categoryLook(category.name).description) || "Sponsors browse needs by type."}
+                    {(category && (category.description || categoryLook(category.code).description)) ||
+                      "Sponsors browse needs by type."}
                   </p>
                 )}
               </div>
+              <Select
+                label="Subcategory"
+                name="subcategoryCode"
+                required={!editing}
+                value={draft.subcategoryCode}
+                onChange={(e) => pickSubcategory({ subcategoryCode: e.target.value })}
+                // Editing: locked like the type; a need from before subcategories has none.
+                options={(editing ? (need?.subcategory ? [need.subcategory] : []) : subcategories).map((s) => ({
+                  label: s.name,
+                  value: s.code,
+                  hint: s.unit,
+                }))}
+                placeholder={
+                  editing
+                    ? "Not set"
+                    : !category
+                      ? "Choose a type first"
+                      : subcategories.length
+                        ? "Choose a subcategory"
+                        : "No subcategories for this type"
+                }
+                disabled={editing || subcategories.length === 0}
+                error={errors.subcategoryCode}
+                labelClassName={LABEL}
+                selectClassName={FIELD}
+              />
+              <NeedDetailFields
+                fields={detailFields}
+                values={draft.details}
+                errors={errors}
+                onChange={updateDetail}
+                disabled={readOnly}
+              />
               <Input
                 label="Name of the need"
                 name="title"
@@ -581,10 +667,12 @@ export default function NeedForm({ needId, initialCategory }: NeedFormProps) {
           <NeedPreview
             data={{
               categoryName: category?.name ?? "",
+              subcategoryName: subcategoryName ?? "",
               forText,
               title: draft.title,
               description: draft.description,
               whyItMatters: draft.whyItMatters,
+              details: detailFields.map((f) => ({ ...f, value: typedDetails[f.key] ?? null })),
               goal: Number.isFinite(goalCents) && goalCents > 0 ? dollars(goalCents) : "",
               allowedCategories: category?.allowedCategories ?? [],
             }}

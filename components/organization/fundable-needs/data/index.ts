@@ -1,26 +1,30 @@
 import {
-  BedDouble,
   Building2,
   Bus,
+  ClipboardList,
+  Dumbbell,
   GraduationCap,
   HandHeart,
   HeartPulse,
   Shirt,
-  Sprout,
-  Star,
   Ticket,
-  UserPlus,
+  Timer,
+  Trophy,
+  Utensils,
   Video,
   type LucideIcon,
 } from "lucide-react";
 import { formatInstantDate, formatShortDate } from "@/utils/helper";
-import { placeLabel } from "@/utils/needs";
+import { centsToInput, dollarsToCents, placeLabel } from "@/utils/needs";
 import type {
   BrandDisplay,
   ContributionStatus,
   Need,
   NeedCard,
+  NeedDetail,
+  NeedDetailValues,
   NeedEventOption,
+  NeedField,
   NeedStatus,
 } from "@/utils/types/needs";
 
@@ -37,27 +41,49 @@ export const CARDS_PAGE_SIZE = 20;
 export const TITLE_MAX = 120;
 export const DESCRIPTION_MAX = 2000;
 export const WHY_MAX = 2000;
+// And for a subcategory's details.
+export const DETAIL_TEXT_MAX = 500;
+export const DETAIL_NUMBER_MAX = 1_000_000;
 
-// A category's icon and a line on what it pays for. The categories (and their codes) come from
-// GET /options, so they're matched by name; one the list doesn't know gets a generic look.
-const LOOKS: { match: RegExp; icon: LucideIcon; description: string }[] = [
-  { match: /travel|transport/i, icon: Bus, description: "Buses, fuel, flights, hotels and meals on the road." },
-  { match: /lodging|hotel/i, icon: BedDouble, description: "Hotel rooms and places to stay for away games." },
-  { match: /equipment|uniform/i, icon: Shirt, description: "Balls, jerseys, shoes and gear." },
-  { match: /media|stream/i, icon: Video, description: "Cameras, live streams and game film." },
-  { match: /facilit|operation/i, icon: Building2, description: "Court time, officials, scorekeepers and staffing." },
-  { match: /development|education/i, icon: GraduationCap, description: "Clinics, coaching and academic support." },
-  { match: /health|wellness/i, icon: HeartPulse, description: "Trainers, first aid and recovery." },
-  { match: /participation|registration/i, icon: UserPlus, description: "Registration fees and entry costs so every player can play." },
-  { match: /family|access/i, icon: Ticket, description: "Tickets and passes so families can attend." },
-  { match: /experien/i, icon: Star, description: "Awards nights, fan events and memorable moments." },
-  { match: /sustainab/i, icon: Sprout, description: "Long-term costs that keep the program running." },
-];
+// A need's saved details as the form's typed text, by field key (money as dollars).
+export const detailInputs = (details: NeedDetail[] | undefined): Record<string, string> =>
+  Object.fromEntries(
+    (details ?? [])
+      .filter((d) => d.value !== null)
+      .map((d) => [d.key, d.type === "MONEY" ? centsToInput(Number(d.value)) : String(d.value)])
+  );
 
-export function categoryLook(name: string): { icon: LucideIcon; description: string } {
-  const look = LOOKS.find((l) => l.match.test(name));
-  return look ? { icon: look.icon, description: look.description } : { icon: HandHeart, description: "" };
+// The typed details as the API takes them (numbers, money in cents), without the empty ones.
+export function detailValues(fields: NeedField[], typed: Record<string, string>): NeedDetailValues {
+  const values: NeedDetailValues = {};
+  for (const { key, type } of fields) {
+    const text = (typed[key] ?? "").trim();
+    if (!text) continue;
+    const value = type === "NUMBER" ? Number(text) : type === "MONEY" ? dollarsToCents(text) : text;
+    if (!Number.isNaN(value)) values[key] = value;
+  }
+  return values;
 }
+
+// A category's icon and a short line on what it pays for, by its code (names change, codes don't). The
+// categories themselves come from GET /options; one this list doesn't know gets a generic look.
+const LOOKS: Record<string, { icon: LucideIcon; description: string }> = {
+  UNIFORMS_AND_APPAREL: { icon: Shirt, description: "Game uniforms, practice gear, footwear and team bags." },
+  AWARDS_AND_RECOGNITION: { icon: Trophy, description: "Trophies, medals, rings, banners and senior nights." },
+  EQUIPMENT_AND_UNIFORMS: { icon: Dumbbell, description: "Balls, protective gear and training equipment." },
+  REGISTRATION_AND_ACCESS: { icon: Ticket, description: "Season dues, entry fees, scholarships and family tickets." },
+  TRAVEL_AND_TRANSPORTATION: { icon: Bus, description: "Buses, hotels, flights, fuel and parking." },
+  FOOD_AND_HYDRATION: { icon: Utensils, description: "Team meals, snacks, water and sports drinks." },
+  HEALTH_AND_WELLNESS: { icon: HeartPulse, description: "Physicals, athletic trainers, first aid and AEDs." },
+  FACILITY_AND_OPERATIONS: { icon: Building2, description: "Field and gym rental, repairs, scoreboards and lighting." },
+  GAME_DAY_OPERATIONS: { icon: Timer, description: "Referees, scorekeepers, security and event rentals." },
+  MEDIA_AND_TECHNOLOGY: { icon: Video, description: "Live streams, team photos, highlights and analytics." },
+  EDUCATION_AND_DEVELOPMENT: { icon: GraduationCap, description: "Clinics, certifications, tutoring and showcases." },
+  PROGRAM_OPERATIONS: { icon: ClipboardList, description: "Insurance, background checks, software and printing." },
+};
+
+export const categoryLook = (code: string): { icon: LucideIcon; description: string } =>
+  LOOKS[code] ?? { icon: HandHeart, description: "" };
 
 // The status filter: "" = every status.
 export const NEED_STATUS_FILTERS: { value: NeedStatus | ""; label: string }[] = [

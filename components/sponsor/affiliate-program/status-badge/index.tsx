@@ -18,7 +18,7 @@ export default function StatusBadge({ label, tone, icon, className }: StatusBadg
         "text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap",
         // On phones a long label wraps inside its card.
         icon ? "inline-flex items-center gap-1.5" : "max-sm:inline-block",
-        "max-sm:max-w-full max-sm:whitespace-normal max-sm:rounded-xl",
+        "max-sm:max-w-full max-sm:px-2 max-sm:py-0.5 max-sm:whitespace-normal max-sm:rounded-xl",
         TONES[tone],
         className
       )}

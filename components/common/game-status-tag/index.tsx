@@ -6,7 +6,7 @@ export type GameStatusTagState = "live" | "upcoming" | "final" | "postponed";
 interface GameStatusTagProps {
   state: GameStatusTagState;
   label: string;
-  // "sm": the table's 20px tag (Inter Medium 12/16). "md": the 32px one (Inter Medium 16/24).
+  // "sm": the table's 24px tag (Inter Medium 14/16). "md": the 32px one (Inter Medium 16/24), 24px on phones.
   size?: "sm" | "md";
   className?: string;
 }
@@ -28,7 +28,7 @@ export default function GameStatusTag({ state, label, size = "sm", className }: 
       className={cn(
         "inline-flex shrink-0 items-center gap-1 font-medium text-white whitespace-nowrap",
         // Small: Figma "Game status tag" Small, 24px tall, Inter Medium 14/16 (12px before the Dec 2026 update).
-        small ? "py-1 rounded-[12px] text-sm leading-4" : "py-1 rounded-[16px] text-base leading-6",
+        small ? "py-1 rounded-[12px] text-sm leading-4" : "py-1 max-sm:py-0.5 rounded-[16px] text-base leading-6 max-sm:text-sm max-sm:leading-5",
         live ? "pl-1 pr-2" : "px-2",
         FILL[state],
         className

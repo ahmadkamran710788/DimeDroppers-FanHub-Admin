@@ -9,6 +9,7 @@ import { stripeEnabled } from "@/utils/stripe";
 import { validateAndSetErrors } from "@/utils/validation";
 import Button from "@/components/common/button";
 import Input from "@/components/common/input";
+import NeedDetails from "@/components/common/need-details";
 import Select from "@/components/common/select";
 import Textarea from "@/components/common/textarea";
 import OrgMonogram from "@/components/sponsor/find-organizations/org-monogram";
@@ -127,11 +128,14 @@ export default function FundPanel({ need, onFunded, onStale }: FundPanelProps) {
         <div className="min-w-0">
           <div className="text-[13px] tracking-[1px] text-[#a8a8a8] font-semibold">FUND THIS NEED</div>
           <div className="font-display font-extrabold text-2xl leading-tight mt-1 break-words">{need.title}</div>
+          {need.subcategory && <div className="text-[14px] text-[#a8a8a8] mt-1">{need.subcategory.name}</div>}
           <div className="text-[15px] text-[#c4c4c4] mt-1">
             {need.organization.name} · {dollars(remaining)} still needed
           </div>
         </div>
       </div>
+
+      <NeedDetails details={need.details} />
 
       <div className="flex flex-col gap-[10px]">
         <div className={SECTION_LABEL}>AMOUNT</div>

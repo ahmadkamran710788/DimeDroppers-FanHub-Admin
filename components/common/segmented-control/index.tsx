@@ -75,7 +75,7 @@ export default function SegmentedControl<T extends string>({
             onClick={() => onChange(option)}
             className={cn(
               "rounded-full font-medium transition-colors whitespace-nowrap",
-              size === "lg" ? "h-12 px-6 text-lg font-semibold" : light ? "h-11 px-6 text-base" : "h-9 px-5 text-sm",
+              size === "lg" ? "h-12 px-6 text-lg font-semibold max-sm:h-10 max-sm:px-4 max-sm:text-base" : light ? "h-11 px-6 text-base max-sm:h-10 max-sm:px-4" : "h-9 px-5 text-sm",
               fullWidth && "flex-1",
               isActive
                 ? light

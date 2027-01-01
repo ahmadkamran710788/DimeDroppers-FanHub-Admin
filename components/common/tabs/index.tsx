@@ -132,7 +132,7 @@ export default function Tabs<T extends string>({
               {/* One text node, so the flex gap doesn't split "Upcoming" from "(22)". */}
               <span>{`${labels?.[tab] ?? tab}${count !== undefined ? ` (${count})` : ""}`}</span>
               {badge && (
-                <span className="text-[11px] font-bold tracking-[1px] leading-normal px-[7px] py-[3px] rounded-full bg-[#2a2148] text-[#d9ccff] border border-[#4a3f7a]">
+                <span className="text-[11px] font-bold tracking-[1px] leading-normal px-[7px] py-[3px] max-sm:py-px rounded-full bg-[#2a2148] text-[#d9ccff] border border-[#4a3f7a]">
                   {badge}
                 </span>
               )}

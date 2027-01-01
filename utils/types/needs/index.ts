@@ -37,6 +37,12 @@ export interface Need {
   description: string;
   whyItMatters: string | null;
   category: { code: string; name: string };
+  // What exactly it's for within the category ("Charter bus & team transport", "Per bus trip"). A label only:
+  // the card and funding follow the category. null for needs made without one (all from before 30 Dec 2026).
+  subcategory: { code: string; name: string; unit: string } | null;
+  // The subcategory's details. The organisation gets every field (value null when empty); a sponsor only the
+  // filled MATCH ones. [] without a subcategory.
+  details: NeedDetail[];
   allowedCategories: MerchantCategory[];
   scope: NeedScope;
   // Filled for a tournament's need; `game` only for an older GAME need. Both are null for a SCHOOL need.
@@ -278,12 +284,56 @@ export interface OrgNeedsSummary {
   refundedCents: number;
 }
 
+// How the guide suggests buying it: through an affiliate or partner platform, partly, or directly.
+export type NeedPurchaseRoute = "AFFILIATE" | "PARTNER" | "PARTIAL" | "DIRECT";
+
+// One detail the organisation can fill in about a subcategory. MATCH describes the need to sponsors; FULFILL is
+// for buying and delivery, seen by the organisation only.
+export interface NeedField {
+  key: string;
+  label: string;
+  // An example of a good answer ("Navy, white"), shown as the placeholder and never sent. An API without the
+  // hints yet leaves it out.
+  hint?: string;
+  group: "MATCH" | "FULFILL";
+  // MONEY is in whole cents, DATE is YYYY-MM-DD.
+  type: "TEXT" | "NUMBER" | "MONEY" | "DATE";
+}
+
+export interface NeedDetail extends NeedField {
+  value: string | number | null;
+}
+
+// Filled details as they're sent, by field key.
+export type NeedDetailValues = Record<string, string | number>;
+
+// One of a category's needs (FANHUB_FUNDABLE_NEEDS_SUBCATEGORIES_FRONTEND.md §2).
+export interface NeedSubcategory {
+  code: string;
+  name: string;
+  // What one unit is: "Per bus trip".
+  unit: string;
+  // Industries worth asking and suggested suppliers: information only.
+  sponsorTypes: string[];
+  purchaseRoute: NeedPurchaseRoute;
+  platforms: string[];
+  // What the organisation can fill in about it, MATCH first.
+  fields: NeedField[];
+}
+
+// A kind of need: from GET /fanhub/org/needs/options, and GET /fanhub/sponsor-needs/categories (switched-on
+// ones only, answered as the array itself in `data`).
 export interface NeedCategoryOption {
   code: string;
   name: string;
-  // false: shown as "Coming soon".
+  // The category's intro line and closing note.
+  description: string | null;
+  guidance: string | null;
+  // false: not offered yet.
   isEnabled: boolean;
   allowedCategories: MerchantCategory[];
+  // The switched-on ones, in display order.
+  subcategories: NeedSubcategory[];
 }
 
 // An event of a tournament that hasn't ended (the need ends at endsAt).
@@ -323,6 +373,8 @@ export interface NeedTeam {
 // POST /fanhub/org/needs: eventId for a tournament, endDate (YYYY-MM-DD) for a school.
 export interface CreateNeedRequest {
   categoryCode: string;
+  // One of that category's. Optional in the API; the form asks for it.
+  subcategoryCode?: string;
   eventId?: string;
   endDate?: string;
   // Left out for the whole event / any team; never null.
@@ -331,6 +383,8 @@ export interface CreateNeedRequest {
   description: string;
   whyItMatters?: string;
   goalCents: number;
+  // Only the filled fields of the subcategory.
+  details?: NeedDetailValues;
 }
 
 // PATCH /fanhub/org/needs/:id: only what changed; whyItMatters null clears it.
@@ -339,4 +393,6 @@ export interface UpdateNeedRequest {
   description?: string;
   whyItMatters?: string | null;
   goalCents?: number;
+  // Replaces the whole set, so every filled field is sent; {} clears them.
+  details?: NeedDetailValues;
 }

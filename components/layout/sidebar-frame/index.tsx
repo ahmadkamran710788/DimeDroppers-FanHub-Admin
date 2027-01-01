@@ -73,7 +73,7 @@ function NavItem({ icon, label, href, badge, active }: NavLink & { active: boole
       {badge && (
         <span
           style={ITEM_BADGE}
-          className="shrink-0 px-2 py-1 rounded-[99px] text-sm font-medium leading-4 text-white whitespace-nowrap"
+          className="shrink-0 px-2 py-1 max-sm:py-0.5 rounded-[99px] text-sm font-medium leading-4 text-white whitespace-nowrap"
         >
           {badge}
         </span>

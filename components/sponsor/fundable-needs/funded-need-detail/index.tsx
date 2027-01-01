@@ -1,5 +1,6 @@
 import { cn } from "@/utils/cn";
 import { formatInstantDate } from "@/utils/helper";
+import NeedDetails from "@/components/common/need-details";
 import ProgressBar from "@/components/common/progress-bar";
 import OrgMonogram from "@/components/sponsor/find-organizations/org-monogram";
 import { CARD } from "@/components/sponsor/styles";
@@ -37,6 +38,7 @@ export default function FundedNeedDetail({ funded }: { funded: SponsorFundedNeed
             <h3 className="font-display font-extrabold text-2xl lg:text-[30px] uppercase leading-[1.05] break-words">
               {need.title}
             </h3>
+            {need.subcategory && <div className="mt-1 text-[14px] text-[#a8a8a8]">{need.subcategory.name}</div>}
           </div>
         </div>
         <div className="text-right">
@@ -47,6 +49,8 @@ export default function FundedNeedDetail({ funded }: { funded: SponsorFundedNeed
       </div>
 
       <p className="text-base leading-[1.55] text-[#d4d4d4] max-w-[760px] whitespace-pre-line">{need.description}</p>
+
+      <NeedDetails details={need.details} className="max-w-[760px]" />
 
       <div className={TILES}>
         <div className={TILE}>

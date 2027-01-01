@@ -1,15 +1,20 @@
 import { Check } from "lucide-react";
+import NeedDetails from "@/components/common/need-details";
 import TypeChip from "@/components/organization/fundable-needs/type-chip";
 import { COMING_SOON, allowedLabel } from "@/components/organization/fundable-needs/data";
-import type { MerchantCategory } from "@/utils/types/needs";
+import type { MerchantCategory, NeedDetail } from "@/utils/types/needs";
 
 export interface NeedPreviewData {
   categoryName: string;
+  // "" before one is picked (or for an older need without one).
+  subcategoryName: string;
   // Who it's for: "Team · Event", or for a school the team and its end date.
   forText: string;
   title: string;
   description: string;
   whyItMatters: string;
+  // The subcategory's details; only the filled ones for sponsors are shown.
+  details: NeedDetail[];
   // "$1,500", or "" before a goal is typed.
   goal: string;
   allowedCategories: MerchantCategory[];
@@ -27,6 +32,7 @@ export default function NeedPreview({ data }: { data: NeedPreviewData }) {
       <div className="flex flex-col gap-3 rounded-[8px] bg-surface-06 p-5 text-white">
         <div className="flex flex-wrap items-center gap-2">
           <TypeChip label={data.categoryName || "Type of need"} />
+          {data.subcategoryName && <TypeChip label={data.subcategoryName} />}
           <span className="text-xs text-white/60">{data.forText || "Who it's for"}</span>
         </div>
         <span className="text-lg font-semibold leading-[1.3] break-words">{data.title.trim() || "Name of the need"}</span>
@@ -34,6 +40,7 @@ export default function NeedPreview({ data }: { data: NeedPreviewData }) {
           {data.description.trim() || "What this covers will appear here."}
         </span>
         {why && <span className="text-sm italic leading-[1.5] text-white/60 break-words">{why}</span>}
+        <NeedDetails details={data.details} />
         <span className="text-sm">
           <span className="font-semibold">{data.goal ? `Goal ${data.goal}` : "Goal amount"}</span>
           <span className="text-white/60"> · $0 raised</span>
