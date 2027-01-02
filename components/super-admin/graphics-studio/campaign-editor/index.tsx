@@ -25,7 +25,7 @@ const H3 = "text-[1rem] font-bold tracking-[-.02em]";
 // banner with its five design styles in the middle, and the phone preview on the right.
 export default function CampaignEditor({ open }: { open: OpenCampaign }) {
   const studio = useGraphicsStudio();
-  const [ed] = useState(() => new CampaignEditorController(open.design, open.savedId, !!open.dirty, studio));
+  const [ed] = useState(() => new CampaignEditorController(open, studio));
   const snap = useSyncExternalStore(ed.subscribe, ed.getSnapshot, ed.getSnapshot);
 
   // The editor's actions always reach the studio's latest state.
@@ -70,7 +70,9 @@ export default function CampaignEditor({ open }: { open: OpenCampaign }) {
           </StudioButton>
         </div>
         <div className="flex-1 gs-max-790:hidden" />
-        <span className="min-w-max text-[13px] text-[#657083] gs-max-1150:hidden">{ed.dirty ? "Unsaved changes" : ed.designId ? "Saved in this browser" : ""}</span>
+        <span aria-live="polite" className="min-w-max text-[13px] text-[#657083] gs-max-1150:hidden">
+          {ed.statusText}
+        </span>
         <div className="flex items-center gap-[9px] gs-max-1010:gap-[7px] gs-max-790:ml-auto gs-max-790:gap-[5px] gs-max-385:gap-[4px]">
           {/* ".edbar .brandbtn": the blue brand kit button drawn white here; its hover stays the blue button's. */}
           <StudioButton kind="btn" tone="primary" onClick={() => ed.run("kits")} className="min-h-[42px] max-w-[200px] min-w-0 gap-[9px] overflow-hidden border-[#e0e3ea] bg-white px-[16px] font-medium whitespace-nowrap text-[#121722] gs-max-1010:hidden">
@@ -84,6 +86,11 @@ export default function CampaignEditor({ open }: { open: OpenCampaign }) {
           <IconButton icon="save" onClick={() => ed.run("save")} className={cn(TOOL, "gs-max-790:[&>svg]:hidden")}>
             Save
           </IconButton>
+          {ed.publishText && (
+            <IconButton icon="check" onClick={() => ed.run("publish")} className={cn(TOOL, "gs-max-790:[&>svg]:hidden")}>
+              {ed.publishText}
+            </IconButton>
+          )}
           <IconButton icon="download" tone="primary" onClick={() => ed.run("export")} className={cn(TOOL, "gs-max-790:[&>svg]:hidden")}>
             Export
           </IconButton>

@@ -1,13 +1,20 @@
 // The Fan Hub campaigns' logic: making a design from a template and a brand kit, its completion rules, the
-// project file (dime.campaign/1), validation and saved designs. A port of the non-drawing, non-screen parts of
+// project file (dime.campaign/1) and validation. A port of the non-drawing, non-screen parts of
 // the developer's campaigns.js; the templates and the banner drawing are in utils/graphics-studio/campaign-art.
 
-import { art, catalog, clamp, eventNames, fonts, galleryPhotos, groups, looks, verification, type CampaignDesign } from "@/utils/graphics-studio/campaign-art";
+import { art, catalog, clamp, eventNames, fonts, galleryPhotos, groups, looks, verification, type CampaignDesign as ArtDesign } from "@/utils/graphics-studio/campaign-art";
 import type { KitRecord } from "@/utils/graphics-studio/store";
 import { routes } from "@/utils/routes";
 
 export { art, catalog, clamp, eventNames, fonts, galleryPhotos, groups, looks, verification };
-export type { CampaignDesign };
+
+// A campaign as the developer's studio has it, with the two fields a template on the backend adds: the arcade
+// game an arcade round is played in (required to publish one), and how many days it runs once a sponsor puts
+// it live (30 when not set).
+export interface CampaignDesign extends ArtDesign {
+  arcadeGame?: string | null;
+  runDays?: number;
+}
 
 const asset = routes.ui.superAdmin.graphicsStudioAsset;
 
@@ -26,14 +33,6 @@ export interface CampaignKit {
   id: string;
   name: string;
   data: CampaignKitData;
-}
-
-// A campaign saved in this browser. `thumb` is a 640×360 WebP data URL; `d` keeps its logo and upload as files.
-export interface SavedCampaign {
-  id: string;
-  updated: number;
-  thumb: string;
-  d: CampaignDesign;
 }
 
 export const copy = <T>(value: T): T => structuredClone(value);
@@ -143,33 +142,4 @@ export function check(d: CampaignDesign) {
   if (d.id === "passport" && new Set(d.stops.map((a) => a[2].toLowerCase().trim())).size !== d.stops.length) throw Error("Choose distinct locations in Setup.");
   if (d.stops.length * d.stepPoints > d.points) throw Error("In Setup, reduce Dimes per stop or increase total Dimes.");
   if (["engagement", "content", "offer", "checkin", "milestone", "streak"].includes(d.id) && !d.target.trim()) throw Error("Add the required activity reference in Setup.");
-}
-
-// ------------------------------------------------------------------ saved campaigns
-
-// Campaigns keep their own database, as in the original: a design holds its logo and upload as files, so a
-// saved campaign never puts a base64 video into the brand data.
-let db: IDBDatabase | null = null;
-export function openCampaignStore(): Promise<void> {
-  return new Promise((res, rej) => {
-    const req = indexedDB.open("dime.campaign.studio", 1);
-    req.onupgradeneeded = () => {
-      for (const k of ["designs", "kits", "prefs"]) req.result.createObjectStore(k, { keyPath: "id" });
-    };
-    req.onsuccess = () => {
-      db = req.result;
-      res();
-    };
-    req.onerror = () => rej(req.error);
-  });
-}
-export function campaignRecord<T = unknown>(method: "getAll" | "put" | "delete", arg?: unknown): Promise<T> {
-  return new Promise((res, rej) => {
-    if (!db) return rej(Error("Browser storage unavailable. Export a ZIP to keep a copy."));
-    const tx = db.transaction("designs", method.startsWith("get") ? "readonly" : "readwrite");
-    const store = tx.objectStore("designs");
-    const req = method === "getAll" ? store.getAll() : method === "put" ? store.put(arg) : store.delete(arg as IDBValidKey);
-    tx.oncomplete = () => res(req.result as T);
-    tx.onabort = tx.onerror = () => rej(Error("Storage failed. Free space or export a ZIP."));
-  });
 }

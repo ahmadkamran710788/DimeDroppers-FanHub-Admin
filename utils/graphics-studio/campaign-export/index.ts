@@ -147,6 +147,9 @@ export async function readProject(f: Blob): Promise<CampaignDesign> {
     if (Array.isArray(v) && !Array.isArray(val)) fail();
     d[k] = val;
   }
+  // A template's two backend fields, when the project has them (the developer's projects don't).
+  if (typeof data.arcadeGame === "string" && data.arcadeGame.length < 40) d.arcadeGame = data.arcadeGame;
+  if (Number.isInteger(data.runDays) && data.runDays >= 1 && data.runDays <= 365) d.runDays = data.runDays;
   if (![d.accent, d.base, d.button, d.ink].every((t) => /^#[0-9a-f]{6}$/i.test(t)) || !Object.hasOwn(galleryPhotos, d.asset) || !Object.hasOwn(fonts, d.font) || !Object.hasOwn(looks, d.look) || !Object.hasOwn(symbols, d.symbol) || template.group !== d.group || d.kind !== template.kind) fail();
   if (d.stops.length > 10 || !d.stops.every((a) => Array.isArray(a) && a.length === 3 && a.every((s) => typeof s === "string") && Object.hasOwn(eventNames, a[1])) || d.choices.length > 6 || !d.choices.every((a) => typeof a === "string")) fail();
   if ((template.choices.length && d.choices.length < 2) || (template.stops.length && d.stops.length < 2) || (d.count as number) > 20 || d.zoom < 100 || d.zoom > 250 || d.scale < 65 || d.scale > 117) fail();

@@ -84,7 +84,10 @@ export const config = {
   //
   // `photobooth-sw.js` is the image cache's service worker; the browser re-fetches it to check for
   // updates, and a signed-out redirect to sign-in would fail that check.
+  //
+  // Font files (.ttf) are static too: the sponsor's template preview draws with the Graphics Studio's fonts
+  // (public/graphics-studio/fonts), which would otherwise be kept to the super admin's pages.
   matcher: [
-    "/((?!api|_next|__nextjs|favicon.ico|images|icons|photobooth-sw.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!api|_next|__nextjs|favicon.ico|images|icons|photobooth-sw.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|ttf)$).*)",
   ],
 };

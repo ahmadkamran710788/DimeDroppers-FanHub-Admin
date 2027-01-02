@@ -58,13 +58,14 @@ export function LogoFields({ ed, from }: Ed & { from: { logo: Blob | null } }) {
   );
 }
 
-export function ConfirmBody({ ed, text, action, button }: Runner & { text: string; action: string; button: string }) {
+// A question with Cancel and one button (red, or blue for a step that isn't destructive, like Publish).
+export function ConfirmBody({ ed, text, action, button, tone = "danger", cancel = "Cancel" }: Runner & { text: string; action: string; button: string; tone?: "danger" | "primary"; cancel?: string }) {
   return (
     <>
       <p className={DIALOG_TEXT}>{text}</p>
       <div className={ACTIONS}>
-        <IconButton onClick={() => ed.run("close")}>Cancel</IconButton>
-        <IconButton tone="danger" onClick={() => ed.run(action)}>
+        <IconButton onClick={() => ed.run("close")}>{cancel}</IconButton>
+        <IconButton tone={tone} onClick={() => ed.run(action)}>
           {button}
         </IconButton>
       </div>
@@ -75,7 +76,7 @@ export function ConfirmBody({ ed, text, action, button }: Runner & { text: strin
 export function SaveChangesBody({ ed }: Ed) {
   return (
     <>
-      <p className={DIALOG_TEXT}>Save this design in your browser before returning to the gallery.</p>
+      <p className={DIALOG_TEXT}>{ed.template ? "Save your changes to this template before returning to the gallery." : "Save this campaign as a new draft template before returning to the gallery."}</p>
       <div className={ACTIONS}>
         <IconButton onClick={() => ed.run("discard")}>Discard changes</IconButton>
         <IconButton icon="save" tone="primary" onClick={() => ed.run("saveClose")}>

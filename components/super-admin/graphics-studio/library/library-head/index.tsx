@@ -15,7 +15,7 @@ export default function LibraryHead() {
 
   const title = personal ? "Saved designs" : lib.tab === "favorites" ? "Favorites" : offers ? "Partner Offers" : campaigns ? "Campaign templates" : brands ? "Brand templates" : "Sports templates";
   const subhead = campaigns
-    ? "Create a Fan Hub activity, set rewards and test the mobile experience."
+    ? "Create a Fan Hub activity, set rewards, then publish it for sponsors to brand and run."
     : offers
       ? "Choose a mobile offer, customize it and preview the claim experience."
       : brands

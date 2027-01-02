@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { routes } from "@/utils/routes";
 import SidebarFrame, { type NavSection } from "@/components/layout/sidebar-frame";
-import { BadgePercent, CreditCard, Heart, Image as ImageIcon, MonitorCheck, Search, User } from "lucide-react";
+import { BadgePercent, CreditCard, Heart, Image as ImageIcon, LayoutTemplate, MonitorCheck, Search, User } from "lucide-react";
 
 // Pages without a route yet link to "#".
 const NAV_SECTIONS: NavSection[] = [
@@ -26,6 +26,7 @@ const NAV_SECTIONS: NavSection[] = [
         href: routes.ui.sponsor.brandPlacements,
         badge: "NEW",
       },
+      { icon: <LayoutTemplate size={24} strokeWidth={2} absoluteStrokeWidth />, label: "Templates", href: routes.ui.sponsor.templates },
     ],
   },
   {
