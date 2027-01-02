@@ -7,19 +7,18 @@ import StudioButton from "@/components/super-admin/graphics-studio/button";
 import Icon from "@/components/super-admin/graphics-studio/icon";
 import { cn } from "@/utils/cn";
 import { Brands } from "@/utils/graphics-studio/brands";
+import { samplePhotoUrl } from "@/utils/graphics-studio/assets";
 import { Catalog } from "@/utils/graphics-studio/catalog";
 import type { IconName } from "@/utils/graphics-studio/icons";
 import { isBrand, isPO } from "@/utils/graphics-studio/library";
 import { BrandQR } from "@/utils/graphics-studio/qr";
 import type { KitRecord } from "@/utils/graphics-studio/store";
 import type { Design } from "@/utils/graphics-studio/types";
-import { routes } from "@/utils/routes";
 
 // The form beside the canvas in the Brands, Sports and Partner Offers editor: one pane per tool (Text, Media,
 // Events, Branding, Colors, Sponsor or Partner, Offer), as the original's paneContents() writes them. It is
 // made anew every time the editor calls sidebar(), and not in between, so its fields keep what was typed.
 
-const asset = routes.ui.superAdmin.graphicsStudioAsset;
 const HEADINGS: Record<BrandPane, string> = { Text: "Text & details", Media: "Photos & video", Events: "Schedule events", Branding: "School branding", Colors: "School colors", Sponsor: "Sponsor", Offer: "" };
 const SPORT_FONTS = { pack: "Pack default", block: "Bebas Neue", narrow: "Oswald", speed: "Barlow Condensed Italic", bold: "Montserrat", serif: "Bodoni Moda Italic", script: "Caveat" };
 const BRAND_FONTS = { pack: "Pack default", geo: "Space Grotesk", book: "Fraunces", block: "Bebas Neue", narrow: "Oswald", speed: "Barlow Condensed Italic", bold: "Montserrat", serif: "Bodoni Moda Italic", script: "Caveat" };
@@ -331,7 +330,7 @@ function Media({ ed, D, h3 }: PaneProps) {
               <StudioButton
                 onClick={() => ed.run("sample:48")}
                 className="flex w-full gap-[10px] text-[14px] whitespace-normal text-[#354053] ![justify-content:flex-start] before:aspect-[16/9] before:w-[86px] before:rounded-[5px] before:bg-[#072653] before:[background-image:var(--gs-drive)] before:bg-cover before:bg-center before:content-[''] before:box-content"
-                style={{ ["--gs-drive" as string]: `url(${asset("images/drive.png")})` }}
+                style={{ ["--gs-drive" as string]: `url(${samplePhotoUrl("drive")})` }}
               >
                 <span>Soccer family &amp; SUV</span>
               </StudioButton>
@@ -348,7 +347,7 @@ function Media({ ed, D, h3 }: PaneProps) {
                 title={specialty}
                 onClick={() => ed.run("sample:" + i)}
                 className={cn(SAMPLE, !m.src && isPhoto && m.photo === i && CHOSEN)}
-                style={{ backgroundSize: "400% 300%", backgroundImage: `url(${asset(`images/brand${Math.floor(i / 12)}.png`)})`, backgroundPosition: `${((i % 4) * 100) / 3}% ${Math.floor((i % 12) / 4) * 50}%` }}
+                style={{ backgroundSize: "400% 300%", backgroundImage: `url(${samplePhotoUrl("brand" + Math.floor(i / 12))})`, backgroundPosition: `${((i % 4) * 100) / 3}% ${Math.floor((i % 12) / 4) * 50}%` }}
               />
             ))}
           </div>
@@ -366,7 +365,7 @@ function Media({ ed, D, h3 }: PaneProps) {
                 title={String(r[3])}
                 onClick={() => ed.run("sample:" + i)}
                 className={cn(SAMPLE, !m.src && isPhoto && m.photo === i && CHOSEN)}
-                style={{ backgroundImage: `url(${asset(`images/${i < 4 ? "varsity" : "court"}.png`)})`, backgroundPosition: `${i % 2 ? "right" : "left"} ${i % 4 > 1 ? "bottom" : "top"}` }}
+                style={{ backgroundImage: `url(${samplePhotoUrl(i < 4 ? "varsity" : "court")})`, backgroundPosition: `${i % 2 ? "right" : "left"} ${i % 4 > 1 ? "bottom" : "top"}` }}
               />
             ))}
           </div>
