@@ -1,14 +1,11 @@
 import { activationItemKey } from "@/context/sponsor-cart";
 import { backendFetch } from "@/utils/api-call";
+import { backendRequest, toQuery, type FieldError, type QueryParams } from "@/utils/backend-request";
 import { routes } from "@/utils/routes";
 import { ownGamesOf, type OwnGames } from "@/components/sponsor/package-splits/data";
 import type { PackageActivation, PackageActivationStatus, PackageActivationsPage } from "@/utils/types/sponsor-packages";
 
-// A field-level validation error from the backend (`path` = the field name).
-export interface FieldError {
-  path: string;
-  message: string;
-}
+export { toQuery, type FieldError, type QueryParams };
 
 export interface SponsorApiResult<T> {
   status: number;
@@ -22,44 +19,16 @@ export interface SponsorApiResult<T> {
 
 const NETWORK_ERROR = "Please check your network and try again.";
 
-export type QueryParams = Record<string, string | number | undefined>;
-
-// "?a=1&b=2" without the empty values; "" when nothing is left.
-export const toQuery = (params?: QueryParams) => {
-  const entries = Object.entries(params ?? {}).filter(([, v]) => v !== undefined && v !== "");
-  return entries.length ? `?${new URLSearchParams(entries.map(([k, v]) => [k, String(v)])).toString()}` : "";
-};
-
-// The sponsor-packages, sponsor profile and Sponsor AI calls: backendFetch (not apiCall) so the backend's
-// message reaches the screen untouched and nothing is cached (prices and availability change after an
-// activation). A FormData body is sent as multipart: the browser sets the Content-Type with its boundary.
+// The sponsor-packages, sponsor profile and Sponsor AI calls, which answer in data[0]: backendRequest, so the
+// backend's message reaches the screen untouched and nothing is cached (prices and availability change after an
+// activation).
 export async function sponsorRequest<T>(
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
   endpoint: string,
-  { params, body, headers }: { params?: QueryParams; body?: unknown; headers?: Record<string, string> } = {}
+  options: { params?: QueryParams; body?: unknown; headers?: Record<string, string> } = {}
 ): Promise<SponsorApiResult<T>> {
-  const multipart = body instanceof FormData;
-  try {
-    const res = await backendFetch(`${endpoint}${toQuery(params)}`, {
-      method,
-      headers: {
-        Accept: "application/json",
-        ...(body !== undefined && !multipart && { "Content-Type": "application/json" }),
-        ...headers,
-      },
-      body: body === undefined ? undefined : multipart ? body : JSON.stringify(body),
-      cache: "no-store",
-    });
-    const json = await res.json().catch(() => null);
-    if (res.ok) return { status: res.status, view: json?.data?.[0] as T };
-    return {
-      status: res.status,
-      message: json?.message || "Something went wrong, please try again.",
-      errors: Array.isArray(json?.data?.errors) ? (json.data.errors as FieldError[]) : [],
-    };
-  } catch {
-    return { status: 0, message: NETWORK_ERROR };
-  }
+  const { data, ...result } = await backendRequest<T[]>(method, endpoint, options);
+  return result.message === undefined ? { status: result.status, view: data?.[0] } : result;
 }
 
 // For the few endpoints that answer their list directly in `data` (not in data[0]), e.g. GET

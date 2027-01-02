@@ -2,18 +2,20 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { Artwork } from "@/utils/graphics-studio/art";
-import { loadSamplePhotos, type SamplePhotos } from "@/utils/graphics-studio/assets";
+import { loadPhotoGroup, PHOTO_GROUPS, type PhotoGroup, type SamplePhotos } from "@/utils/graphics-studio/assets";
 import { Brands } from "@/utils/graphics-studio/brands";
 import * as Campaigns from "@/utils/graphics-studio/campaigns";
-import type { CampaignDesign, CampaignKit, SavedCampaign } from "@/utils/graphics-studio/campaigns";
+import type { CampaignDesign, CampaignKit } from "@/utils/graphics-studio/campaigns";
 import { readProject } from "@/utils/graphics-studio/campaign-export";
 import { Catalog } from "@/utils/graphics-studio/catalog";
 import { loadArtworkFonts } from "@/utils/graphics-studio/fonts";
-import { CAMPAIGN_GROUPS, clearedFilters, initialLibrary, isBrand, type KitKind, type LibraryState, type StudioTab } from "@/utils/graphics-studio/library";
+import { CAMPAIGN_GROUPS, clearedFilters, initialLibrary, isBrand, slug, type KitKind, type LibraryState, type StudioTab } from "@/utils/graphics-studio/library";
 import { loadMobileRuntime } from "@/utils/graphics-studio/mobile-runtime";
 import { exposeForParity } from "@/utils/graphics-studio/parity-hook";
 import { Partner } from "@/utils/graphics-studio/partner";
 import { ACTIVE_KIT, ACTIVE_SCHOOL, FAVORITES, openStore, storeIsOpen, storeRequest, type KitRecord, type PrefRecord, type SavedDesign } from "@/utils/graphics-studio/store";
+import { loadOptions, loadTemplates, type TemplateFiles } from "@/utils/graphics-studio/templates";
+import type { EngagementTemplate, TemplateOptions } from "@/utils/types/engagement-templates";
 
 // The Graphics Studio's shared state: what the original keeps in globals (the library's filters, the saved
 // kits, designs and favourites, the sample photos and the toast). Mounted once around the studio.
@@ -41,10 +43,13 @@ export interface StudioDialogState {
   serial: number;
 }
 
-// The campaign open in the editor: its design, the saved copy it came from (if any), and what to show first.
+// The campaign open in the editor: its design, the template on the backend it came from (none for a new one,
+// from "Open project" or a Partner Offer), and what to show first.
 export interface OpenCampaign {
   design: CampaignDesign;
-  savedId?: string;
+  template?: EngagementTemplate;
+  // The fingerprints of the template's logo and background, to tell on save whether they changed.
+  files?: TemplateFiles;
   // Opened from a card's menu straight into the mobile preview or the export list, or from a Partner Offer
   // (then on the Setup tab, already marked as changed).
   start?: "preview" | "export" | "setup";
@@ -88,7 +93,8 @@ export interface OfferChallenge {
 }
 
 export interface GraphicsStudioValue {
-  // False until the fonts, sample photos and saved data have loaded: the studio shows its loading screen.
+  // False until the fonts, saved data and the first screen's sample photos have loaded: the studio shows
+  // its loading screen.
   ready: boolean;
   lib: LibraryState;
   // How many times the library's state has changed: each change redraws the cards, as in the original.
@@ -96,7 +102,8 @@ export interface GraphicsStudioValue {
   patchLib: (patch: Partial<LibraryState>) => void;
   // Opens a tab with every filter cleared, from the top of the page.
   openTab: (tab: StudioTab) => void;
-  photos: SamplePhotos | null;
+  // The sample photos that have arrived so far (the rest keep downloading after the library opens).
+  photos: Partial<SamplePhotos>;
   profiles: KitRecord[];
   saved: SavedDesign[];
   favorites: string[];
@@ -116,6 +123,9 @@ export interface GraphicsStudioValue {
   sheetIsOpen: () => boolean;
   // The ?template= the page was opened with, if any (a Brands, Sports or Partner Offers template opens in its editor).
   linkTemplate: string;
+  // The template id of a ?template=campaign-<id> link, the first time it is asked for, then "" (the library
+  // is made anew after the editor closes; the link opens once).
+  takeCampaignLink: () => string;
   // The active school identity's id ("" for the sample teams).
   schoolActive: string;
   setSaved: Dispatch<SetStateAction<SavedDesign[]>>;
@@ -138,12 +148,19 @@ export interface GraphicsStudioValue {
   reportError: (err: unknown) => void;
   // True while an export is running: the dialog can't be closed and actions wait.
   busy: { current: boolean };
-  // Campaigns: the brand kits as campaigns use them, the active one, and the campaigns saved in this browser.
+  // Campaigns: the brand kits as campaigns use them and the active one.
   campaignKits: CampaignKit[];
   activeKit: string;
   campaignKit: CampaignKit | undefined;
-  savedCampaigns: SavedCampaign[];
-  setSavedCampaigns: (next: SavedCampaign[] | ((list: SavedCampaign[]) => SavedCampaign[])) => void;
+  // The Campaigns tab's templates on the backend (null while they load) and what the studio offers for them
+  // (kinds, sports, arcade games); `templatesError` when they couldn't be loaded.
+  templates: EngagementTemplate[] | null;
+  templateOptions: TemplateOptions | null;
+  templatesError: string;
+  reloadTemplates: () => void;
+  // A template as the backend answered it after a change (first in the list), or gone.
+  putTemplate: (template: EngagementTemplate) => void;
+  dropTemplate: (id: string) => void;
   // Makes a kit the active one ("" for the templates' own branding).
   selectKit: (id: string) => Promise<void>;
   // Saves a kit made in the campaign editor into the shared brand kits.
@@ -166,6 +183,17 @@ const readDataUrl = (file: Blob) =>
     fr.readAsDataURL(file);
   });
 
+// The sample photos the first screen draws with, so the loading screen waits for those alone: a template's
+// own (a link to it opens the editor), else the open tab's. Campaigns and saved designs draw none.
+const TAB_PHOTOS: Record<StudioTab, PhotoGroup[]> = { templates: ["brandSheets"], offers: ["brandSheets", "drive"], sports: ["sheets"], campaigns: [], saved: [], favorites: PHOTO_GROUPS };
+function firstPhotos(tab: StudioTab, template: string | null): PhotoGroup[] {
+  if (template?.startsWith("partner-")) return ["brandSheets", "drive"];
+  if (template?.startsWith("brand-")) return ["brandSheets"];
+  if (template && Catalog.all.some(([k, p]) => slug(Catalog.categories[k] + "-" + Catalog.packs[p]) === template)) return ["sheets"];
+  if (template?.startsWith("campaign-")) return [];
+  return TAB_PHOTOS[tab];
+}
+
 // Which tab and category a link opens: ?tab=sports, ?tab=challenges, ?category=quests, ?template=brand-3-2.
 function libraryFromLink(): LibraryState {
   const g = initialLibrary();
@@ -179,7 +207,8 @@ function libraryFromLink(): LibraryState {
   }
   if (id?.startsWith("partner-")) g.tab = "offers";
   if (id?.startsWith("brand-")) g.tab = "templates";
-  if (Campaigns.match(id)) {
+  // A campaign template: "campaign-<template id>".
+  if (id?.startsWith("campaign-")) {
     g.tab = "campaigns";
     g.cat = "all";
   }
@@ -190,13 +219,16 @@ export function GraphicsStudioProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [lib, setLib] = useState<LibraryState>(initialLibrary);
   const [libChanges, setLibChanges] = useState(0);
-  const [photos, setPhotos] = useState<SamplePhotos | null>(null);
+  const [photos, setPhotos] = useState<Partial<SamplePhotos>>({});
   const [profiles, setProfiles] = useState<KitRecord[]>([]);
   const [saved, setSaved] = useState<SavedDesign[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [active, setActive] = useState("");
   const [schoolActive, setSchoolActive] = useState("");
-  const [savedCampaigns, setSavedCampaigns] = useState<SavedCampaign[]>([]);
+  const [templates, setTemplates] = useState<EngagementTemplate[] | null>(null);
+  const [templateOptions, setTemplateOptions] = useState<TemplateOptions | null>(null);
+  const [templatesError, setTemplatesError] = useState("");
+  const [templateLoads, setTemplateLoads] = useState(0);
   const [campaign, setCampaign] = useState<OpenCampaign | null>(null);
   const [toast, setToast] = useState<Toast>({ text: "", visible: false, kind: "visible" });
   const [dialog, setDialog] = useState<StudioDialogState | null>(null);
@@ -220,6 +252,12 @@ export function GraphicsStudioProvider({ children }: { children: ReactNode }) {
   const dialogSerial = useRef(0);
   const busy = useRef(false);
   const libScroll = useRef(0);
+  const campaignLinkUsed = useRef(false);
+  const takeCampaignLink = useCallback(() => {
+    if (campaignLinkUsed.current || !linkTemplate.startsWith("campaign-")) return "";
+    campaignLinkUsed.current = true;
+    return linkTemplate.slice(9);
+  }, [linkTemplate]);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const tell = useCallback((text: string, long = false) => {
@@ -271,15 +309,6 @@ export function GraphicsStudioProvider({ children }: { children: ReactNode }) {
       } catch {
         local = false;
       }
-      // Campaigns keep their saved designs in a database of their own.
-      let campaigns: SavedCampaign[] = [];
-      let campaignStorage = true;
-      try {
-        await Campaigns.openCampaignStore();
-        campaigns = await Campaigns.campaignRecord<SavedCampaign[]>("getAll");
-      } catch {
-        campaignStorage = false;
-      }
       // The mobile campaign view (the original loads mobile.js with the page).
       let mobileFailed = false;
       try {
@@ -287,10 +316,14 @@ export function GraphicsStudioProvider({ children }: { children: ReactNode }) {
       } catch {
         mobileFailed = true;
       }
-      let loaded: SamplePhotos | null = null;
+      // The first screen's photos first, alone, so they get the whole connection.
+      const start = libraryFromLink(), template = new URLSearchParams(window.location.search).get("template");
+      const first = firstPhotos(start.tab, template);
+      const arrived: Partial<SamplePhotos> = {};
+      const keep = (group: PhotoGroup, images: HTMLImageElement[]) => Object.assign(arrived, { [group]: group === "drive" ? images[0] : images });
       let assetsFailed = false;
       try {
-        loaded = await loadSamplePhotos();
+        (await Promise.all(first.map((g) => loadPhotoGroup(g)))).forEach((images, i) => keep(first[i], images));
         await fonts;
       } catch {
         assetsFailed = true;
@@ -304,20 +337,27 @@ export function GraphicsStudioProvider({ children }: { children: ReactNode }) {
         setSchoolActive((pref(ACTIVE_SCHOOL) as string) || "");
         setFavorites((pref(FAVORITES) as string[]) || []);
       }
-      setSavedCampaigns(campaigns);
-      setPhotos(loaded);
-      setLib(libraryFromLink());
-      setLinkTemplate(new URLSearchParams(window.location.search).get("template") || "");
-      if (loaded) exposeForParity({ Catalog, Brands, Artwork, Partner, Campaigns, readProject, ...loaded });
-      // A link to a campaign template opens it in the editor, with the active brand kit on it.
-      const template = Campaigns.match(new URLSearchParams(window.location.search).get("template"));
-      if (template) {
-        const activeId = stored?.prefs.find((p) => p.id === ACTIVE_KIT)?.value;
-        const kit = stored?.kits.filter(isBrand).map(Campaigns.toCampaignKit).find((k) => k.id === activeId);
-        setCampaign({ design: Campaigns.make(template, kit) });
-      }
+      setPhotos({ ...arrived });
+      setLib(start);
+      setLinkTemplate(template || "");
+      // Then the rest, in the background, one group at a time and at low priority, so what the open screen
+      // asks for goes first. Cards that need them are drawn as they arrive. (Brands first: the default tab.)
+      (async () => {
+        for (const group of (["brandSheets", "drive", "sheets"] as PhotoGroup[]).filter((g) => !first.includes(g))) {
+          try {
+            const images = await loadPhotoGroup(group, true);
+            keep(group, images);
+            if (gone) return;
+            setPhotos((p) => ({ ...p, [group]: group === "drive" ? images[0] : images }));
+          } catch {
+            if (!gone && !assetsFailed) tell("Some preview assets could not load. Refresh before exporting.", true);
+            assetsFailed = true;
+          }
+        }
+        if (!gone && PHOTO_GROUPS.every((g) => arrived[g])) exposeForParity({ Catalog, Brands, Artwork, Partner, Campaigns, readProject, ...(arrived as SamplePhotos) });
+      })();
+      // (A link to a campaign template opens it once the templates have loaded: the library does that.)
       setReady(true);
-      if (!campaignStorage) tell("Browser storage unavailable. Export a ZIP to keep edits.");
       if (assetsFailed || mobileFailed) tell("Some preview assets could not load. Refresh before exporting.", true);
       if (!local) tell("Storage is off. Use editable downloads to keep your work.", true);
     })();
@@ -327,6 +367,33 @@ export function GraphicsStudioProvider({ children }: { children: ReactNode }) {
   }, [tell]);
 
   useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  // The Campaigns tab's templates and the studio's options for them, from the backend. They load beside the
+  // rest (the Campaigns tab waits for them, the other tabs don't), and again on reloadTemplates.
+  useEffect(() => {
+    let gone = false;
+    Promise.all([loadTemplates(), loadOptions()])
+      .then(([list, options]) => {
+        if (gone) return;
+        setTemplates(list);
+        setTemplateOptions(options);
+        setTemplatesError("");
+      })
+      .catch((e: Error) => {
+        if (gone) return;
+        setTemplates((list) => list ?? []);
+        setTemplatesError(e.message);
+      });
+    return () => {
+      gone = true;
+    };
+  }, [templateLoads]);
+  const reloadTemplates = useCallback(() => {
+    setTemplatesError("");
+    setTemplateLoads((n) => n + 1);
+  }, []);
+  const putTemplate = useCallback((t: EngagementTemplate) => setTemplates((list) => [t, ...(list ?? []).filter((x) => x.id !== t.id)]), []);
+  const dropTemplate = useCallback((id: string) => setTemplates((list) => (list ?? []).filter((x) => x.id !== id)), []);
 
   const patchLib = useCallback((patch: Partial<LibraryState>) => {
     setLib((g) => ({ ...g, ...patch }));
@@ -449,8 +516,8 @@ export function GraphicsStudioProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<GraphicsStudioValue>(
-    () => ({ ready, lib, libChanges, patchLib, openTab, photos, profiles, saved, favorites, toggleFavorite, getKit, toast, tell, notify, sheet, sheetSerial, showSheet, dismissSheet, sheetIsOpen, linkTemplate, schoolActive, setSaved, saveKitRecord, deleteKitRecord, clearActiveKit, openOfferChallenge, dialog, showDialog, closeDialog, dialogIsOpen, libScroll, reportError, busy, campaignKits, activeKit: active, campaignKit, savedCampaigns, setSavedCampaigns, selectKit, storeKit, deleteKit, campaign, openCampaign, closeCampaign }),
-    [ready, lib, libChanges, patchLib, openTab, photos, profiles, saved, favorites, toggleFavorite, getKit, toast, tell, notify, sheet, sheetSerial, showSheet, dismissSheet, sheetIsOpen, linkTemplate, schoolActive, setSaved, saveKitRecord, deleteKitRecord, clearActiveKit, openOfferChallenge, dialog, showDialog, closeDialog, dialogIsOpen, reportError, campaignKits, active, campaignKit, savedCampaigns, selectKit, storeKit, deleteKit, campaign, openCampaign, closeCampaign],
+    () => ({ ready, lib, libChanges, patchLib, openTab, photos, profiles, saved, favorites, toggleFavorite, getKit, toast, tell, notify, sheet, sheetSerial, showSheet, dismissSheet, sheetIsOpen, linkTemplate, takeCampaignLink, schoolActive, setSaved, saveKitRecord, deleteKitRecord, clearActiveKit, openOfferChallenge, dialog, showDialog, closeDialog, dialogIsOpen, libScroll, reportError, busy, campaignKits, activeKit: active, campaignKit, templates, templateOptions, templatesError, reloadTemplates, putTemplate, dropTemplate, selectKit, storeKit, deleteKit, campaign, openCampaign, closeCampaign }),
+    [ready, lib, libChanges, patchLib, openTab, photos, profiles, saved, favorites, toggleFavorite, getKit, toast, tell, notify, sheet, sheetSerial, showSheet, dismissSheet, sheetIsOpen, linkTemplate, takeCampaignLink, schoolActive, setSaved, saveKitRecord, deleteKitRecord, clearActiveKit, openOfferChallenge, dialog, showDialog, closeDialog, dialogIsOpen, reportError, campaignKits, active, campaignKit, templates, templateOptions, templatesError, reloadTemplates, putTemplate, dropTemplate, selectKit, storeKit, deleteKit, campaign, openCampaign, closeCampaign],
   );
 
   return <GraphicsStudioContext.Provider value={value}>{children}</GraphicsStudioContext.Provider>;

@@ -15,7 +15,23 @@ interface PaneProps {
   ed: CampaignEditorController;
 }
 
-const sportOptions = Object.fromEntries([...new Set(catalog.map((c) => c.sport))].sort().map((x) => [x, x]));
+// The sports the backend offers (the studio's own list until they load), and the design's own if it isn't one.
+function sportOptions(ed: CampaignEditorController) {
+  const listed = ed.host.templateOptions?.sports.map((o): [string, string] => [o.value, o.label]) ?? [...new Set(catalog.map((c) => c.sport))].sort().map((x): [string, string] => [x, x]);
+  if (!listed.some(([v]) => v === ed.D.sport)) listed.push([ed.D.sport, ed.D.sport]);
+  return Object.fromEntries(listed);
+}
+// A kind's fan actions as the backend names them, else the studio's own.
+function activityOptions(ed: CampaignEditorController, fallback: Record<string, string>) {
+  const kind = ed.host.templateOptions?.kinds.find((k) => k.studioId === ed.D.id);
+  return kind?.activities.length ? Object.fromEntries(kind.activities.map((a) => [a.value, a.label])) : fallback;
+}
+// The arcade game an arcade round plays (the backend needs one to publish).
+function ArcadeField({ ed }: PaneProps) {
+  if (ed.D.activity !== "arcade") return null;
+  const games = ed.host.templateOptions?.arcadeGames ?? [];
+  return <SelectField k="arcadeGame" label="Arcade game" options={{ "": "Choose a game", ...Object.fromEntries(games.map((g) => [g.value, g.label])) }} from={ed.D} />;
+}
 
 // "Text": the banner's words and type, then the copy shown on the phone.
 function TextPane({ ed }: PaneProps) {
@@ -193,7 +209,8 @@ function SetupPane({ ed }: PaneProps) {
     title = id === "streak" ? "Consecutive activities" : "Milestone target";
     sub = (
       <>
-        <SelectField k="activity" label="Activity" options={{ checkin: "Check in", view: "Watch a clip", predict: "Submit a prediction", vote: "Cast a vote", arcade: "Finish an arcade round" }} from={d} />
+        <SelectField k="activity" label="Activity" options={activityOptions(ed, { checkin: "Check in", view: "Watch a clip", predict: "Submit a prediction", vote: "Cast a vote", arcade: "Finish an arcade round" })} from={d} />
+        <ArcadeField ed={ed} />
         <div className={DOUBLE}>
           <NumberField k="count" label="Required" min={2} max={20} from={d} />
           <SelectField k="unit" label="Count by" options={{ game: "Game", day: "Day", week: "Week" }} from={d} />
@@ -210,7 +227,12 @@ function SetupPane({ ed }: PaneProps) {
             <SavedOfferPicker reference="target" offers={offers} />
           </>
         )}
-        {id === "engagement" && <SelectField k="activity" label="Fan action" options={{ follow: "Follow a Fan Hub", vote: "Cast a vote", predict: "Make a prediction", arcade: "Complete an arcade round" }} from={d} />}
+        {id === "engagement" && (
+          <>
+            <SelectField k="activity" label="Fan action" options={activityOptions(ed, { follow: "Follow a Fan Hub", vote: "Cast a vote", predict: "Make a prediction", arcade: "Complete an arcade round" })} from={d} />
+            <ArcadeField ed={ed} />
+          </>
+        )}
         {id === "content" && <RangeField k="threshold" label="Minimum playback" min={10} max={100} from={d} />}
         <TextField k="target" label={({ offer: "Offer", engagement: "Fan Hub or activity", content: "Clip reference", checkin: "Location" } as Record<string, string>)[id] || "Target"} from={d} />
       </>
@@ -235,7 +257,15 @@ function SetupPane({ ed }: PaneProps) {
       </div>
       <TextField k="reward" label="Reward details" max={120} area from={d} />
       <TextField k="cta" label="Button label" max={38} from={d} />
-      <SelectField k="sport" label="Sport" options={sportOptions} from={d} />
+      <SelectField k="sport" label="Sport" options={sportOptions(ed)} from={d} />
+      <hr className={RULE} />
+      <h3 className={HEADING}>For sponsors</h3>
+      <NumberField k="runDays" label="Runs for (days)" min={1} max={365} from={d} />
+      <span className={NOTE}>A sponsor&apos;s campaign from this template runs this many days after it goes live.</span>
+      {/* Whether this template can be published as it stands; the editor keeps the text up to date. */}
+      <div id="live" data-ok={ed.live.canPublish} aria-live="polite" className="rounded-[10px] p-[14px] text-[13px] leading-[1.5] data-[ok=false]:bg-[#fff6e5] data-[ok=false]:text-[#7a5200] data-[ok=true]:bg-[#e9f7f1] data-[ok=true]:text-[#0d6b4b]">
+        {ed.liveText}
+      </div>
     </>
   );
 }

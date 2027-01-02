@@ -6,13 +6,12 @@ import Pick from "@/components/super-admin/graphics-studio/pick";
 import { useGraphicsStudio } from "@/context/graphics-studio";
 import { cn } from "@/utils/cn";
 import { Brands } from "@/utils/graphics-studio/brands";
-import { sports as campaignSports } from "@/utils/graphics-studio/campaigns";
 import { Partner } from "@/utils/graphics-studio/partner";
 import { Catalog } from "@/utils/graphics-studio/catalog";
 import type { IconName } from "@/utils/graphics-studio/icons";
-import { allPacks, allSpecialties, brandView, campaignLayouts, clearedFilters, fmtMenus, isFiltered, mixedView, optList, sports, type LibraryState, type SizeKey } from "@/utils/graphics-studio/library";
+import { allPacks, allSpecialties, brandView, campaignLayouts, clearedFilters, fmtMenus, isFiltered, mixedView, optList, sports, statusNames, type LibraryState, type SizeKey } from "@/utils/graphics-studio/library";
 
-type FilterKey = "role" | "goal" | "sport" | "service" | "pack";
+type FilterKey = "role" | "goal" | "sport" | "service" | "pack" | "status";
 
 // ".filters .pick" on phones.
 const PICK = "max-w-full gs-max-680:min-h-[35px] gs-max-680:gap-[4px] gs-max-680:px-[9px] gs-max-680:text-[.827rem] gs-max-390:px-[6px]";
@@ -22,14 +21,15 @@ const ACTION = "gs-max-680:min-h-[36px] gs-max-680:gap-[6px] gs-max-680:px-[10px
 
 interface FilterBarProps {
   count: number;
-  // Campaigns: open a project ZIP, and export the 14 templates as one developer kit.
+  // Campaigns: open a project ZIP, export every template as one developer kit, make a new template.
   onOpenProject: () => void;
   onExportAll: () => void;
+  onNewTemplate: () => void;
 }
 
 // The dropdown filters under the categories, "Clear filters" and the number of templates found.
-export default function FilterBar({ count, onOpenProject, onExportAll }: FilterBarProps) {
-  const { lib, patchLib } = useGraphicsStudio();
+export default function FilterBar({ count, onOpenProject, onExportAll, onNewTemplate }: FilterBarProps) {
+  const { lib, patchLib, templates, templateOptions } = useGraphicsStudio();
   const timing = lib.cat === "schedules" || ["2", "3", "4"].includes(lib.cat);
 
   // Choosing a partnership type resets the campaign filter; choosing a service type resets the specialty.
@@ -52,16 +52,23 @@ export default function FilterBar({ count, onOpenProject, onExportAll }: FilterB
   let filters;
   if (lib.tab === "campaigns") {
     const display = lib.display || "grid";
+    // The sports the backend offers (and any a saved template has that it no longer lists).
+    const sportNames = [...new Set([...(templateOptions?.sports ?? []).map((o) => o.value), ...(templates ?? []).map((t) => t.sport)])].sort();
     filters = [
-      pick("sport", campaignSports, "All sports", "Campaign sport", "ball"),
+      <StudioButton key="newTemplate" kind="btn" tone="primary" onClick={onNewTemplate} className={ACTION}>
+        <Icon name="plus" size={18} />
+        New template
+      </StudioButton>,
+      pick("status", statusNames, "All statuses", "Template status", "check"),
+      pick("sport", sportNames, "All sports", "Campaign sport", "ball"),
       pick("pack", campaignLayouts, "All styles", "Campaign style", "layers"),
       <StudioButton key="openProject" kind="btn" onClick={onOpenProject} className={ACTION}>
         <Icon name="upload" size={18} />
         Open project
       </StudioButton>,
-      <StudioButton key="allCampaigns" kind="btn" onClick={onExportAll} className={ACTION}>
+      <StudioButton key="allCampaigns" kind="btn" disabled={!templates?.length} onClick={onExportAll} className={ACTION}>
         <Icon name="download" size={18} />
-        Export all 14
+        {"Export all " + (templates?.length ?? "")}
       </StudioButton>,
       // ".campaignLayout": cards as a grid or as rows.
       <div key="display" className="inline-flex items-center gap-[2px] rounded-[10px] border border-solid border-[#dee2e9] bg-white p-[2px]">

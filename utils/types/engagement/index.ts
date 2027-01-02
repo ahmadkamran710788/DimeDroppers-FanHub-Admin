@@ -1,3 +1,5 @@
+import type { ChallengeSponsorTemplate } from "@/utils/types/engagement-templates";
+
 // Engagement console — /fanhub/org/engagement (FANHUB_ORG_ENGAGEMENT_ADMIN.md).
 
 export type EngagementType = "PREDICTION" | "VOTING" | "CHALLENGE";
@@ -140,6 +142,9 @@ export interface ChallengeCampaign extends EngagementCampaignBase {
   startedCount: number;
   // Null while the numbers are hidden.
   completedCount: number | null;
+  // Set when a sponsor's template runs this challenge (null for the organisation's own): the organisation can
+  // only switch it on or off.
+  sponsorTemplate?: ChallengeSponsorTemplate | null;
 }
 
 interface TabStatsBase {

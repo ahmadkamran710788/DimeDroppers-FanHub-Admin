@@ -27,15 +27,32 @@ interface CardGridProps {
   items: LibraryEntry[];
   onEditCampaign: (item: CampaignItem) => void;
   onCampaignOptions: (item: CampaignItem) => void;
+  onNewTemplate: () => void;
 }
 
-// The library's cards: the first 24 that match (24 more per "Show more"), or "No matches".
-export default function CardGrid({ items, onEditCampaign, onCampaignOptions }: CardGridProps) {
-  const { lib, libChanges, patchLib, openTab, saved, favorites } = useGraphicsStudio();
+// The library's cards: the first 24 that match (24 more per "Show more"), or "No matches". On the Campaigns
+// tab, the backend's templates: a note while they load, the problem if they couldn't, or "No templates yet".
+export default function CardGrid({ items, onEditCampaign, onCampaignOptions, onNewTemplate }: CardGridProps) {
+  const { lib, libChanges, patchLib, openTab, saved, favorites, templates, templatesError, reloadTemplates } = useGraphicsStudio();
   const more = items.length - lib.limit;
   const campaigns = lib.tab === "campaigns", list = campaigns && lib.display === "list", personal = lib.tab === "saved";
   // Nothing to show: no saved designs yet, no favourites yet, or nothing matches the search and filters.
   const blank = personal && !saved.length, favs = lib.tab === "favorites" && !favorites.length;
+  const waiting = campaigns && (templates === null || !!templatesError), none = campaigns && !waiting && !templates?.length;
+
+  if (waiting)
+    return (
+      <section aria-label="Designs" aria-busy={!templatesError} className="px-[10px] py-[90px] text-center text-[#626b7a]">
+        <Icon name={templatesError ? "close" : "layers"} size={42} />
+        <h2 className="mt-[19px] mb-[9px] text-[1.35rem] leading-[1.26] font-bold tracking-[-.035em] text-[#141923]">{templatesError ? "Templates could not load" : "Loading templates…"}</h2>
+        <p>{templatesError || "The campaign templates are on their way."}</p>
+        {templatesError && (
+          <StudioButton kind="btn" tone="primary" className="mt-[22px]" onClick={reloadTemplates}>
+            Try again
+          </StudioButton>
+        )}
+      </section>
+    );
 
   return (
     <>
@@ -46,18 +63,18 @@ export default function CardGrid({ items, onEditCampaign, onCampaignOptions }: C
           // does the same here; a favourite heart doesn't redraw anything, as there.
           items.slice(0, lib.limit).map((item) =>
             isCampaignItem(item) ? (
-              <CampaignCard key={libChanges + " " + item.id} item={item} ownTab={campaigns} list={list} personal={personal} onEdit={() => onEditCampaign(item)} onOptions={() => onCampaignOptions(item)} />
+              <CampaignCard key={libChanges + " " + item.id} item={item} ownTab={campaigns} list={list} onEdit={() => onEditCampaign(item)} onOptions={() => onCampaignOptions(item)} />
             ) : (
               <TemplateCard key={libChanges + " " + item.id} item={item} />
             ),
           )
         ) : (
           <div className="px-[10px] py-[90px] text-center text-[#626b7a] [grid-column:1/-1]">
-            <Icon name={blank ? "folder" : favs ? "heart" : "search"} size={42} />
-            <h2 className="mt-[19px] mb-[9px] text-[1.35rem] leading-[1.26] font-bold tracking-[-.035em] text-[#141923]">{blank ? "No saved designs yet" : favs ? "Your favorites go here" : "No matches"}</h2>
-            <p>{blank ? "Save a graphic in the editor to return to it on this device." : favs ? "Use the heart on a template to keep it handy." : "Try a different search or clear the filters."}</p>
-            <StudioButton kind="btn" tone="primary" className="mt-[22px]" onClick={() => (blank || favs ? openTab("templates") : patchLib(clearedFilters()))}>
-              {blank || favs ? "Browse templates" : "Clear filters"}
+            <Icon name={none ? "layers" : blank ? "folder" : favs ? "heart" : "search"} size={42} />
+            <h2 className="mt-[19px] mb-[9px] text-[1.35rem] leading-[1.26] font-bold tracking-[-.035em] text-[#141923]">{none ? "No templates yet" : blank ? "No saved designs yet" : favs ? "Your favorites go here" : "No matches"}</h2>
+            <p>{none ? "Make the first campaign template for sponsors." : blank ? "Save a graphic in the editor to return to it on this device." : favs ? "Use the heart on a template to keep it handy." : "Try a different search or clear the filters."}</p>
+            <StudioButton kind="btn" tone="primary" className="mt-[22px]" onClick={() => (none ? onNewTemplate() : blank || favs ? openTab("templates") : patchLib(clearedFilters()))}>
+              {none ? "New template" : blank || favs ? "Browse templates" : "Clear filters"}
             </StudioButton>
           </div>
         )}

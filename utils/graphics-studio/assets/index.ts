@@ -1,6 +1,7 @@
 // Loads what the studio draws with: the sample photo sheets, and a design's own logos, photos and videos.
 // A port of imageFor / videoFor in the developer's app.js.
 
+import { Partner } from "@/utils/graphics-studio/partner";
 import { routes } from "@/utils/routes";
 
 const asset = routes.ui.superAdmin.graphicsStudioAsset;
@@ -45,9 +46,45 @@ export interface SamplePhotos {
   drive: HTMLImageElement;
 }
 
-// The seven sample photo files, loaded before the library is shown (thumbnails are drawn once, so they
-// must be there first).
-export async function loadSamplePhotos(): Promise<SamplePhotos> {
-  const photos = (await Promise.all(["varsity", "court", "brand0", "brand1", "brand2", "brand3", "drive"].map((x) => imageFor(asset("images/" + x + ".png"))))) as HTMLImageElement[];
-  return { sheets: photos.slice(0, 2), brandSheets: photos.slice(2, 6), drive: photos[6] };
+// The sample photos come in three groups, each downloaded once and only when something needs it: the
+// original waits for all seven files (about 14 MB) before showing anything, which is slow on a first visit.
+// The files are the developer's PNGs saved as lossless WebP: smaller, with exactly the same pixels.
+export type PhotoGroup = keyof SamplePhotos;
+export const PHOTO_GROUPS: PhotoGroup[] = ["sheets", "brandSheets", "drive"];
+const FILES: Record<PhotoGroup, string[]> = { sheets: ["varsity", "court"], brandSheets: ["brand0", "brand1", "brand2", "brand3"], drive: ["drive"] };
+const groups = new Map<PhotoGroup, Promise<HTMLImageElement[]>>();
+
+// `low`: a download in the background, which the browser lets anything the open screen asks for overtake.
+export function loadPhotoGroup(group: PhotoGroup, low = false): Promise<HTMLImageElement[]> {
+  let p = groups.get(group);
+  if (!p) {
+    p = Promise.all(
+      FILES[group].map(
+        (x) =>
+          new Promise<HTMLImageElement>((resolve, reject) => {
+            const im = new Image();
+            if (low) im.fetchPriority = "low";
+            im.onload = () => resolve(im);
+            im.onerror = () => reject(new Error("A sample photo could not be loaded."));
+            im.src = asset(`images/${x}.webp`);
+          }),
+      ),
+    );
+    groups.set(group, p);
+  }
+  return p;
+}
+
+// A sample photo file's address (the editor's sample buttons show them).
+export const samplePhotoUrl = (name: string) => asset(`images/${name}.webp`);
+
+// The groups a design is drawn with: a Partner Offer uses the brand photos and the Automotive offer's own, a
+// brand graphic the brand photos, a sports graphic the athletes.
+export const photoGroupsFor = (d: { kind?: string; k: number }): PhotoGroup[] => (Partner.is(d) ? ["brandSheets", "drive"] : d.kind === "brand" ? ["brandSheets"] : ["sheets"]);
+
+// The photos a design needs, once they are in. Its drawing then has everything the original's has.
+export async function photosFor(d: { kind?: string; k: number }): Promise<Partial<SamplePhotos>> {
+  const need = photoGroupsFor(d);
+  const loaded = await Promise.all(need.map((g) => loadPhotoGroup(g)));
+  return Object.fromEntries(need.map((g, i) => [g, g === "drive" ? loaded[i][0] : loaded[i]]));
 }

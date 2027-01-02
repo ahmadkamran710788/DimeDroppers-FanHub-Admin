@@ -129,6 +129,10 @@ export const routes = {
       // Placement setup and performance, as tabs; ?tab= picks one.
       brandPlacements: "/sponsor/brand-placements",
       brandPlacementsTab: (tab: "setup" | "performance") => `/sponsor/brand-placements?tab=${tab}`,
+      // Sponsor templates (FANHUB_SPONSOR_TEMPLATES_FRONTEND.md): the gallery, the sponsor's designs and where
+      // they are live, as tabs; ?tab= picks one.
+      templates: "/sponsor/templates",
+      templatesTab: (tab: "gallery" | "designs" | "live") => `/sponsor/templates?tab=${tab}`,
       cart: "/sponsor/cart",
       mySponsorships: "/sponsor/my-sponsorships",
       profile: "/sponsor/profile",
@@ -513,6 +517,40 @@ export const routes = {
     // { assetId: null, variant } removes the choice.
     sponsorInventoryLogos: "fanhub/sponsor-packages/inventory/logos",
     sponsorInventoryLineLogo: (lineId: string) => `fanhub/sponsor-packages/inventory/lines/${lineId}/logo`,
+    // Sponsor templates (FANHUB_SPONSOR_TEMPLATES_FRONTEND.md §3). The gallery (GET ?group=&kind=&sport=&search=
+    // &page=&limit=, published only; a sport also finds Multisport ones) and one template, prefilled for this
+    // sponsor.
+    sponsorTemplates: "fanhub/sponsor-templates",
+    sponsorTemplate: (id: string) => `fanhub/sponsor-templates/${id}`,
+    // The sponsor's designs: GET the list (paged), POST { templateId, sponsorName?, logoAssetId?, accent?, ink?,
+    // base?, button? } saves one; the server draws its banner.
+    sponsorTemplateDesigns: "fanhub/sponsor-templates/designs",
+    // GET one, PATCH the six fields ({} redraws it on the template's newest version), DELETE (409 while live).
+    sponsorTemplateDesign: (id: string) => `fanhub/sponsor-templates/designs/${id}`,
+    // GET the bought slots the design fits; POST { orderLineIds } puts it live there (200 with a result per slot).
+    sponsorTemplateDesignTargets: (id: string) => `fanhub/sponsor-templates/designs/${id}/targets`,
+    sponsorTemplateDesignPublish: (id: string) => `fanhub/sponsor-templates/designs/${id}/publish`,
+    // Where the sponsor's templates are or were live (?status=&schoolId=&templateId=&page=&limit=), and stopping one.
+    sponsorTemplatePlacements: "fanhub/sponsor-templates/placements",
+    sponsorTemplatePlacementStop: (id: string) => `fanhub/sponsor-templates/placements/${id}/stop`,
+    // Engagement templates, Super Admin (FANHUB_SPONSOR_TEMPLATES_FRONTEND.md §2): what the studio offers (kinds,
+    // sports, arcade games, limits), the list (?group=&kind=&status=&sport=&search=&page=&limit=) and POST a draft.
+    engagementTemplateOptions: "fanhub/admin/engagement-templates/options",
+    engagementTemplates: "fanhub/admin/engagement-templates",
+    // GET one; PUT { name, sport, design, updatedAt? } saves it (409 when someone saved in between); DELETE a
+    // draft that was never published.
+    engagementTemplate: (id: string) => `fanhub/admin/engagement-templates/${id}`,
+    // POST multipart background / poster / logo; DELETE one by slot (background or logo).
+    engagementTemplateMedia: (id: string) => `fanhub/admin/engagement-templates/${id}/media`,
+    engagementTemplateMediaSlot: (id: string, slot: "background" | "logo") =>
+      `fanhub/admin/engagement-templates/${id}/media/${slot}`,
+    engagementTemplateDuplicate: (id: string) => `fanhub/admin/engagement-templates/${id}/duplicate`,
+    // POST: offers the current state to sponsors / hides it from them (live ones keep running).
+    engagementTemplatePublish: (id: string) => `fanhub/admin/engagement-templates/${id}/publish`,
+    engagementTemplateRetire: (id: string) => `fanhub/admin/engagement-templates/${id}/retire`,
+    // Everything live or stopped, at every organisation, and switching one off.
+    engagementTemplatePlacements: "fanhub/admin/engagement-templates/placements",
+    engagementTemplatePlacementStop: (id: string) => `fanhub/admin/engagement-templates/placements/${id}/stop`,
     // Fundable Needs, organisation side (FANHUB_FUNDABLE_NEEDS_FRONTEND.md §4). GET what the create form
     // offers, the teams (?eventId= for a tournament), a school's games, the stat cards and the cards (paged).
     orgNeedOptions: "fanhub/org/needs/options",

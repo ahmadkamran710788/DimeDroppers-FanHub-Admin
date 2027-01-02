@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ConfirmFooter, CsvBody, DemoBody, DownloadBody, KitBody, KitFooter, ManageBody, ProgressBody, RecordingBody, TextBody } from "@/components/super-admin/graphics-studio/brand-editor/dialogs";
 import type { GraphicsStudioValue } from "@/context/graphics-studio";
 import { Artwork, type ArtAssets, type HitZone } from "@/utils/graphics-studio/art";
-import { imageFor, videoFor } from "@/utils/graphics-studio/assets";
+import { imageFor, photosFor, videoFor, type SamplePhotos } from "@/utils/graphics-studio/assets";
 import { blobFor, copyDesign, downloadFile, imageTypes, isMedia, parseCSV, readURL, recordType, safeProject, zipFiles } from "@/utils/graphics-studio/brand-project";
 import { Brands } from "@/utils/graphics-studio/brands";
 import { Catalog } from "@/utils/graphics-studio/catalog";
@@ -35,7 +35,9 @@ export interface KitDraft {
   sponsor: DesignSponsor;
 }
 type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
-type Assets = ArtAssets & { media?: HTMLImageElement | HTMLVideoElement | null };
+// What the open design is drawn with: its logos and media, and its sample photos (the Automotive offer's own
+// photo, `drive`, too).
+type Assets = ArtAssets & { media?: HTMLImageElement | HTMLVideoElement | null; drive?: SamplePhotos["drive"] };
 
 export interface BrandSnapshot {
   tick: number;
@@ -121,14 +123,11 @@ export class BrandEditorController {
   run = (name: string) => {
     this.action(name).catch((err: Error) => this.host.tell(err.message || "Unable to complete that action.", true));
   };
-  private get photos() {
-    return { sheets: this.host.photos?.sheets, brandSheets: this.host.photos?.brandSheets };
-  }
   private get drive() {
-    return this.host.photos?.drive;
+    return this.assets.drive;
   }
   private paint(cv: HTMLCanvasElement, d: Design, objects: Assets, options?: { state?: string; flat?: boolean }) {
-    return isPO(d) ? Partner.draw(cv, d, { ...objects, drive: this.drive }, options) : Artwork.draw(cv, d, objects, options);
+    return isPO(d) ? Partner.draw(cv, d, objects, options) : Artwork.draw(cv, d, objects, options);
   }
 
   // ------------------------------------------------------------------ dialogs (the original's dialog / dismiss)
@@ -401,9 +400,10 @@ export class BrandEditorController {
     cancelAnimationFrame(this.frame);
     if (isClip(this.assets.media)) this.assets.media.pause();
     try {
-      const [logo, sponsor, opp, media] = await Promise.all([imageFor(dx.brand.logo), imageFor(dx.sponsor.logo), imageFor(dx.opponentLogo), !dx.media.src ? null : dx.media.type === "video" ? videoFor(dx.media.src) : imageFor(dx.media.src)]);
+      // (The sample photos may still be downloading when the editor opens: it waits for the ones it draws with.)
+      const [photos, logo, sponsor, opp, media] = await Promise.all([photosFor(dx), imageFor(dx.brand.logo), imageFor(dx.sponsor.logo), imageFor(dx.opponentLogo), !dx.media.src ? null : dx.media.type === "video" ? videoFor(dx.media.src) : imageFor(dx.media.src)]);
       if (generation !== this.mediaGeneration || !this.D) return;
-      this.assets = { ...this.photos, logo, sponsor, opp, media };
+      this.assets = { ...photos, logo, sponsor, opp, media };
       this.preview();
       if (isClip(media) && this.D.media.mode === "photo" && !this.clipPaused) {
         await media.play().catch(() => {
@@ -414,7 +414,8 @@ export class BrandEditorController {
     } catch (err) {
       if (generation === this.mediaGeneration) {
         this.host.tell((err as Error).message, true);
-        this.assets = { ...this.photos };
+        this.assets = await photosFor(dx).catch(() => ({}));
+        if (generation !== this.mediaGeneration || !this.D) return;
         this.preview();
       }
     }
@@ -635,17 +636,18 @@ export class BrandEditorController {
     if (!q.brand.school) q.brand.school = ad ? "Your business" : "Your school";
     if (!q.brand.team && !ad) q.brand.team = "Your team";
     if (!q.brand.mark && !q.brand.logo) q.brand.mark = q.brand.school[0];
-    const [logo, sponsor] = await Promise.all([imageFor(q.brand.logo), imageFor(q.sponsor.logo)]);
     const r = Brands.profiles.find((x) => x.specialty === lib.sport) || Brands.profiles.find((x) => x.industry === lib.cat);
+    const mobile = ad && (isPO(D) || (!this.inEditor && lib.tab === "offers"));
+    const sector = this.inEditor && D ? (D.sector as number) : undefined;
+    const raws = [0, 1].map((i) => (mobile ? Partner.make(sector ?? r?.i ?? (i ? 13 : 3), i) : ad ? Brands.make(sector ?? r?.i ?? (i ? 0 : 13), i ? 0 : 1) : Catalog.make(i ? 3 : 0, i ? 2 : 0)));
+    // Both previews are of one kind, so they use the same sample photos.
+    const [logo, sponsor, photos] = await Promise.all([imageFor(q.brand.logo), imageFor(q.sponsor.logo), photosFor(raws[0])]);
     if (!this.kit || !$("#kitpreview1")) return;
-    for (let i = 0; i < 2; i++) {
-      const mobile = ad && (isPO(D) || (!this.inEditor && lib.tab === "offers"));
-      const sector = this.inEditor && D ? (D.sector as number) : undefined;
-      const raw = mobile ? Partner.make(sector ?? r?.i ?? (i ? 13 : 3), i) : ad ? Brands.make(sector ?? r?.i ?? (i ? 0 : 13), i ? 0 : 1) : Catalog.make(i ? 3 : 0, i ? 2 : 0);
+    raws.forEach((raw, i) => {
       const el = $<HTMLCanvasElement>("#kitpreview" + (i + 1)) as HTMLCanvasElement;
       el.height = mobile ? 939 : 540;
-      this.paint(el, Catalog.withBrand(raw, q), { ...this.photos, logo, sponsor });
-    }
+      this.paint(el, Catalog.withBrand(raw, q), { ...photos, logo, sponsor });
+    });
   }
   private async applyKit() {
     const kit = this.kit as KitDraft, ad = isBrand(kit), host = this.host;

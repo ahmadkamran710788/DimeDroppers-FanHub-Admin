@@ -3,11 +3,13 @@
 // with the same rules, so a search or a filter finds the same templates in the same order.
 
 import { Brands } from "@/utils/graphics-studio/brands";
-import { catalog, groups, looks, make as makeCampaign, type CampaignDesign, type CampaignKit } from "@/utils/graphics-studio/campaigns";
+import { catalog, groups, looks, type CampaignDesign } from "@/utils/graphics-studio/campaigns";
 import { Catalog } from "@/utils/graphics-studio/catalog";
 import type { IconName } from "@/utils/graphics-studio/icons";
 import { Partner } from "@/utils/graphics-studio/partner";
 import type { KitRecord } from "@/utils/graphics-studio/store";
+import { STATUS_LABEL, toCampaign } from "@/utils/graphics-studio/templates";
+import type { EngagementTemplate } from "@/utils/types/engagement-templates";
 import type { Design, FormatKey } from "@/utils/graphics-studio/types";
 
 export type StudioTab = "templates" | "offers" | "campaigns" | "sports" | "saved" | "favorites";
@@ -27,18 +29,20 @@ export interface LibraryState {
   goal: string;
   role: string;
   service: string;
+  // Campaigns: a template's status on the backend (Draft, Published, Retired).
+  status: string;
   // How many cards are shown; "Show more" adds 24.
   limit: number;
   // Campaigns: cards as a grid or a list.
   display?: "grid" | "list";
 }
 
-export const initialLibrary = (): LibraryState => ({ tab: "templates", cat: "all", pack: "all", sport: "all", format: "portrait", q: "", goal: "all", role: "all", service: "all", limit: 24 });
+export const initialLibrary = (): LibraryState => ({ tab: "templates", cat: "all", pack: "all", sport: "all", format: "portrait", q: "", goal: "all", role: "all", service: "all", status: "all", limit: 24 });
 
 // What "Clear filters" and a change of tab set back.
-export const clearedFilters = (): Pick<LibraryState, "cat" | "pack" | "sport" | "q" | "goal" | "role" | "service" | "limit"> => ({ cat: "all", pack: "all", sport: "all", q: "", goal: "all", role: "all", service: "all", limit: 24 });
+export const clearedFilters = (): Pick<LibraryState, "cat" | "pack" | "sport" | "q" | "goal" | "role" | "service" | "status" | "limit"> => ({ cat: "all", pack: "all", sport: "all", q: "", goal: "all", role: "all", service: "all", status: "all", limit: 24 });
 
-export const isFiltered = (g: LibraryState) => (["cat", "pack", "sport", "goal", "role", "service"] as const).some((k) => g[k] !== "all") || !!g.q;
+export const isFiltered = (g: LibraryState) => (["cat", "pack", "sport", "goal", "role", "service", "status"] as const).some((k) => g[k] !== "all") || !!g.q;
 
 // label, width, height, ratio for every size; `phone` is the Partner Offers screen.
 export const sizes: Record<FormatKey, [string, number, number, string]> = { ...Catalog.sizes, phone: ["Mobile", 1170, 2544, "390 × 848"] };
@@ -73,10 +77,13 @@ export interface LibraryItem {
   updated?: number;
 }
 
-// A campaign in the library: a template ("campaign-trivia") or a saved campaign ("campaign-<saved id>").
+// A campaign in the library: a template on the backend ("campaign-<template id>"), its banner as the server
+// drew it (`thumb`, for a template with its own logo or background, which the card can't draw without
+// fetching them) and when it last changed.
 export interface CampaignItem {
   id: string;
   campaign: CampaignDesign;
+  template: EngagementTemplate;
   thumb?: string;
   updated?: number;
 }
@@ -84,8 +91,11 @@ export interface CampaignItem {
 export type LibraryEntry = LibraryItem | CampaignItem;
 export const isCampaignItem = (item: LibraryEntry): item is CampaignItem => "campaign" in item;
 
-// The Campaigns tab's templates, with the active brand kit on them.
-export const campaignItems = (kit?: CampaignKit): CampaignItem[] => catalog.map((d) => ({ id: "campaign-" + d.id, campaign: makeCampaign(d.id, kit) }));
+// The Campaigns tab's cards: the templates on the backend, newest change first.
+export const campaignItem = (t: EngagementTemplate): CampaignItem => ({ id: "campaign-" + t.id, campaign: toCampaign(t), template: t, thumb: (t.media.logoUrl || t.media.backgroundUrl) && t.media.previewUrl ? t.media.previewUrl : undefined, updated: Date.parse(t.updatedAt) });
+export const campaignItems = (templates: EngagementTemplate[]): CampaignItem[] => templates.map(campaignItem);
+// The Campaigns tab's status filter.
+export const statusNames = Object.values(STATUS_LABEL);
 // The category buttons of the Campaigns tab: every group with its icon.
 export const campaignCategories: [string, string, IconName][] = [["all", "All campaigns", "grid"], ...Object.entries(groups).map(([k, v]): [string, string, IconName] => [k, k, v])];
 // The five design styles by their names ("Rush", "Summit", "Rally", "Classic", "Edge").
@@ -96,10 +106,10 @@ export const allSpecialties = [...new Set([...sports, ...catalog.map((d) => d.sp
 
 // The template a favourite's id names, as its card shows it (with the active kit on it): a campaign, a Brands
 // template or a Sports template. Undefined for an id that no longer names anything.
-export function favoriteItem(id: string, format: SizeKey, getKit: GetKit, kit?: CampaignKit): LibraryEntry | undefined {
+export function favoriteItem(id: string, format: SizeKey, getKit: GetKit, templates: EngagementTemplate[]): LibraryEntry | undefined {
   if (id.startsWith("campaign-")) {
-    const key = id.slice(9);
-    return catalog.some((c) => c.id === key) ? { id, campaign: makeCampaign(key, kit) } : undefined;
+    const t = templates.find((x) => x.id === id.slice(9));
+    return t && campaignItem(t);
   }
   const offer = Partner.all.find((p) => Partner.id(...p) === id);
   if (offer) return { id, data: prepare(Partner.make(...offer), getKit) };
@@ -141,8 +151,9 @@ export function filterItems(list: LibraryEntry[], g: LibraryState, getKit: GetKi
   return list.filter((item) => {
     if (isCampaignItem(item)) {
       const c = item.campaign;
-      if ((g.cat !== "all" && g.cat !== c.group) || (g.sport !== "all" && g.sport !== c.sport) || (g.pack !== "all" && g.pack !== looks[c.look]) || (g.role !== "all" && g.role !== "Campaigns")) return false;
-      const str = norm([c.name, c.group, c.kind, c.brand, c.sport, c.headline, c.accentLine, c.description, c.activity, c.look, c.target, looks[c.look]].join(" "));
+      const status = STATUS_LABEL[item.template.status];
+      if ((g.cat !== "all" && g.cat !== c.group) || (g.sport !== "all" && g.sport !== c.sport) || (g.pack !== "all" && g.pack !== looks[c.look]) || (g.role !== "all" && g.role !== "Campaigns") || (g.status !== "all" && g.status !== status)) return false;
+      const str = norm([c.name, c.group, c.kind, c.brand, c.sport, c.headline, c.accentLine, c.description, c.activity, c.look, c.target, looks[c.look], status].join(" "));
       return terms.every((t) => str.includes(t));
     }
     const d = item.data;

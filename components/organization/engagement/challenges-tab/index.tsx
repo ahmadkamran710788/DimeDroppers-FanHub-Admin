@@ -153,6 +153,15 @@ export default function ChallengesTab() {
                     <div key={c.id} data-row className={cn(COLUMNS, "bg-[#ffffff0a]", RULE)}>
                       <div data-main className="min-w-0 pl-4 pr-2 py-4 flex flex-col gap-1">
                         <p className="text-base font-semibold leading-6 text-white">{c.title}</p>
+                        {c.sponsorTemplate && (
+                          <p className="flex items-center gap-2 text-sm leading-[19px] text-[#c9b8ff]">
+                            {c.sponsorTemplate.sponsor.logoUrl && (
+                              // eslint-disable-next-line @next/next/no-img-element -- the sponsor's logo (a backend link)
+                              <img src={c.sponsorTemplate.sponsor.logoUrl} alt="" className="size-5 rounded-[4px] object-contain bg-white/10" />
+                            )}
+                            {`Sponsored by ${c.sponsorTemplate.sponsor.name}`}
+                          </p>
+                        )}
                         {c.description && <p className={SMALL}>{c.description}</p>}
                         {end && (
                           <p className="text-sm leading-[19px] text-[#ffffff80]">
@@ -184,7 +193,7 @@ export default function ChallengesTab() {
 
                       <div data-label="Status" className="px-2 py-4 flex items-start">
                         <StatusPill
-                          label={on ? "Active" : "Ended"}
+                          label={on ? "Active" : c.sponsorTemplate && c.status === "INACTIVE" && !(end && new Date(end).getTime() <= now) ? "Off" : "Ended"}
                           color={on ? "bg-[#65c162]" : "bg-[#ffffff1f]"}
                           textClassName={on ? "text-[#0b1c2d]" : "text-[#ffffffb3]"}
                         />
@@ -195,7 +204,8 @@ export default function ChallengesTab() {
                           ariaLabel={`Actions for ${c.title}`}
                           items={[
                             {
-                              label: "Settings",
+                              // A sponsored challenge can only be switched on or off.
+                              label: c.sponsorTemplate ? "Switch on / off" : "Settings",
                               icon: <Image src="/icons/menu/edit.svg" alt="" width={18} height={18} className="size-[18px]" />,
                               onSelect: () => setEditing(c),
                             },

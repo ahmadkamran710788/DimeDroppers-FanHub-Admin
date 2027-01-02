@@ -3,21 +3,28 @@
 import { useEffect, useRef } from "react";
 import { useGraphicsStudio } from "@/context/graphics-studio";
 import { Artwork } from "@/utils/graphics-studio/art";
-import { imageFor } from "@/utils/graphics-studio/assets";
+import { imageFor, photoGroupsFor } from "@/utils/graphics-studio/assets";
 import { isPO, prepare, sizes } from "@/utils/graphics-studio/library";
 import { Partner } from "@/utils/graphics-studio/partner";
 import type { Design } from "@/utils/graphics-studio/types";
 
 // A library card's picture: the template drawn on a canvas, once, when the card comes within 420px of the
 // window (as the original does, so 384 templates aren't all drawn at the start). It is drawn at twice the
-// card's width (at least 450px, never above full size) and does not use the screen's pixel ratio.
+// card's width (at least 450px, never above full size) and does not use the screen's pixel ratio. It waits
+// for the sample photos it is drawn with, which may still be downloading.
 export default function TemplateCanvas({ design }: { design: Design }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { photos, getKit } = useGraphicsStudio();
+  // Only the photos this card uses: another group arriving doesn't draw it again.
+  const need = photoGroupsFor(design);
+  const sheets = need.includes("sheets") ? photos.sheets : undefined;
+  const brandSheets = need.includes("brandSheets") ? photos.brandSheets : undefined;
+  const drive = need.includes("drive") ? photos.drive : undefined;
+  const have = need.every((g) => photos[g]);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || !photos) return;
+    if (!el || !have) return;
     let gone = false;
     const lazy = new IntersectionObserver(
       (entries) => {
@@ -33,8 +40,8 @@ export default function TemplateCanvas({ design }: { design: Design }) {
           .then(([logo, sponsor]) => {
             if (gone || !el.isConnected) return;
             // A Partner Offer is drawn as its phone screen; everything else as a poster.
-            if (isPO(d)) Partner.draw(el, d, { sheets: photos.sheets, brandSheets: photos.brandSheets, logo, sponsor, drive: photos.drive });
-            else Artwork.draw(el, d, { sheets: photos.sheets, brandSheets: photos.brandSheets, logo, sponsor });
+            if (isPO(d)) Partner.draw(el, d, { sheets, brandSheets, logo, sponsor, drive });
+            else Artwork.draw(el, d, { sheets, brandSheets, logo, sponsor });
           })
           .catch(() => null);
       },
@@ -45,7 +52,7 @@ export default function TemplateCanvas({ design }: { design: Design }) {
       gone = true;
       lazy.disconnect();
     };
-  }, [design, photos, getKit]);
+  }, [design, getKit, have, sheets, brandSheets, drive]);
 
   return <canvas ref={ref} aria-hidden="true" className="block h-auto w-full align-baseline" />;
 }

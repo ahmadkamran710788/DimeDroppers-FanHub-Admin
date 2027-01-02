@@ -1,15 +1,18 @@
 import type { ReactNode } from "react";
 import { BrandKitForm, BrandKitsBody, ConfirmBody, ExportMenuBody, ExportUnavailableBody, PreviewBody, ProgressBody, SaveChangesBody } from "@/components/super-admin/graphics-studio/campaign-editor/dialogs";
-import type { GraphicsStudioValue } from "@/context/graphics-studio";
-import { art, blobImage, byId, campaignRecord, check, clamp, copy, fileBase, getPhoto, kitData, manifest, palettes, readyFonts, sponsorText, uid, verificationFor, type CampaignDesign, type CampaignKit, type CampaignKitData, type SavedCampaign } from "@/utils/graphics-studio/campaigns";
+import type { GraphicsStudioValue, OpenCampaign } from "@/context/graphics-studio";
+import { art, blobImage, byId, check, clamp, copy, fileBase, getPhoto, kitData, manifest, palettes, readyFonts, sponsorText, uid, verificationFor, type CampaignDesign, type CampaignKit, type CampaignKitData } from "@/utils/graphics-studio/campaigns";
 import { componentFiles, download, makeCanvas, packageDesign, png, readVideo, validateAsset } from "@/utils/graphics-studio/campaign-export";
 import type { MobilePlayer } from "@/utils/graphics-studio/mobile-runtime";
 import { video as recordVideo, zip } from "@/utils/graphics-studio/pack";
 import { pickFile } from "@/utils/graphics-studio/pick-file";
+import { getTemplate, liveRule, NO_FILES, openFiles, publishTemplate, saveTemplate, TemplateError, type TemplateFiles } from "@/utils/graphics-studio/templates";
+import type { EngagementTemplate } from "@/utils/types/engagement-templates";
 
 // The campaign editor's behaviour: a port of the editor half of the developer's campaigns.js, function for
 // function (editor, panel, sync, paintAll, remember, act, setField…), so typing, undo, dragging the banner,
-// saving and exporting behave as there.
+// saving and exporting behave as there. Save and Publish go to the template on the backend instead of the
+// browser's storage (FANHUB_SPONSOR_TEMPLATES_FRONTEND.md §2).
 //
 // Like the original it works on one design object that it changes in place, with form controls that are not
 // tied to React state: a control is read when the user types, the design is updated, and the canvases are
@@ -29,14 +32,22 @@ export interface EditorSnapshot {
 }
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s);
+// The fields a template keeps that the studio's own templates don't have: the arcade game and how many days
+// a sponsor's campaign runs (30 unless set).
+const withDefaults = (d: CampaignDesign): CampaignDesign => ({ ...d, arcadeGame: d.arcadeGame || "", runDays: d.runDays ?? 30 });
 const $$ = <T extends Element = HTMLElement>(s: string) => Array.from(document.querySelectorAll<T>(s));
 const isVideo = (m?: Media | null): m is HTMLVideoElement => !!m && "videoWidth" in m && !!m.videoWidth;
 const PHONE_MEDIA = '<canvas width="864" height="486"></canvas>';
 
 export class CampaignEditorController {
   D: CampaignDesign;
-  designId: string;
+  // The template on the backend as last loaded or saved (none until a new campaign is first saved).
+  template?: EngagementTemplate;
+  // Its logo's and background's fingerprints, to send only a file that changed.
+  files: TemplateFiles;
   dirty: boolean;
+  // While Save or Publish is talking to the backend.
+  saving = false;
   tab: Pane = "Text";
   undo: CampaignDesign[] = [];
   redo: CampaignDesign[] = [];
@@ -61,10 +72,11 @@ export class CampaignEditorController {
   private snapshot: EditorSnapshot = { tick: 0, panel: 0, keep: false };
   private cleanup: (() => void)[] = [];
 
-  constructor(design: CampaignDesign, savedId: string | undefined, dirty: boolean, host: GraphicsStudioValue) {
-    this.D = copy(design);
-    this.designId = savedId || "";
-    this.dirty = dirty;
+  constructor(open: OpenCampaign, host: GraphicsStudioValue) {
+    this.D = withDefaults(copy(open.design));
+    this.template = open.template;
+    this.files = open.files || NO_FILES;
+    this.dirty = !!open.dirty;
     this.host = host;
     this.kits = host.campaignKits;
     this.activeKit = host.activeKit;
@@ -95,6 +107,31 @@ export class CampaignEditorController {
   }
   get kit() {
     return this.kits.find((k) => k.id === this.activeKit);
+  }
+  // The header's note: unsaved changes, or where the template stands with sponsors.
+  get statusText() {
+    if (this.saving) return "Saving…";
+    if (this.dirty) return "Unsaved changes";
+    const t = this.template;
+    if (!t) return "Not saved yet";
+    if (t.status === "DRAFT") return "Draft · saved";
+    if (t.status === "RETIRED") return "Retired";
+    return t.hasUnpublishedChanges ? "Published · changes not published" : "Published";
+  }
+  // Whether the design can be published as it stands, and what to change if not.
+  get live() {
+    return liveRule(this.host.templateOptions, this.D);
+  }
+  get liveText() {
+    const live = this.live;
+    return live.canPublish ? "Ready to publish: sponsors can brand this template and run it." : live.problem;
+  }
+  // The Publish button's words, or "" when there is nothing to publish (published, no change since).
+  get publishText() {
+    const t = this.template;
+    if (!t || t.status === "DRAFT") return "Publish";
+    if (t.status === "RETIRED") return "Publish again";
+    return this.dirty || t.hasUnpublishedChanges ? "Publish changes" : "";
   }
   // Runs an action from a button and shows a problem if it fails.
   run = (name: string) => {
@@ -205,6 +242,11 @@ export class CampaignEditorController {
     this.bonusText();
     const rule = $("#rule");
     if (rule) rule.textContent = verificationFor(this.D);
+    const live = $("#live");
+    if (live) {
+      live.dataset.ok = String(this.live.canPublish);
+      live.textContent = this.liveText;
+    }
   }
   // Status, a fresh phone preview (it starts from its first screen, keeping only its scroll) and a repaint.
   sync() {
@@ -433,6 +475,9 @@ export class CampaignEditorController {
   private warn(title: string, body: string, action: string, button: string) {
     this.dialog(title, <ConfirmBody ed={this} text={body} action={action} button={button} />);
   }
+  private warnPrimary(title: string, body: string, action: string, button: string) {
+    this.dialog(title, <ConfirmBody ed={this} text={body} action={action} button={button} tone="primary" />);
+  }
   private kitsDialog() {
     this.dialog("Brand kits", <BrandKitsBody ed={this} />);
   }
@@ -489,24 +534,92 @@ export class CampaignEditorController {
     this.paintAll(false);
     return p;
   }
-  private async saveDesign(leave = false) {
+  // A still picture of the video background (its frame on screen), which the backend keeps beside the video.
+  private poster = () =>
+    new Promise<Blob>((resolve, reject) => {
+      const v = this.assets.media;
+      if (!isVideo(v)) return reject(Error("The video is still loading. Try saving again."));
+      const c = document.createElement("canvas");
+      c.width = v.videoWidth;
+      c.height = v.videoHeight;
+      (c.getContext("2d") as CanvasRenderingContext2D).drawImage(v, 0, 0);
+      c.toBlob((b) => (b ? resolve(b) : reject(Error("The video's picture could not be made. Try saving again."))), "image/jpeg", 0.86);
+    });
+  // Saves the template on the backend: the design, then a logo or background that changed. A new campaign
+  // (from "Open project" or a Partner Offer) becomes a draft. Answers false when it was not saved.
+  private async saveDesign(leave = false): Promise<boolean> {
     const D = this.D;
     if (!D.name.trim()) throw Error("Enter a campaign title on the Text tab.");
+    if (this.saving) return false;
     await this.assetJob;
-    this.paintAll(false);
-    const c = makeCanvas(640);
-    (c.getContext("2d") as CanvasRenderingContext2D).drawImage($<HTMLCanvasElement>("#banner") as HTMLCanvasElement, 0, 0, c.width, c.height);
-    const s: SavedCampaign = { id: this.designId || uid(), updated: Date.now(), thumb: c.toDataURL("image/webp", 0.89), d: copy(this.D) }, v = this.editVersion;
-    await campaignRecord("put", s);
-    this.designId = s.id;
-    this.host.setSavedCampaigns((list) => [s, ...list.filter((i) => i.id !== s.id)]);
-    if (v === this.editVersion) this.dirty = false;
-    this.status();
+    const v = this.editVersion, t = this.template;
+    this.saving = true;
+    this.emit();
+    try {
+      const saved = await saveTemplate({ id: t?.id, updatedAt: t?.updatedAt, design: copy(D), files: this.files, poster: this.poster });
+      this.template = saved.template;
+      this.files = saved.files;
+      this.host.putTemplate(saved.template);
+      if (v === this.editVersion) this.dirty = false;
+    } catch (e) {
+      // Someone else saved this template since it opened: theirs can be loaded (this editor's changes are lost).
+      if (e instanceof TemplateError && e.status === 409) {
+        this.dialog("Template changed elsewhere", <ConfirmBody ed={this} text={e.message + ". Load the latest version to keep working on it; your changes here will be lost."} action="reload" button="Load latest" tone="primary" cancel="Keep editing" />);
+        return false;
+      }
+      throw e;
+    } finally {
+      this.saving = false;
+      this.status();
+    }
     if (leave && !this.dirty) {
       this.close();
       this.gallery();
     }
-    this.host.notify("Saved in this browser");
+    const now = this.template as EngagementTemplate;
+    this.host.notify(now.status === "PUBLISHED" && now.hasUnpublishedChanges ? "Saved · publish the changes for sponsors to see them" : "Saved · " + now.name);
+    return true;
+  }
+  // "Load latest" after a conflict: the template as the backend has it now, in place of this editor's copy.
+  private async reload() {
+    const id = this.template?.id;
+    if (!id) return;
+    this.dialog("Loading template", <ProgressBody />, { hideClose: true });
+    const latest = await getTemplate(id);
+    const { design, files } = await openFiles(latest);
+    this.close();
+    this.template = latest;
+    this.files = files;
+    this.host.putTemplate(latest);
+    this.D = withDefaults(design);
+    this.undo = [];
+    this.redo = [];
+    this.dirty = false;
+    this.refresh(true, false);
+    this.host.notify("Loaded the latest version");
+  }
+  // Publish: checks what can go live, saves any changes, then asks before sponsors get it.
+  private publishAsk() {
+    const rule = liveRule(this.host.templateOptions, this.D);
+    if (!rule.canPublish) throw Error(rule.problem);
+    const text = this.template?.status === "PUBLISHED" ? "Sponsors who use it from now on get this version. Where it is already live, it keeps the version it started with." : "Sponsors will see " + (this.D.name.trim() || "this template") + " in their gallery, add their logo and colours, and run it at the schools they sponsor.";
+    this.warnPrimary(this.publishText === "Publish" ? "Publish to sponsors?" : this.publishText + "?", (this.dirty ? "Your changes are saved first. " : "") + text, "publishYes", this.publishText || "Publish");
+  }
+  private async publish() {
+    this.close();
+    if ((this.dirty || !this.template) && !(await this.saveDesign())) return;
+    const t = this.template as EngagementTemplate;
+    this.saving = true;
+    this.emit();
+    try {
+      const published = await publishTemplate(t.id);
+      this.template = published;
+      this.host.putTemplate(published);
+      this.host.notify("Published · sponsors can use " + published.name);
+    } finally {
+      this.saving = false;
+      this.status();
+    }
   }
   private exportMenu() {
     this.dialog("Export design", <ExportMenuBody ed={this} />);
@@ -569,9 +682,17 @@ export class CampaignEditorController {
         this.close();
         return this.gallery();
       case "saveClose":
-        return this.saveDesign(true);
+        await this.saveDesign(true);
+        return;
       case "save":
-        return this.saveDesign();
+        await this.saveDesign();
+        return;
+      case "publish":
+        return this.publishAsk();
+      case "publishYes":
+        return this.publish();
+      case "reload":
+        return this.reload();
       case "close":
         return this.close();
       case "undo":
@@ -582,7 +703,8 @@ export class CampaignEditorController {
       case "resetYes":
         this.close();
         this.remember();
-        this.D = copy(byId(D.id) as CampaignDesign);
+        // The kind's own template, keeping this one's name and sport.
+        this.D = withDefaults({ ...copy(byId(D.id) as CampaignDesign), name: D.name, sport: D.sport });
         return this.refresh(true, false);
       case "kits":
         return this.kitsDialog();
